@@ -11,6 +11,10 @@
 #include "common/types.h"
 #include "video_core/renderer_vulkan/vk_common.h"
 
+namespace VideoCore {
+struct Image;
+}
+
 namespace Vulkan {
 
 class Instance;
@@ -69,6 +73,8 @@ public:
         Count,
     };
     static void Note(HostWork kind, u64 bytes = 0);
+    static void NoteImageCopy(const VideoCore::Image& src, const VideoCore::Image& dst,
+                              const std::source_location& where = std::source_location::current());
     /// A render pass ended, and where in the emulator.
     static void NotePassEnd(const std::source_location& where);
 
@@ -89,6 +95,7 @@ private:
         /// Where the last render pass before it was ended, if one was.
         const char* ended_in{};
         u32 ended_at{};
+        u32 last_image_copy{};
     };
 
     void TakeFrame();

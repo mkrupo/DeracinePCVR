@@ -1693,7 +1693,6 @@ void Rasterizer::Resolve() {
 }
 
 void Rasterizer::DepthStencilCopy(bool is_depth, bool is_stencil) {
-    GpuProfile::Note(GpuProfile::HostWork::ImageCopy);
     auto& regs = liverpool->regs;
 
     auto read_desc = VideoCore::TextureCache::ImageDesc(
@@ -1705,6 +1704,7 @@ void Rasterizer::DepthStencilCopy(bool is_depth, bool is_stencil) {
 
     auto& read_image = texture_cache.GetImage(texture_cache.FindImage(read_desc));
     auto& write_image = texture_cache.GetImage(texture_cache.FindImage(write_desc));
+    GpuProfile::NoteImageCopy(read_image, write_image);
 
     VideoCore::SubresourceRange sub_range;
     sub_range.base.layer = liverpool->regs.depth_view.slice_start;

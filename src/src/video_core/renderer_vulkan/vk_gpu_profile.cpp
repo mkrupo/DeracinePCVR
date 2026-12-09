@@ -16,6 +16,7 @@
 #include "video_core/renderer_vulkan/vk_gpu_profile.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
+#include "video_core/texture_cache/image.h"
 
 namespace Vulkan {
 
@@ -33,6 +34,8 @@ std::array<std::atomic<u32>, HostWorkKinds> g_host_count{};
 std::array<std::atomic<u64>, HostWorkKinds> g_host_bytes{};
 std::atomic<const char*> g_ended_in{nullptr};
 std::atomic<u32> g_ended_at{0};
+std::atomic<u32> g_copy_sequence{0};
+std::atomic<u32> g_last_image_copy{0};
 
 constexpr const char* HostWorkNames[HostWorkKinds] = {
     "buffer uploads", "buffer copies", "buffer fills", "image uploads",
@@ -165,6 +168,23 @@ void GpuProfile::Note(HostWork kind, u64 bytes) {
     g_host_bytes[index].fetch_add(bytes, std::memory_order_relaxed);
 }
 
+void GpuProfile::NoteImageCopy(const VideoCore::Image& src, const VideoCore::Image& dst,
+                               const std::source_location& where) {
+    if (!g_noting.load(std::memory_order_relaxed)) {
+        return;
+    }
+    Note(HostWork::ImageCopy);
+    const u32 id = g_copy_sequence.fetch_add(1, std::memory_order_relaxed) + 1;
+    g_last_image_copy.store(id, std::memory_order_relaxed);
+    LOG_INFO(Render_Vulkan,
+             "GPU image copy #{} at {}:{}: {}x{} {} {}x @{:#x} -> {}x{} {} {}x @{:#x}",
+             id, FileName(where.file_name()), where.line(), src.info.size.width,
+             src.info.size.height, vk::to_string(src.info.pixel_format),
+             static_cast<u32>(src.backing->image.image_ci.samples), src.info.guest_address,
+             dst.info.size.width, dst.info.size.height, vk::to_string(dst.info.pixel_format),
+             static_cast<u32>(dst.backing->image.image_ci.samples), dst.info.guest_address);
+}
+
 void GpuProfile::NotePassEnd(const std::source_location& where) {
     if (!g_noting.load(std::memory_order_relaxed)) {
         return;
@@ -204,6 +224,7 @@ void GpuProfile::TakeFrame() {
             g_host_bytes[i].store(0, std::memory_order_relaxed);
         }
         g_ended_in.store(nullptr, std::memory_order_relaxed);
+        g_last_image_copy.store(0, std::memory_order_relaxed);
         g_noting.store(true, std::memory_order_relaxed);
     }
 }
@@ -221,6 +242,7 @@ bool GpuProfile::Before(const Work& work, u64 vertices) {
         record.host_count[i] = g_host_count[i].exchange(0, std::memory_order_relaxed);
         record.host_bytes[i] = g_host_bytes[i].exchange(0, std::memory_order_relaxed);
     }
+    record.last_image_copy = g_last_image_copy.exchange(0, std::memory_order_relaxed);
     if (const char* file = g_ended_in.exchange(nullptr, std::memory_order_relaxed)) {
         record.ended_in = FileName(file);
         record.ended_at = g_ended_at.load(std::memory_order_relaxed);
@@ -387,6 +409,9 @@ void GpuProfile::Read(std::vector<Record> taken) {
         std::string ended;
         if (record.ended_in != nullptr) {
             ended = fmt::format("; pass ended in {}:{}", record.ended_in, record.ended_at);
+        }
+        if (record.last_image_copy != 0) {
+            ended += fmt::format("; last image copy #{}", record.last_image_copy);
         }
         LOG_INFO(Render_Vulkan, "  {:6.3f} ms before draw {:4} ({} run {}) on {}: {}{}",
                  gap.ns / 1e6, gap.record, starts_run ? "starting" : "in",

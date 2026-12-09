@@ -717,7 +717,6 @@ static std::pair<u32, u32> SanitizeCopyLayers(const ImageInfo& src_info, const I
 }
 
 void Image::CopyImage(Image& src_image) {
-    Vulkan::GpuProfile::Note(Vulkan::GpuProfile::HostWork::ImageCopy);
     const auto& src_info = src_image.info;
 
     const u32 num_mips = std::min(src_info.resources.levels, info.resources.levels);
@@ -738,6 +737,7 @@ void Image::CopyImage(Image& src_image) {
     // Match sample count before copying
     SetBackingSamples(info.num_samples, false);
     src_image.SetBackingSamples(src_info.num_samples);
+    Vulkan::GpuProfile::NoteImageCopy(src_image, *this);
 
     boost::container::small_vector<vk::ImageCopy, 8> regions;
 
@@ -819,7 +819,6 @@ void Image::CopyImage(Image& src_image) {
             vk::AccessFlagBits2::eShaderRead | vk::AccessFlagBits2::eTransferRead, {});
 }
 void Image::CopyImageWithBuffer(Image& src_image, vk::Buffer buffer, u64 offset) {
-    Vulkan::GpuProfile::Note(Vulkan::GpuProfile::HostWork::ImageCopy);
     const auto& src_info = src_image.info;
     const u32 num_mips = std::min(src_info.resources.levels, info.resources.levels);
     const u32 num_layers = std::min(src_info.resources.layers, info.resources.layers);
@@ -827,6 +826,7 @@ void Image::CopyImageWithBuffer(Image& src_image, vk::Buffer buffer, u64 offset)
 
     SetBackingSamples(info.num_samples, false);
     src_image.SetBackingSamples(src_info.num_samples);
+    Vulkan::GpuProfile::NoteImageCopy(src_image, *this);
 
     boost::container::small_vector<vk::BufferImageCopy, 8> buffer_copies;
     for (u32 mip = 0; mip < num_mips; ++mip) {
@@ -900,7 +900,6 @@ void Image::CopyImageWithBuffer(Image& src_image, vk::Buffer buffer, u64 offset)
 }
 
 void Image::CopyMip(Image& src_image, u32 mip, u32 slice) {
-    Vulkan::GpuProfile::Note(Vulkan::GpuProfile::HostWork::ImageCopy);
     const auto& src_info = src_image.info;
 
     const auto src_block_dim = src_info.BlockDim();
@@ -930,6 +929,7 @@ void Image::CopyMip(Image& src_image, u32 mip, u32 slice) {
 
     SetBackingSamples(info.num_samples);
     src_image.SetBackingSamples(src_info.num_samples);
+    Vulkan::GpuProfile::NoteImageCopy(src_image, *this);
 
     scheduler->EndRendering();
     Transit(vk::ImageLayout::eTransferDstOptimal, vk::AccessFlagBits2::eTransferWrite, {});
@@ -944,8 +944,8 @@ void Image::CopyMip(Image& src_image, u32 mip, u32 slice) {
 
 void Image::Resolve(Image& src_image, const VideoCore::SubresourceRange& mrt0_range,
                     const VideoCore::SubresourceRange& mrt1_range) {
-    Vulkan::GpuProfile::Note(Vulkan::GpuProfile::HostWork::ImageCopy);
     SetBackingSamples(1, false);
+    Vulkan::GpuProfile::NoteImageCopy(src_image, *this);
     scheduler->EndRendering();
 
     // Where the host holds what the guest multisamples with one sample a pixel, there is
