@@ -5,6 +5,8 @@
 
 #include <filesystem>
 
+#include "common/types.h"
+
 namespace Input {
 
 /// Replays controller input from a text file onto the first controller, for unattended test
@@ -14,6 +16,7 @@ namespace Input {
 /// For VR titles a line may also carry "head=x,y,z[,yaw,pitch,roll]" and
 /// "pad=x,y,z[,yaw,pitch,roll]" (metres and degrees, relative to the resting head position) or
 /// "padrot=yaw,pitch,roll"; those poses stay in effect until a later line replaces them.
+/// "move0" and "move1" hold the central button on the two emulated PlayStation Move controllers.
 /// "hands=x,y,z[,heading]" stands for a host that sees where the controller is held but not how
 /// it is turned ("hands=off" for losing sight of it), "touch=x,y" (0..1) for a finger on the
 /// touchpad while the line lasts, "finger=x,y" (-1..1) for the right stick as it moves that
@@ -25,6 +28,8 @@ namespace Input {
 /// "worn=0" / "worn=1" for the headset being taken off and put back on.
 /// Lines starting with '#' are ignored. Times count from when the script is started.
 void StartScriptedInput(const std::filesystem::path& script);
+
+void OnVrRouteFrame(u32 frame_id);
 
 /// The loudness a running script wants the microphone to hear right now, 0 for none. Also
 /// what a title takes for blowing hard while the player holds the buttons that stand for it

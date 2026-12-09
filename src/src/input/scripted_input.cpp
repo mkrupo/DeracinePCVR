@@ -4,11 +4,17 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <fstream>
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <mutex>
 #include <numbers>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -35,6 +41,7 @@ struct Step {
     double start;
     double end;
     Buttons buttons{Buttons::None};
+    std::array<bool, 2> move_buttons{};
     // Left x, left y, right x, right y; negative means "leave centred".
     std::array<int, 4> sticks{-1, -1, -1, -1};
     std::optional<Core::Vr::Pose> head;
@@ -119,6 +126,10 @@ std::vector<Step> ParseScript(const std::filesystem::path& script) {
         while (tokens >> token) {
             if (const auto it = ButtonNames.find(token); it != ButtonNames.end()) {
                 step.buttons |= it->second;
+                continue;
+            }
+            if (token == "move0" || token == "move1") {
+                step.move_buttons[token.back() - '0'] = true;
                 continue;
             }
             if (token.starts_with("head=")) {
@@ -214,6 +225,7 @@ void Replay(std::vector<Step> steps, std::filesystem::path live_script) {
     std::vector<bool> started(steps.size());
 
     Buttons previous_buttons{Buttons::None};
+    std::array<bool, 2> previous_move_buttons{};
     std::array<int, 6> previous_axes{128, 128, 128, 128, 0, 0};
     std::optional<std::array<float, 2>> previous_touch;
     StickFinger stick_finger;
@@ -234,6 +246,7 @@ void Replay(std::vector<Step> steps, std::filesystem::path live_script) {
             std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
 
         Buttons buttons{Buttons::None};
+        std::array<bool, 2> move_buttons{};
         std::array<int, 6> axes{128, 128, 128, 128, 0, 0};
         const Step* head_step = nullptr;
         const Step* pad_step = nullptr;
@@ -271,6 +284,9 @@ void Replay(std::vector<Step> steps, std::filesystem::path live_script) {
             controls.pull = controls.pull || step.gestures.pull;
             microphone = std::max(microphone, step.microphone);
             buttons |= step.buttons;
+            for (size_t hand = 0; hand < move_buttons.size(); ++hand) {
+                move_buttons[hand] |= step.move_buttons[hand];
+            }
             for (size_t axis = 0; axis < step.sticks.size(); ++axis) {
                 if (step.sticks[axis] >= 0) {
                     axes[axis] = step.sticks[axis];
@@ -291,6 +307,13 @@ void Replay(std::vector<Step> steps, std::filesystem::path live_script) {
             touch = std::array<float, 2>{stick.x, stick.y};
         }
         auto& vr = Core::Vr::Runtime::Instance();
+        constexpr u16 MoveButton = 1 << 2;
+        for (size_t hand = 0; hand < move_buttons.size(); ++hand) {
+            if (move_buttons[hand] != previous_move_buttons[hand]) {
+                vr.UpdateHandInput(static_cast<int>(hand), move_buttons[hand] ? MoveButton : 0, 0);
+            }
+        }
+        previous_move_buttons = move_buttons;
         if (head_step != nullptr) {
             vr.UpdateHead({.pose = *head_step->head, .tracked = true});
         }
@@ -371,6 +394,133 @@ void SetBlowing(bool blowing_now) {
             LOG_INFO(Input,
                      "Blowing with buttons: the game hears it as blowing into the microphone");
         }
+    }
+}
+
+namespace {
+
+constexpr std::string_view VrRouteFormat = "SHADPS4_VR_ROUTE_V1";
+
+struct VrRoute {
+    VrRoute() {
+        const char* write_path = std::getenv("SHADPS4_RECORD_VR_ROUTE");
+        const char* read_path = std::getenv("SHADPS4_REPLAY_VR_ROUTE");
+        if (write_path && read_path) {
+            LOG_ERROR(Input, "Choose either VR route recording or replay");
+        } else if (write_path) {
+            output.open(std::filesystem::path{write_path}, std::ios::out | std::ios::trunc);
+            output.imbue(std::locale::classic());
+            if (output) {
+                output << VrRouteFormat << '\n'
+                       << std::setprecision(std::numeric_limits<float>::max_digits10);
+                active = true;
+                LOG_INFO(Input, "Recording VR route to {}", write_path);
+            } else {
+                LOG_ERROR(Input, "Could not open VR route recording {}", write_path);
+            }
+        } else if (read_path) {
+            input.open(std::filesystem::path{read_path});
+            input.imbue(std::locale::classic());
+            std::string header;
+            if (std::getline(input, header) && header == VrRouteFormat) {
+                active = true;
+                LOG_INFO(Input, "Replaying VR route from {}", read_path);
+            } else {
+                LOG_ERROR(Input, "Invalid VR route recording {}", read_path);
+                input.close();
+            }
+        }
+    }
+
+    bool active{};
+    std::mutex mutex;
+    std::ofstream output;
+    std::ifstream input;
+};
+
+void WriteRouteDevice(std::ostream& out, const Core::Vr::DeviceState& device) {
+    const auto& [position, rotation] = device.pose;
+    const auto& linear = device.linear_velocity;
+    const auto& angular = device.angular_velocity;
+    out << ' ' << device.tracked << ' ' << position.x << ' ' << position.y << ' ' << position.z
+        << ' ' << rotation.x << ' ' << rotation.y << ' ' << rotation.z << ' ' << rotation.w
+        << ' ' << linear.x << ' ' << linear.y << ' ' << linear.z
+        << ' ' << angular.x << ' ' << angular.y << ' ' << angular.z;
+}
+
+std::istream& ReadRouteDevice(std::istream& in, Core::Vr::DeviceState& device) {
+    auto& [position, rotation] = device.pose;
+    auto& linear = device.linear_velocity;
+    auto& angular = device.angular_velocity;
+    return in >> device.tracked >> position.x >> position.y >> position.z
+              >> rotation.x >> rotation.y >> rotation.z >> rotation.w
+              >> linear.x >> linear.y >> linear.z >> angular.x >> angular.y >> angular.z;
+}
+
+} // namespace
+
+void OnVrRouteFrame(u32 frame_id) {
+    static VrRoute route;
+    if (!route.active) {
+        return;
+    }
+    std::scoped_lock lock{route.mutex};
+    auto& vr = Core::Vr::Runtime::Instance();
+    if (route.output.is_open()) {
+        route.output << frame_id;
+        WriteRouteDevice(route.output, vr.GetHead());
+        for (int hand = 0; hand < 2; ++hand) {
+            WriteRouteDevice(route.output, vr.GetHand(hand));
+            const auto state = vr.GetHandInput(hand);
+            route.output << ' ' << state.buttons << ' ' << static_cast<unsigned>(state.trigger);
+        }
+        route.output << '\n';
+        if (frame_id % 60 == 0) {
+            route.output.flush();
+        }
+        return;
+    }
+
+    if (!route.input.is_open()) {
+        return;
+    }
+    u32 recorded_frame{};
+    std::array<Core::Vr::DeviceState, 3> devices;
+    std::array<u16, 2> buttons{};
+    std::array<unsigned, 2> triggers{};
+    if (!(route.input >> recorded_frame)) {
+        if (route.input.eof()) {
+            LOG_INFO(Input, "VR route replay finished before frame {}", frame_id);
+        } else {
+            LOG_ERROR(Input, "Could not read VR route frame {}", frame_id);
+        }
+        route.input.close();
+        vr.UpdateHandInput(0, 0, 0);
+        vr.UpdateHandInput(1, 0, 0);
+        return;
+    }
+    if (recorded_frame != frame_id || !ReadRouteDevice(route.input, devices[0]) ||
+        !(ReadRouteDevice(route.input, devices[1]) >> buttons[0] >> triggers[0]) ||
+        !(ReadRouteDevice(route.input, devices[2]) >> buttons[1] >> triggers[1]) ||
+        triggers[0] > 255 || triggers[1] > 255) {
+        LOG_ERROR(Input, "Invalid VR route sample at frame {}", frame_id);
+        route.input.close();
+        return;
+    }
+
+    vr.FixSeat();
+    vr.SetHeadsetWorn(true);
+    const auto& origin = vr.GetConfig().origin_offset;
+    for (auto& device : devices) {
+        auto& position = device.pose.position;
+        position = {position.x - origin.x, position.y - origin.y, position.z - origin.z};
+    }
+    if (devices[0].tracked) {
+        vr.UpdateHead(devices[0]);
+    }
+    for (int hand = 0; hand < 2; ++hand) {
+        vr.UpdateHand(hand, devices[hand + 1]);
+        vr.UpdateHandInput(hand, buttons[hand], static_cast<u8>(triggers[hand]));
     }
 }
 

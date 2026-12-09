@@ -21,6 +21,7 @@
 #include "core/libraries/videoout/driver.h"
 #include "core/libraries/videoout/videoout_error.h"
 #include "imgui/renderer/imgui_core.h"
+#include "input/scripted_input.h"
 #include "video_core/amdgpu/liverpool.h"
 #include "video_core/renderer_vulkan/vk_gpu_profile.h"
 #include "video_core/renderer_vulkan/vk_presenter.h"
@@ -500,6 +501,7 @@ bool VideoOutDriver::SubmitHmdFrame(VideoOutPort* port, const HmdFrame& hmd_fram
     HmdFrame frame = hmd_frame;
     frame.render_pose = Core::Vr::Runtime::Instance().ToHostSpace(hmd_frame.render_pose);
     const u32 frame_id = Core::Vr::Runtime::Instance().NextFrameId();
+    Input::OnVrRouteFrame(frame_id);
     const auto started = Vulkan::FrameStats::TakeGuestSubmit();
     const auto handed_over = std::chrono::steady_clock::now();
     if (started != std::chrono::steady_clock::time_point{}) {
