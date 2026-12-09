@@ -9,6 +9,11 @@
 #include "core/memory.h"
 #include "memory_map.h"
 
+template <>
+struct magic_enum::customize::enum_range<Core::MemoryProt> {
+    static constexpr bool is_flags = false;
+};
+
 using namespace ImGui;
 
 namespace Core::Devtools::Widget {
