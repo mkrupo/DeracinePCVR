@@ -32,11 +32,15 @@ public:
     // that rasterizes more samples than its attachment holds garbles the image.
     void ReinterpretColorAsMsDepth(u32 width, u32 height, vk::SampleCountFlagBits samples,
                                    vk::Format src_pixel_format, vk::Format dst_pixel_format,
-                                   vk::Image source, vk::Image dest);
+                                   vk::Image source, vk::Image dest,
+                                   vk::ImageLayout depth_layout = vk::ImageLayout::eDepthAttachmentOptimal);
+
+    bool TryCopyDepthAlias(Image& source, Image& dest);
 
     void CopyBetweenMsImages(u32 width, u32 height, vk::SampleCountFlagBits samples,
                              vk::Format pixel_format, bool src_msaa, vk::Image source,
-                             vk::Image dest);
+                             vk::Image dest, vk::Format src_format = vk::Format::eUndefined,
+                             vk::ImageAspectFlagBits src_aspect = vk::ImageAspectFlagBits::eColor);
 
     /// Whether a resolve of a target that the host holds with one sample a pixel smooths the
     /// edges in it (SmoothInto) instead of copying it as it is. SHADPS4_RESOLVE_AA=0: no.

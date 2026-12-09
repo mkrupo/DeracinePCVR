@@ -357,8 +357,9 @@ ImageId TextureCache::ResolveDepthOverlap(const ImageInfo& requested_info, Bindi
         new_image.info.meta_info.htile_clear_mask = 0;
 
         if (source_image.info.num_samples == 1 && new_info.num_samples == 1) {
-            // Perform depth<->color copy using the intermediate copy buffer.
-            if (instance.IsMaintenance8Supported()) {
+            if (blit_helper.TryCopyDepthAlias(source_image, new_image)) {
+                Vulkan::GpuProfile::NoteImageCopy(source_image, new_image);
+            } else if (instance.IsMaintenance8Supported()) {
                 new_image.CopyImage(source_image);
             } else {
                 const auto& copy_buffer = buffer_cache.GetUtilityBuffer(MemoryUsage::DeviceLocal);

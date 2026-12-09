@@ -42,7 +42,8 @@ BlitHelper::~BlitHelper() {
 
 void BlitHelper::ReinterpretColorAsMsDepth(u32 width, u32 height, vk::SampleCountFlagBits samples,
                                            vk::Format src_pixel_format, vk::Format dst_pixel_format,
-                                           vk::Image source, vk::Image dest) {
+                                           vk::Image source, vk::Image dest,
+                                           vk::ImageLayout depth_layout) {
     const vk::ImageViewUsageCreateInfo color_usage_ci{.usage = vk::ImageUsageFlagBits::eSampled};
     const vk::ImageViewCreateInfo color_view_ci = {
         .pNext = &color_usage_ci,
@@ -90,7 +91,7 @@ void BlitHelper::ReinterpretColorAsMsDepth(u32 width, u32 height, vk::SampleCoun
     state.height = height;
     state.num_layers = 1;
     state.depth_stencil_attachment.image_view = depth_view;
-    state.depth_stencil_attachment.image_layout = vk::ImageLayout::eDepthAttachmentOptimal;
+    state.depth_stencil_attachment.image_layout = depth_layout;
     state.depth_stencil_attachment.has_depth = true;
     state.depth_stencil_attachment.depth_clear = true;
     scheduler.BeginRendering(state);
@@ -151,17 +152,59 @@ void BlitHelper::ReinterpretColorAsMsDepth(u32 width, u32 height, vk::SampleCoun
     scheduler.GetDynamicState().Invalidate();
 }
 
+bool BlitHelper::TryCopyDepthAlias(Image& source, Image& dest) {
+    static const bool enabled = [] {
+        const char* value = std::getenv("SHADPS4_SHADER_DEPTH_ALIAS");
+        return value != nullptr && value[0] == '1';
+    }();
+    if (!enabled || !instance.IsDepthRangeUnrestrictedSupported()) {
+        return false;
+    }
+
+    const auto& src = source.backing->image.image_ci;
+    const auto& dst = dest.backing->image.image_ci;
+    const bool to_depth =
+        src.format == vk::Format::eR32Sfloat && dst.format == vk::Format::eD32SfloatS8Uint;
+    const bool from_depth =
+        src.format == vk::Format::eD32SfloatS8Uint && dst.format == vk::Format::eR32Sfloat;
+    const auto attachment_usage = to_depth ? vk::ImageUsageFlagBits::eDepthStencilAttachment
+                                          : vk::ImageUsageFlagBits::eColorAttachment;
+    if ((!to_depth && !from_depth) || src.imageType != vk::ImageType::e2D ||
+        dst.imageType != vk::ImageType::e2D || src.extent != dst.extent ||
+        src.samples != vk::SampleCountFlagBits::e1 || dst.samples != vk::SampleCountFlagBits::e1 ||
+        src.mipLevels != 1 || dst.mipLevels != 1 || src.arrayLayers != 1 || dst.arrayLayers != 1 ||
+        !(src.usage & vk::ImageUsageFlagBits::eSampled) || !(dst.usage & attachment_usage)) {
+        return false;
+    }
+
+    source.Transit(vk::ImageLayout::eShaderReadOnlyOptimal, vk::AccessFlagBits2::eShaderRead, {});
+    if (to_depth) {
+        constexpr auto layout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
+        dest.Transit(layout, vk::AccessFlagBits2::eDepthStencilAttachmentWrite, {});
+        ReinterpretColorAsMsDepth(dst.extent.width, dst.extent.height, dst.samples, src.format,
+                                  dst.format, source.GetImage(), dest.GetImage(), layout);
+    } else {
+        dest.Transit(vk::ImageLayout::eColorAttachmentOptimal,
+                     vk::AccessFlagBits2::eColorAttachmentWrite, {});
+        CopyBetweenMsImages(dst.extent.width, dst.extent.height, dst.samples, dst.format, false,
+                            source.GetImage(), dest.GetImage(), src.format,
+                            vk::ImageAspectFlagBits::eDepth);
+    }
+    return true;
+}
+
 void BlitHelper::CopyBetweenMsImages(u32 width, u32 height, vk::SampleCountFlagBits samples,
                                      vk::Format pixel_format, bool src_msaa, vk::Image source,
-                                     vk::Image dest) {
+                                     vk::Image dest, vk::Format src_format,
+                                     vk::ImageAspectFlagBits src_aspect) {
     const vk::ImageViewUsageCreateInfo src_usage_ci{.usage = vk::ImageUsageFlagBits::eSampled};
     const vk::ImageViewCreateInfo src_view_ci = {
         .pNext = &src_usage_ci,
         .image = source,
         .viewType = vk::ImageViewType::e2D,
-        .format = pixel_format,
+        .format = src_format == vk::Format::eUndefined ? pixel_format : src_format,
         .subresourceRange{
-            .aspectMask = vk::ImageAspectFlagBits::eColor,
+            .aspectMask = src_aspect,
             .baseMipLevel = 0U,
             .levelCount = 1U,
             .baseArrayLayer = 0U,
