@@ -1,0 +1,34 @@
+# Déraciné PCVR progress
+
+Updated 2026-12-10. Baseline is Déraciné PCVR v0.21.0-beta at `f6e2352`, CUSA11919 01.00, and a Valve Index at 120 Hz through SteamVR OpenXR.
+
+## Verified on the local installation
+
+| Area | Result |
+| --- | --- |
+| Native pause menu | A firm press and release of the left Index trackpad opens Options. |
+| Red rendering artifacts | Keeping the game's sampler with `aniso=1` removed the reported red tint in the headset. Commit `f866b27` changes the default setting. |
+| Startup crash | The regular launcher is working with the user's locally dumped system modules and the pipeline cache disabled. |
+| Desktop corner blocks | These are encoded frame markers in the desktop image. The X-button reading view works for letters. In-world text legibility remains open. |
+| Saved Engine.ini | At 300%, the original PAK and a temporary saved game config produced 2880 × 3240 per eye and 2160 × 2432 per eye for presentation. The replay completed all 5,776 recorded frames. |
+| Repeatable benchmarking | A recorded VR route can replay on the desktop from a cloned save. Commit `031ecd8` adds route support and `2b1cc2c` adds copy attribution to the GPU profiler. |
+
+## Performance experiments
+
+| Experiment | Observation |
+| --- | --- |
+| 300% direct versus buffered depth copies | Median combined copy-associated wait rose from 5.1 ms to 7.3 ms through the buffer. Direct copies are the baseline. |
+| 300% direct versus shader depth blits | The two copy-associated waits fell from 4.87 ms to 0.24 ms. Median first-command-to-flip time fell from 19.9 ms to 13.0 ms. Median desktop gameplay was about 43 FPS in both runs. The shader path in `abcefc6` is opt-in. |
+| First native 60 versus 120 configuration comparison | At 150%, light-scene medians were 59.9 and 61.8 FPS. The 120 run peaked at 62 FPS and logged more draws per gameplay frame. Its gameplay median was 32.9 FPS versus 53.7 FPS for the control. |
+| Native cadence follow-up | Both 1,500-frame calibration replays completed. Median was 60.0 FPS across 24 light timing windows for the control and 119.9 FPS across 11 for the 120 sequence. Both used the same widened Unreal frame-rate range and 120 Hz headless vblank. Native 120 gameplay and headset behavior remain pending. |
+| 300% shader-blit headset trial | The isolated launcher is ready. Head-turn smoothness and image quality still need a live headset check. |
+
+The installation's `pc-vr-local-experiments/performance-captures` directory holds the raw timing and configuration snapshots. Search for run names ending in `engine-ini-route-replay`, `depth-shader-direct-route-replay`, `depth-shader-blit-route-replay`, or `cadence-*-route-replay`. Windows launchers and capture files live alongside the installation.
+
+## Provenance
+
+- The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
+- The two-way depth shader experiment reuses this baseline's Vulkan blit helpers. The independent single-direction depth-pass result in `s-ilent/DeracinePCVR` provides a cross-check for the GPU timing finding. [Depth-copy measurements](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/performance/target-ledger.md#gpu-01--depthscene-preservation-copies)
+- The saved Engine.ini render-scale and frame-sequence tests were informed by the `s-ilent/DeracinePCVR` documentation. Its notes credit the StatikQuest launcher as the source of the Morpheus frame-sequence setting. [Saved render settings](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/psvr-morpheus-ue4-settings.md) · [StatikQuest launcher](https://github.com/Jerware/StatikQuest/blob/main/pc-vr/launch.ps1)
+
+When importing a patch, record its repository and commit in the new commit message and preserve its author and notices.
