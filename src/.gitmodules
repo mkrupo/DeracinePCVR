@@ -1,165 +1,208 @@
 [submodule "externals/zlib-ng"]
 	path = externals/zlib-ng
+	revision = fd0d263cedab1a136f40d65199987e3eaeecfcbd
 	url = https://github.com/shadps4-emu/ext-zlib-ng.git
 	shallow = true
 [submodule "externals/fmt"]
 	path = externals/fmt
+	revision = ec73fb72477d80926c758894a3ab2cb3994fd051
 	url = https://github.com/shadps4-emu/ext-fmt.git
 	shallow = true
 [submodule "externals/vulkan-headers"]
 	path = externals/vulkan-headers
+	revision = ca4ece43971296ea761ab4d80425b2bdc142db71
 	url = https://github.com/KhronosGroup/Vulkan-Headers.git
 	shallow = true
 [submodule "externals/vma"]
 	path = externals/vma
+	revision = 0f1a757da579831283413295cc7f3b47eb521c77
 	url = https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
 	shallow = true
 [submodule "externals/glslang"]
 	path = externals/glslang
+	revision = eadc336415f50a628aba3a902f4aaf597931925c
 	url = https://github.com/KhronosGroup/glslang.git
 	shallow = true
 [submodule "externals/robin-map"]
 	path = externals/robin-map
+	revision = 91362aab8f2c63ef90bf7c21fb2c3283ded5ae48
 	url = https://github.com/Tessil/robin-map.git
 	shallow = true
 [submodule "externals/xbyak"]
 	path = externals/xbyak
+	revision = 707a5374562cf6c68843846a996de35f8f5ebc6c
 	url = https://github.com/herumi/xbyak.git
 	shallow = true
 [submodule "externals/magic_enum"]
 	path = externals/magic_enum
+	revision = b63639f3c717a20b4cd0a948fdf7c81a7a7df1bc
 	url = https://github.com/Neargye/magic_enum.git
 	shallow = true
 [submodule "externals/toml11"]
 	path = externals/toml11
+	revision = b32a2fff0d27e1f7522f26a125101500ddb47156
 	url = https://github.com/ToruNiina/toml11.git
 	shallow = true
 [submodule "externals/zydis"]
 	path = externals/zydis
+	revision = 4b31c345c9ada8c34d0a7a1d789c0f08f844d851
 	url = https://github.com/zyantific/zydis.git
 	shallow = true
 [submodule "externals/sirit"]
 	path = externals/sirit
+	revision = ea1c8221304006c918439413ed135933d673a0d8
 	url = https://github.com/shadps4-emu/sirit.git
 	shallow = true
 [submodule "externals/xxhash"]
 	path = externals/xxhash
+	revision = 2ec67caeb18ec15ae60c0853174331089acddfc0
 	url = https://github.com/Cyan4973/xxHash.git
 	shallow = true
 [submodule "externals/tracy"]
 	path = externals/tracy
+	revision = 9c234136863d9b9be77678cb571746f465a3abec
 	url = https://github.com/shadps4-emu/tracy.git
 	shallow = true
 [submodule "externals/ext-boost"]
 	path = externals/ext-boost
+	revision = 8e3ba3063adfab810384bc84c4bb1054763ab703
 	url = https://github.com/shadps4-emu/ext-boost.git
 	shallow = true
 [submodule "externals/date"]
 	path = externals/date
+	revision = a354fb52cca46488998945f400c6e83f06fd84a0
 	url = https://github.com/HowardHinnant/date.git
 	shallow = true
 [submodule "externals/ffmpeg-core"]
 	path = externals/ffmpeg-core
+	revision = 2ba7bbc2c07dc139fffdea0fcf6ec4c62d1860b9
 	url = https://github.com/shadps4-emu/ext-ffmpeg-core.git
 	shallow = true
 [submodule "externals/half"]
 	path = externals/half
+	revision = 85203a97ff5ee8dfbc540a6300872182609e58b9
 	url = https://github.com/ROCm/half.git
 	shallow = true
 [submodule "externals/dear_imgui"]
 	path = externals/dear_imgui
+	revision = f4d9359095eff3eb03f685921edc1cf0e37b1687
 	url = https://github.com/shadps4-emu/ext-imgui.git
 	shallow = true
 	branch = docking
 [submodule "externals/pugixml"]
 	path = externals/pugixml
+	revision = b6fecd916b5907edcb830b4f392f230e16d07fe1
 	url = https://github.com/zeux/pugixml.git
 	shallow = true
 [submodule "externals/discord-rpc"]
 	path = externals/discord-rpc
+	revision = 19f66e6dcabb2268965f453db9e5774ede43238f
 	url = https://github.com/shadps4-emu/ext-discord-rpc.git
 	shallow = true
 [submodule "externals/libpng"]
 	path = externals/libpng
+	revision = 0fdef309cc33a24081943c2ae4096950426e0216
 	url = https://github.com/pnggroup/libpng
 	shallow = true
 [submodule "externals/epoll-shim"]
 	path = externals/epoll-shim
+	revision = 18159584bb3d17e601b9315a7398ace018251bdc
 	url = https://github.com/jiixyj/epoll-shim.git
 [submodule "externals/hwinfo"]
 	path = externals/hwinfo
+	revision = 8660006e0ca4aae5dda7a29e585968b50b0273b7
 	url = https://github.com/shadps4-emu/ext-hwinfo
 	shallow = true
 [submodule "externals/ext-wepoll"]
 	path = externals/ext-wepoll
+	revision = d3bb81035304a0dc6a5ca48ebf0f8cee1fe269e4
 	url = https://github.com/shadps4-emu/ext-wepoll.git
 	shallow = true
 	branch = dist
 [submodule "externals/json"]
 	path = externals/json
+	revision = 0d64be771432e05b25eca119918c666cf8e9aa0e
 	url = https://github.com/nlohmann/json.git
 [submodule "externals/miniz"]
 	path = externals/miniz
+	revision = 347653fb1b4dec254f71cebe3b6ca40fdaeab458
 	url = https://github.com/richgel999/miniz
 [submodule "externals/aacdec/fdk-aac"]
 	path = externals/aacdec/fdk-aac
+	revision = ee76460efbdb147e26d804c798949c23f174460b
 	url = https://android.googlesource.com/platform/external/aac
 [submodule "externals/freetype"]
 	path = externals/freetype
+	revision = f5e0fe1e18c45a7cc0eee34fc26848522bc2c924
 	url = https://github.com/freetype/freetype.git
 	shallow = true
 [submodule "externals/CLI11"]
 	path = externals/CLI11
+	revision = 4fa080f70b6768d30e2fcf58ab5a9de162d5f8fd
 	url = https://github.com/shadexternals/CLI11.git
 [submodule "externals/sdl3"]
 	path = externals/sdl3
+	revision = 3ebae2a704f945edd51e204d96a059d3946cb58e
 	url = https://github.com/shadexternals/sdl3.git
 	branch = main
 [submodule "externals/cpp-httplib"]
 	path = externals/cpp-httplib
+	revision = 0c1cc8c9866bb567ff11c1cd0d09779e8c5f8585
 	url = https://github.com/shadexternals/cpp-httplib.git
 [submodule "externals/openal-soft"]
 	path = externals/openal-soft
+	revision = b41444fa145e56b644961be7c386fa96c0d74e0f
 	url = https://github.com/shadexternals/openal-soft.git
 [submodule "externals/libusb"]
 	path = externals/libusb
+	revision = d087ea86539ab1f1ec42faf86e2357e2fad126a6
 	url = https://github.com/shadexternals/libusb.git
 	branch = shadps4
 [submodule "externals/minimp3"]
 	path = externals/minimp3
+	revision = 48e3a085f0e1a99446b34614e1e7f17f09dc2e82
 	url = https://github.com/lieff/minimp3
 	shallow = true
 [submodule "externals/ImGuiFileDialog"]
 	path = externals/ImGuiFileDialog
+	revision = 17f9a36f77c1f86bf879ef31133bcbd651068c48
 	url = https://github.com/shadexternals/ImGuiFileDialog.git
 	branch = shadps4
 [submodule "externals/spdlog"]
 	path = externals/spdlog
+	revision = d24088deaa441a79267df8ae3dbc567fbe2a5e03
 	url = https://github.com/gabime/spdlog.git
 	shallow = true
 	branch = v2.x
 [submodule "externals/libressl"]
 	path = externals/libressl
+	revision = b0504086dbbc186724b0cc92e6ba1832c245de0b
 	url = https://github.com/shadexternals/libressl
 [submodule "externals/miniupnp"]
 	path = externals/miniupnp
+	revision = 1d123603f3f4cc45285f099c6ae7aaebbba22e36
 	url = https://github.com/miniupnp/miniupnp.git
 [submodule "externals/mesa-kosmickrisp"]
 	path = externals/mesa-kosmickrisp
+	revision = 89621426a2390cf94f07187cd99a3d158d4295f5
 	url = https://github.com/shadexternals/mesa-kosmickrisp
 	shallow = true
 [submodule "externals/vulkan-loader"]
 	path = externals/vulkan-loader
+	revision = bf0cf9b0c9e662d25f17bc4f00e2ffeef2944d07
 	url = https://github.com/KhronosGroup/Vulkan-Loader
 	shallow = true
 [submodule "externals/libdeflate"]
 	path = externals/libdeflate
+	revision = d168ceba9e89e6db03f463dfb0b05e1cf5dd2cf3
 	url = https://github.com/ebiggers/libdeflate.git
 [submodule "externals/bachata-xserver"]
 	path = externals/bachata-xserver
+	revision = f2b87ff149d2befd8d3b2f8074a13cf3185be6ae
 	url = https://github.com/JICA98/bachata-xserver.git
 	shallow = true
 [submodule "externals/libadrenotools"]
 	path = externals/libadrenotools
+	revision = 7db3328e8d5e4762bcdf91c0279d32a52223899e
 	url = https://github.com/JICA98/libadrenotools.git
 	shallow = true
