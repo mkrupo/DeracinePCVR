@@ -1,6 +1,6 @@
 # Windows x64 build
 
-Use a separate Windows Git checkout of `mkrupo/DeracinePCVR` on `vr-improvements`. Install Git, Python 3, and Visual Studio 2022 with the Desktop development with C++ workload, Clang tools, Windows SDK, and CMake tools for Windows.
+Use a separate Windows Git checkout of `mkrupo/DeracinePCVR` on `vr-improvements`. Install Git, Python 3, and Visual Studio 2022 with the Desktop development with C++ workload, Clang tools, Windows SDK, and CMake tools for Windows. The verified build uses [Vulkan SDK 1.4.363.0](https://vulkan.lunarg.com/sdk/home/). Its installer sets `VULKAN_SDK` for a new command prompt.
 
 From the checkout in a Windows command prompt, run
 
@@ -18,7 +18,7 @@ bash tools/make-release.sh "$(git rev-parse HEAD)"
 
 The packager checks that `build-info.json` matches both the executable and the checkout, then uses the tracked launcher and defaults to create the ZIP and its checksum under `build/release/`. Extract the ZIP to a new folder for testing. Use your own game dump and local copies of any needed system modules.
 
-The [Windows CI workflow](../.github/workflows/build-windows.yml) uses the same recipe and uploads `deracine-pcvr-windows-<source SHA>` for successful builds of `vr-improvements`. The Actions artifact contains the Windows ZIP and its SHA-256. Run the existing launcher test from Windows PowerShell for a check using synthetic data.
+The [Windows CI workflow](../.github/workflows/build-windows.yml) installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds of `vr-improvements`. The Actions artifact contains the Windows ZIP and its SHA-256. Run the existing launcher test from Windows PowerShell for a check using synthetic data.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1

@@ -47,6 +47,7 @@ def main():
             'ninja': capture('ninja', '--version'),
             'msvc': os.environ.get('VCToolsVersion'),
             'windows_sdk': os.environ.get('WindowsSDKVersion', '').rstrip('\\'),
+            'vulkan_sdk': Path(os.environ.get('VULKAN_SDK', '')).name,
             'runner_image': os.environ.get('ImageVersion'),
         },
         'cmake_options': OPTIONS,

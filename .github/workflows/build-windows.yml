@@ -28,6 +28,25 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Vulkan SDK 1.4.363.0
+        shell: pwsh
+        run: |
+          $version = '1.4.363.0'
+          $installer = Join-Path $env:RUNNER_TEMP "vulkansdk-windows-X64-$version.exe"
+          $sdk = Join-Path $env:RUNNER_TEMP $version
+          $uri = "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          Invoke-WebRequest -Uri $uri -OutFile $installer
+          $expected = '94A82D378F7A5E3E54C9DB7D2FB7016AF136E14AC0A18DBF0F2F67A36352D141'
+          if ((Get-FileHash -LiteralPath $installer).Hash -ne $expected) {
+            throw 'Vulkan SDK installer checksum mismatch.'
+          }
+          $install = Start-Process -FilePath $installer -Wait -PassThru -ArgumentList `
+            "install --accept-licenses --default-answer --confirm-command --root `"$sdk`""
+          if ($install.ExitCode -ne 0 -or -not (Test-Path "$sdk\Include\vulkan\vulkan.h")) {
+            throw "Vulkan SDK install failed ($($install.ExitCode))."
+          }
+          "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
+
       - name: Build from pinned sources
         shell: cmd
         run: tools\build-windows.cmd
