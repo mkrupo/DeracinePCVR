@@ -45,9 +45,9 @@ def main():
             'clang_cl': capture('clang-cl', '--version'),
             'cmake': capture('cmake', '--version').splitlines()[0],
             'ninja': capture('ninja', '--version'),
-            'msvc': env.get('VCToolsVersion'),
-            'windows_sdk': env.get('WindowsSDKVersion', '').rstrip('\\'),
-            'runner_image': env.get('ImageVersion'),
+            'msvc': os.environ.get('VCToolsVersion'),
+            'windows_sdk': os.environ.get('WindowsSDKVersion', '').rstrip('\\'),
+            'runner_image': os.environ.get('ImageVersion'),
         },
         'cmake_options': OPTIONS,
     }
