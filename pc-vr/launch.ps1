@@ -151,8 +151,7 @@ function Show-Form($form) {
 # game= in the settings names one that is elsewhere (its eboot.bin, its folder or its package),
 # and when none is found a window asks where it is.
 $gamesFolder = Join-Path $root "games"
-# The game's releases DeracinePCVR is made for: the European one, and the American one (issue
-# #35). The emulator tells their builds apart from inside.
+# Déraciné title IDs recognized by this launcher. The emulator identifies the exact build.
 $madeFor = @("CUSA11919", "CUSA10860", "CUSA09051", "CUSA11833")
 # The longest path of a file inside that game: the emulator cannot open a file whose whole path
 # is longer than 259 characters.
@@ -160,7 +159,7 @@ $longestInside = 126
 $zeroPasscode = "0" * 32
 # Where a package is unpacked before its game is moved into place: a folder in the games folder
 # with a name so short that no file has a longer path there than in the game's own folder
-# (games\.u\uroot\... against games\CUSA12392\...). Inside the game's folder, as before, paths
+# (games\.u\uroot\... against games\CUSA11919\...). Inside the game's folder, as before, paths
 # were 24 characters longer, and PkgTool stopped partway through a game whose folder passed the
 # check. Neither name is looked into for a game.
 $unpackFolders = @(".u", ".unpacking")
@@ -271,7 +270,7 @@ function Find-Package([string]$top) {
     return $largest
 }
 
-# What a package calls its content ("EP9000-CUSA12392_00-..."), or nothing if the file is not
+# What a package calls its content ("EP9000-CUSA11919_00-..."), or nothing if the file is not
 # a PlayStation 4 package.
 function Read-PackageId([string]$path) {
     try {
@@ -796,7 +795,7 @@ function Show-Menu {
 
 $emulator = Join-Path $here "shadps4.exe"
 if (-not [System.IO.File]::Exists($emulator)) {
-    [void](Show-Box ("The emulator, shadps4.exe, is missing from`n" + $here + "`n`nUnzip the whole DeracinePCVR package again. (Built from the source: run tools/make-pc-vr.sh.)") "OK" "Error")
+    [void](Show-Box ("The emulator, shadps4.exe, is missing from`n" + $here + "`n`nExtract a Déraciné PCVR Windows build into its own folder. See the project README for build instructions.") "OK" "Error")
     exit 1
 }
 # (Never a dead end: whoever has installed it and is still told it is missing can go on, and
@@ -1091,7 +1090,7 @@ Say ""
 if ($null -ne $process.ExitCode -and $process.ExitCode -ne 0) {
     Say ("The emulator ended with code " + $process.ExitCode + ". Its log is $log") "Yellow"
     if (@($shown.Keys | Where-Object { $_ -match 'Device lost|DeviceLost' }).Count -gt 0) {
-        Say "The graphics card stopped answering, and Windows started its driver again. That happens when the card has too much to do for too long, or runs out of its own memory: choose a smaller resolution in the launcher, close other programs that use the graphics card, and keep its driver up to date."
+        Say "The graphics card stopped answering, and Windows started its driver again. That happens when the card has too much to do for too long, or runs out of its own memory: choose a smaller resolution in pc-vr/settings.txt, close other programs that use the graphics card, and keep its driver up to date."
     }
     if ($process.ExitCode -eq -1073741515) {
         Say "Windows could not find a file the emulator needs: most likely the Microsoft Visual C++ runtime (64-bit) is not installed. Its installer: https://aka.ms/vs/17/release/vc_redist.x64.exe"

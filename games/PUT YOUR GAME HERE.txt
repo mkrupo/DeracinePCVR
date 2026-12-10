@@ -1,9 +1,6 @@
 ﻿Déraciné PC VR
-================
+==============
 
-Coloca aquí tu copia de Déraciné obtenida legalmente desde tu propia PlayStation 4:
-- Ya sea la carpeta descomprimida del juego (la que contiene eboot.bin, gameproject, sce_sys, etc.)
-  nombrada como CUSA11919 (EE.UU.), CUSA10860 (Europa) o CUSA11833 (Japón).
-- O el archivo de paquete .pkg generado a partir de tu propio volcado.
+Place your own Déraciné dump here, either the extracted folder containing eboot.bin or a base-game .pkg made from that dump. The launcher recognizes CUSA11919, CUSA10860, CUSA09051, and CUSA11833.
 
-NO se distribuyen ni incluyen archivos del juego con este proyecto.
+Start Play Deracine VR.bat with your headset connected and the OpenXR runtime active.

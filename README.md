@@ -63,7 +63,7 @@ Special thanks and full credit to:
    - Or your dumped `.pkg` package file (the launcher will automatically offer to unpack it).
 2. **Start your VR headset** and connect to your PC.
 3. **Run `Play Deracine VR.bat`**:
-   - Choose your desired resolution and target frame rate.
+   - Choose the frame-rate cap and field of view. To set the eye width, edit `resolution` in `pc-vr/settings.txt` before launch.
    - Press **Play**.
 4. Put on your headset and pick up both motion controllers.
 

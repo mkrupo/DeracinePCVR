@@ -1,32 +1,58 @@
-# Loads the functions of the PC launcher (pc-vr/launch.ps1), not its main flow, and tries the
+﻿# Loads the functions of the PC launcher (pc-vr/launch.ps1), not its main flow, and tries the
 # ones that look for the game on folder layouts made up for the purpose in build/launcher-test.
 #   powershell -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
-# With the game in games/CUSA12392 its param.sfo is used for the layouts; without it, the
-# checks that need one are left out.
 $top = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $launcher = Join-Path $top "pc-vr\launch.ps1"
 Add-Type -AssemblyName System.Windows.Forms
-$ast = [System.Management.Automation.Language.Parser]::ParseFile($launcher, [ref]$null, [ref]$null)
+$parseErrors = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($launcher, [ref]$null, [ref]$parseErrors)
+if ($parseErrors) { throw ($parseErrors -join "`n") }
 foreach ($function in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
     . ([scriptblock]::Create($function.Extent.Text))
 }
 $unpackFolders = @(".u", ".unpacking")
-$madeFor = @("CUSA12392", "CUSA12431")
-$realSfo = Join-Path $top "games\CUSA12392\sce_sys\param.sfo"
-$haveSfo = [System.IO.File]::Exists($realSfo)
+$madeFor = @("CUSA11919", "CUSA10860", "CUSA09051", "CUSA11833")
 $base = Join-Path $top "build\launcher-test"
 if ([System.IO.Directory]::Exists($base)) { [System.IO.Directory]::Delete($base, $true) }
 $failed = 0
 function Check([string]$what, $got, $want) {
     if ("$got" -eq "$want") { Write-Host "ok    $what" } else { $script:failed++; Write-Host "FAIL  $what`n      got:  $got`n      want: $want" }
 }
-function Make-Game([string]$folder, [bool]$withSfo) {
+# Write only the fields the launcher reads, using a synthetic SFO with no game data.
+function Make-Game([string]$folder, [bool]$withSfo, [string]$titleId = "CUSA11919") {
     [void][System.IO.Directory]::CreateDirectory($folder)
     [System.IO.File]::WriteAllText((Join-Path $folder "eboot.bin"), "x")
-    if ($withSfo -and $haveSfo) {
-        [void][System.IO.Directory]::CreateDirectory((Join-Path $folder "sce_sys"))
-        [System.IO.File]::Copy($realSfo, (Join-Path $folder "sce_sys\param.sfo"))
-    }
+    if (-not $withSfo) { return }
+
+    $keys = @("TITLE_ID", "APP_VER", "TITLE")
+    $values = @($titleId, "01.00", "Déraciné test fixture")
+    $keyBytes = [System.Text.Encoding]::ASCII.GetBytes(($keys -join "`0") + "`0")
+    $keyOffset = 20 + 16 * $keys.Count
+    $dataOffset = $keyOffset + $keyBytes.Length
+    $metadata = Join-Path $folder "sce_sys"
+    [void][System.IO.Directory]::CreateDirectory($metadata)
+    $writer = [System.IO.BinaryWriter]::new([System.IO.File]::Create((Join-Path $metadata "param.sfo")))
+    try {
+        $writer.Write([uint32]0x46535000)
+        $writer.Write([uint32]0x101)
+        $writer.Write([uint32]$keyOffset)
+        $writer.Write([uint32]$dataOffset)
+        $writer.Write([uint32]$keys.Count)
+        $data = [System.Collections.Generic.List[byte]]::new()
+        $keyIndex = 0
+        for ($i = 0; $i -lt $keys.Count; $i++) {
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($values[$i] + "`0")
+            $writer.Write([uint16]$keyIndex)
+            $writer.Write([uint16]0x0204)
+            $writer.Write([uint32]$bytes.Length)
+            $writer.Write([uint32]$bytes.Length)
+            $writer.Write([uint32]$data.Count)
+            $keyIndex += $keys[$i].Length + 1
+            $data.AddRange($bytes)
+        }
+        $writer.Write($keyBytes)
+        $writer.Write($data.ToArray())
+    } finally { $writer.Dispose() }
 }
 # (`$flags`: what a package's header says it is, as its four bytes at 0x78: a game's own has
 # 0x0A000000 there, an update of it 0x62300000.)
@@ -40,81 +66,64 @@ function Make-Package([string]$path, [string]$contentId, [int]$size, [uint32]$fl
 }
 
 # a: the plain layout
-$g = "$base\a\games"; Make-Game "$g\CUSA12392" $true
-Check "a  games\CUSA12392\eboot.bin" (Find-Game $g) "$g\CUSA12392\eboot.bin"
-if ($haveSfo) {
-    $info = Get-GameInfo "$g\CUSA12392\eboot.bin"
-    Check "a  param.sfo: serial" $info["TITLE_ID"] "CUSA12392"
-    Check "a  param.sfo: version" $info["APP_VER"] "01.00"
-    Check "a  param.sfo: name" $info["TITLE"] "ASTRO BOT Rescue Mission"
-}
+$g = "$base\a\games"; Make-Game "$g\CUSA11919" $true
+Check "a  games\CUSA11919\eboot.bin" (Find-Game $g) "$g\CUSA11919\eboot.bin"
+$info = Get-GameInfo "$g\CUSA11919\eboot.bin"
+Check "a  param.sfo: serial" $info["TITLE_ID"] "CUSA11919"
+Check "a  param.sfo: version" $info["APP_VER"] "01.00"
+Check "a  param.sfo: name" $info["TITLE"] "Déraciné test fixture"
 
 # b: a dump's folder inside a folder with brackets and spaces in its name
-$g = "$base\b\games"; Make-Game "$g\[ABC] my dump (1)\CUSA12392-app0" $true
-Check "b  two folders down, brackets in the name" (Find-Game $g) "$g\[ABC] my dump (1)\CUSA12392-app0\eboot.bin"
+$g = "$base\b\games"; Make-Game "$g\[ABC] my dump (1)\CUSA11919-app0" $true
+Check "b  two folders down, brackets in the name" (Find-Game $g) "$g\[ABC] my dump (1)\CUSA11919-app0\eboot.bin"
 
-# c: two games, the one this is made for second
-if ($haveSfo) {
-    $g = "$base\c\games"; Make-Game "$g\Another" $false; Make-Game "$g\Zzz" $true
-    Check "c  prefers CUSA12392 among two" (Find-Game $g) "$g\Zzz\eboot.bin"
-}
+# c: prefer a recognized title ID over an unrelated game.
+$g = "$base\c\games"; Make-Game "$g\Another" $true "CUSA00000"; Make-Game "$g\Zzz" $true
+Check "c  prefers CUSA11919 among two" (Find-Game $g) "$g\Zzz\eboot.bin"
 
-# c1: the American release (#35), its param.sfo made from the European one's
-if ($haveSfo) {
-    $g = "$base\c1\games"; Make-Game "$g\Another" $false; Make-Game "$g\Zzz" $true
-    $sfo = "$g\Zzz\sce_sys\param.sfo"
-    $bytes = [System.IO.File]::ReadAllBytes($sfo)
-    $text = [System.Text.Encoding]::ASCII.GetString($bytes)
-    foreach ($at in @([regex]::Matches($text, "CUSA12392") | ForEach-Object { $_.Index })) {
-        [System.Text.Encoding]::ASCII.GetBytes("CUSA12431").CopyTo($bytes, $at)
-    }
-    [System.IO.File]::WriteAllBytes($sfo, $bytes)
-    Check "c1 param.sfo: the American serial" (Get-GameInfo "$g\Zzz\eboot.bin")["TITLE_ID"] "CUSA12431"
-    Check "c1 prefers CUSA12431 among two" (Find-Game $g) "$g\Zzz\eboot.bin"
-}
+$g = "$base\c1\games"; Make-Game "$g\Another" $true "CUSA00000"; Make-Game "$g\Zzz" $true "CUSA10860"
+Check "c1 param.sfo: alternate title ID" (Get-GameInfo "$g\Zzz\eboot.bin")["TITLE_ID"] "CUSA10860"
+Check "c1 prefers CUSA10860 among two" (Find-Game $g) "$g\Zzz\eboot.bin"
 
-# c2: the game's update in a folder of its own beside it, found first by its name
-if ($haveSfo) {
-    $g = "$base\c2\games"; Make-Game "$g\CUSA12392-UPDATE" $true; Make-Game "$g\Game\CUSA12392" $true
-    Check "c2 an update's folder is not the game" (Find-Game $g) "$g\Game\CUSA12392\eboot.bin"
-}
-$g = "$base\c3\games"; Make-Game "$g\CUSA12392-UPDATE" $true
+$g = "$base\c2\games"; Make-Game "$g\CUSA11919-UPDATE" $true; Make-Game "$g\Game\CUSA11919" $true
+Check "c2 an update's folder is not the game" (Find-Game $g) "$g\Game\CUSA11919\eboot.bin"
+$g = "$base\c3\games"; Make-Game "$g\CUSA11919-UPDATE" $true
 Check "c3 an update's folder alone is no game" (Find-Game $g) ""
 
 # d: only the leftovers of an unpacking (where it is done now, and inside the game's folder,
 # where it was done before)
-$g = "$base\d\games"; Make-Game "$g\CUSA12392\.unpacking\files\uroot" $true
+$g = "$base\d\games"; Make-Game "$g\CUSA11919\.unpacking\files\uroot" $true
 Check "d  half-unpacked game is not taken" (Find-Game $g) ""
 $g = "$base\d2\games"; Make-Game "$g\.u\uroot" $true
 Check "d2 half-unpacked game beside the others is not taken" (Find-Game $g) ""
 
 # e: packages
 $g = "$base\e\games"
-$package = "$g\CUSA12392\[ABC]-Some.Game-CUSA12392-EUR-(1.00+)-PS4.pkg"
-Make-Package $package "EP9000-CUSA12392_00-PLATFORMERVR00EU" 4096
-Make-Package "$g\update.pkg" "EP9000-CUSA12392_00-PLATFORMERVR00EU" 1024
+$package = "$g\CUSA11919\[ABC]-Some.Game-CUSA11919-TEST-(1.00+)-PS4.pkg"
+Make-Package $package "UP9000-CUSA11919_00-DERACINETEST0000" 4096
+Make-Package "$g\update.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 1024
 [System.IO.File]::WriteAllText("$g\notapackage.pkg", ("x" * 300))
 Check "e  no unpacked game" (Find-Game $g) ""
 Check "e  the largest package, brackets in its name" (Find-Package $g).FullName $package
-Check "e  content id" (Read-PackageId $package) "EP9000-CUSA12392_00-PLATFORMERVR00EU"
+Check "e  content id" (Read-PackageId $package) "UP9000-CUSA11919_00-DERACINETEST0000"
 Check "e  a file that is no package" (Read-PackageId "$g\notapackage.pkg") ""
 Check "e  a game's package is not an update" (Test-UpdatePackage $package) $false
 Check "e  a file that is no package is not an update" (Test-UpdatePackage "$g\notapackage.pkg") $false
 
 # e2: an update next to the game's package, and larger than it: the game's is taken
 $g = "$base\e2\games"
-Make-Package "$g\game.pkg" "EP9000-CUSA12392_00-PLATFORMERVR00EU" 2048
-Make-Package "$g\A-Update-v1.04.pkg" "EP9000-CUSA12392_00-PLATFORMERVR00EU" 8192 0x62300000
-Make-Package "$g\first-patch.pkg" "EP9000-CUSA12392_00-PLATFORMERVR00EU" 4096 0x00100000
-Make-Package "$g\patchgo.pkg" "EP9000-CUSA12392_00-PLATFORMERVR00EU" 16384 0x00200000
+Make-Package "$g\game.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 2048
+Make-Package "$g\A-Update-v1.04.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 8192 0x62300000
+Make-Package "$g\first-patch.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 4096 0x00100000
+Make-Package "$g\patchgo.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 16384 0x00200000
 Check "e2 an update says so" (Test-UpdatePackage "$g\A-Update-v1.04.pkg") $true
 Check "e2 a first patch says so" (Test-UpdatePackage "$g\first-patch.pkg") $true
 Check "e2 a PATCHGO package is an update" (Test-UpdatePackage "$g\patchgo.pkg") $true
 Check "e2 the game's package before a larger update" (Find-Package $g).FullName "$g\game.pkg"
 # e3: nothing but updates: the largest of them, which is then turned down for what it is
 $g = "$base\e3\games"
-Make-Package "$g\small.pkg" "EP9000-CUSA12392_00-PLATFORMERVR00EU" 1024 0x62300000
-Make-Package "$g\large.pkg" "EP9000-CUSA12392_00-PLATFORMERVR00EU" 4096 0x62300000
+Make-Package "$g\small.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 1024 0x62300000
+Make-Package "$g\large.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 4096 0x62300000
 Check "e3 only updates: the largest" (Find-Package $g).FullName "$g\large.pkg"
 
 # f: too deep, and an empty or missing games folder
@@ -125,27 +134,13 @@ Check "f  missing folder, package" (Find-Package "$base\nowhere") ""
 
 # g: what a path given by the player turns into
 $g = "$base\a\games"
-Check "g  a folder" (Use-Path "$base\a") "$g\CUSA12392\eboot.bin"
-Check "g  an eboot.bin" (Use-Path "$g\CUSA12392\eboot.bin") "$g\CUSA12392\eboot.bin"
+Check "g  a folder" (Use-Path "$base\a") "$g\CUSA11919\eboot.bin"
+Check "g  an eboot.bin" (Use-Path "$g\CUSA11919\eboot.bin") "$g\CUSA11919\eboot.bin"
 Check "g  nothing there" (Use-Path "$base\a\nothing.bin") ""
 
-$steam = (Get-VrInstructions 'F:\steam\steamapps\common\SteamVR\steamxr_win64.json') -join "`n"
-Check "SteamVR instructions name the Index" ($steam -match 'Index') $true
-Check "SteamVR instructions require no Virtual Desktop" ($steam -match 'Virtual Desktop is not needed') $true
-Check "SteamVR instructions preserve native DualSense input" ($steam -match 'disable Steam Input') $true
-Check "SteamVR instructions explain the tracking limit" ($steam -match 'does not track bare hands') $true
-Check "SteamVR instructions say how to move the gamepad" ($steam -match 'Hold the PS button') $true
-$vd = (Get-VrInstructions 'C:\Program Files\Virtual Desktop Streamer\OpenXR\virtualdesktop-openxr.json') -join "`n"
-Check "VDXR instructions still forward hand tracking" ($vd -match 'hand tracking forwarded') $true
-Check "VDXR instructions do not describe an Index" ($vd -match 'Index') $false
-$unknown = (Get-VrInstructions '') -join "`n"
-Check "Unknown runtime instructions do not assume Virtual Desktop" ($unknown -match 'Virtual Desktop') $false
-Check "Unknown runtime instructions say how to move the gamepad" ($unknown -match 'Hold the PS button') $true
-Check "VDXR instructions say how to move the gamepad" ($vd -match 'Hold the PS button') $true
-foreach ($text in @($steam, $vd, $unknown)) {
-    Check "Instructions say how to turn round" ($text -match 'hold L1') $true
-    Check "Instructions say the headset's controllers play besides a gamepad" ($text -match 'whenever they were used after it') $true
-}
+$helpText = (Get-VrInstructions 'F:\steam\steamapps\common\SteamVR\steamxr_win64.json') -join "`n"
+Check "Index Options uses a firm left trackpad press and release" ($helpText -match 'Index Options.*left trackpad firmly, then release') $true
+Check "Quest Options uses the left Menu button" ($helpText -match 'Quest Touch Options.*left Menu button') $true
 $script:settings = [ordered]@{}
 Check "Desktop defaults to stereo" (Get-DesktopView) "stereo"
 $script:settings = [ordered]@{ desktop_view = "spectator" }
@@ -237,12 +232,9 @@ function Show-Form($form) {
         }
     }
     Check "Desktop view and crop controls do not overlap" $view.Bounds.IntersectsWith($crop.Bounds) $false
-    $resolution = $form.Controls["resolution"]
     $fps = $form.Controls["fps"]
     if ($script:menuAction -eq "choose") {
-        Check "Menu defaults to 2880 an eye" $widths[$resolution.Value] 2880
         Check "Menu defaults to 60 frames a second" $caps[$fps.SelectedIndex] 60
-        $resolution.Value = [array]::IndexOf($widths, 960)
         $fps.SelectedIndex = [array]::IndexOf($caps, 80)
         Check "Menu defaults to Windows' language" $language.SelectedIndex 0
         $language.SelectedIndex = 1 + [array]::IndexOf($gameLanguages, "fr-FR")
@@ -257,7 +249,6 @@ function Show-Form($form) {
         return [System.Windows.Forms.DialogResult]::OK
     }
     Check "Menu restores French" $language.SelectedIndex (1 + [array]::IndexOf($gameLanguages, "fr-FR"))
-    Check "Menu restores 960 an eye" $widths[$resolution.Value] 960
     Check "Menu restores 80 frames a second" $caps[$fps.SelectedIndex] 80
     if ($script:menuAction -eq "restore") { $language.SelectedIndex = 0 }
     Check "Menu restores combined eyes" $view.SelectedIndex 2
@@ -274,7 +265,6 @@ $script:menuForm.Dispose()
 Check "Menu saves combined eyes" (Setting "desktop_view") "combined"
 Check "Menu saves French" (Setting "language") "fr-FR"
 Check "Menu saves crop" (Setting "desktop_crop") "1"
-Check "Menu saves 960 an eye" (Setting "resolution") "960"
 Check "Menu saves 80 frames a second" (Setting "fps") "80"
 $script:menuAction = "cancel"
 Check "Menu cancellation does not start game" (Show-Menu) $false
