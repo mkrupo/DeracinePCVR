@@ -56,6 +56,8 @@ Special thanks and full credit to:
 
 `vr-improvements` is the development branch of [mkrupo/DeracinePCVR](https://github.com/mkrupo/DeracinePCVR), based on Stefan's Déraciné PCVR source at `f6e2352`. The inherited `pc-vr/shadps4.exe` identifies itself as `26e4a83fd4b8a53591b8b150285056e2a7cfb0b7`. Running it loads that older emulator. Testing the C++ changes on this branch requires a new build.
 
+Use the SHA-labelled Windows artifact for the revision you want to test, or follow the [Windows build instructions](docs/windows-build.md).
+
 ## How to Play
 
 1. **Place your game dump** in the `games` folder:
