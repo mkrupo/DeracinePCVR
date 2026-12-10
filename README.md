@@ -52,6 +52,10 @@ Special thanks and full credit to:
 
 ---
 
+## Source and executable
+
+`vr-improvements` is the development branch of [mkrupo/DeracinePCVR](https://github.com/mkrupo/DeracinePCVR), based on Stefan's Déraciné PCVR source at `f6e2352`. The inherited `pc-vr/shadps4.exe` identifies itself as `26e4a83fd4b8a53591b8b150285056e2a7cfb0b7`. Running it loads that older emulator. Testing the C++ changes on this branch requires a new build.
+
 ## How to Play
 
 1. **Place your game dump** in the `games` folder:
@@ -62,6 +66,8 @@ Special thanks and full credit to:
    - Choose your desired resolution and target frame rate.
    - Press **Play**.
 4. Put on your headset and pick up both motion controllers.
+
+After reaching an in-game save point, close the desktop game window to exit. If a stale pipeline cache is suspected after a startup crash, close the game and move `pc-vr\user\cache\CUSA11919` to a backup location once. The launcher disables pipeline-cache preload.
 
 ---
 
@@ -74,13 +80,12 @@ Special thanks and full credit to:
 | **Move Button (T)** | Grip / Primary Trigger | Interact, inspect memories, time watch |
 | **Trigger** | Index Trigger | Grab items, confirm menu selections |
 | **Face Buttons** | A / B (Right), X / Y (Left) | Cross, Circle, Square, Triangle |
-| **Options / Start** | Menu Button (Left controller) | In-Game Pause / Options |
+| **Options / Start** | Quest Touch: left Menu. Valve Index: press the left trackpad firmly, then release. | In-game pause and options |
 | **Tracking** | 6DoF OpenXR Aim & Grip Poses | Hand position and orientation |
 
 ---
 
 ## Development & Technical Details
 
-For comprehensive developer documentation, reverse engineering findings, memory offsets, and architecture details, see:
-👉 **[DEVELOPMENT.md](DEVELOPMENT.md)**
+[Local VR progress](docs/local-vr-progress.md) covers verified results and open experiments. [Development history](DEVELOPMENT.md) and [Stefan's v0.21.0 handoff](HANDOFF_V0.21.0.md) describe the inherited renderer and controller changes.
 

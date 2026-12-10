@@ -27,9 +27,9 @@ The installation's `pc-vr-local-experiments/performance-captures` directory hold
 
 ## Follow-up from the headset trial
 
-- Use `Profile 300 Percent CPU on Desktop.bat` in the local experiments folder to replay the recorded route at 300% with the depth shader enabled. It records Windows CPU time by emulator thread every five seconds in `thread-cpu.csv`. `CorePercent` is relative to one logical processor. Compare it with the slow windows in `frame-timing.txt` to distinguish a busy thread from a wait. The Windows run is pending.
+- Use `Profile 300 Percent CPU on Desktop.bat` in the local experiments folder to replay the recorded route at 300% with the depth shader enabled. It records Windows CPU time by emulator thread every five seconds in `thread-cpu.csv`. `CorePercent` is relative to one logical processor. Compare it with the slow windows in `frame-timing.txt` to distinguish a busy thread from a wait. The replay from `20261211-001748-470-2160px-ps4-pro-300pct-depth-shader-blit-cpu-profile-route-replay` consumed all 5,776 frames. In the 62–109 s section, the GPU command processor peaked at 34.3% of one logical CPU and the game render thread at 24.2%. No sampled thread showed sustained saturation in those windows. The lowest gameplay window reached 30.1 FPS. Five-second averages cannot resolve short bursts or say where a thread was waiting.
 - Some objects looked cut out against their surroundings. Keep the 300% render setting and compare presentation sharpening first. Capture an example for checking the scene’s shadows and lighting if sharpening has little effect.
-- The star-like transition looked like a panel close to the eyes. `sceHmdReprojectionStart2dVr` logs UVs and field of view for the first 2D VR frames. The desktop CPU replay enables that log category. Check whether the graphic goes through this path before trying a change to its stereo depth.
+- The star-like transition looked like a panel close to the eyes. `sceHmdReprojectionStart2dVr` logs UVs and field of view for the first 2D VR frames. The CPU replay confirmed calls to this path starting at frame 1169 with SBS UV scale `0.5/0.5`. Match the star graphic to those frames before trying a stereo depth change.
 
 ## Provenance
 

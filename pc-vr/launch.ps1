@@ -110,7 +110,8 @@ function Get-VrInstructions([string]$runtime) {
         "  - Right Controller: Right hand (Move 1)"
         "  - Triggers and Grips: Interact, Inspect memories, Hold pocket watch"
         "  - Face buttons (A/B, X/Y): Triangle, Circle, Square, Cross"
-        "  - Left Menu / System button: Pause and In-Game Options"
+        "  - Valve Index Options - press the left trackpad firmly, then release."
+        "  - Quest Touch Options - press the left Menu button."
         "6DoF positional and rotational tracking is handled automatically via OpenXR."
     )
 }
