@@ -1,6 +1,6 @@
 # Déraciné PCVR progress
 
-Updated 2026-12-10. Baseline is Déraciné PCVR v0.21.0-beta at `f6e2352`, CUSA11919 01.00, and a Valve Index at 120 Hz through SteamVR OpenXR.
+Updated 2026-12-11. Baseline is Déraciné PCVR v0.21.0-beta at `f6e2352`, CUSA11919 01.00, and a Valve Index at 120 Hz through SteamVR OpenXR.
 
 ## Verified on the local installation
 
@@ -21,9 +21,15 @@ Updated 2026-12-10. Baseline is Déraciné PCVR v0.21.0-beta at `f6e2352`, CUSA1
 | 300% direct versus shader depth blits | The two copy-associated waits fell from 4.87 ms to 0.24 ms. Median first-command-to-flip time fell from 19.9 ms to 13.0 ms. Median desktop gameplay was about 43 FPS in both runs. The shader path in `abcefc6` is opt-in. |
 | First native 60 versus 120 configuration comparison | At 150%, light-scene medians were 59.9 and 61.8 FPS. The 120 run peaked at 62 FPS and logged more draws per gameplay frame. Its gameplay median was 32.9 FPS versus 53.7 FPS for the control. |
 | Native cadence follow-up | Both 1,500-frame calibration replays completed. Median was 60.0 FPS across 24 light timing windows for the control and 119.9 FPS across 11 for the 120 sequence. Both used the same widened Unreal frame-rate range and 120 Hz headless vblank. Native 120 gameplay and headset behavior remain pending. |
-| 300% shader-blit headset trial | The isolated launcher is ready. Head-turn smoothness and image quality still need a live headset check. |
+| 300% shader-blit headset trial | The tester reported sharp visuals and mostly smooth head turns and teleporting. Grabbing the wilted flower near the first character felt laggy. Across 12 focused headset timing samples, game delivery ranged from 28.2 to 59.1 FPS (median 38.9) and the headset presented at a median of 120 Hz. The three slowest scheduler windows averaged about 2,700 draws per frame and took 35 ms to receive the title’s command lists. The log lacks a marker for the flower interaction. |
 
 The installation's `pc-vr-local-experiments/performance-captures` directory holds the raw timing and configuration snapshots. Search for run names ending in `engine-ini-route-replay`, `depth-shader-direct-route-replay`, `depth-shader-blit-route-replay`, or `cadence-*-route-replay`. Windows launchers and capture files live alongside the installation.
+
+## Follow-up from the headset trial
+
+- Use `Profile 300 Percent CPU on Desktop.bat` in the local experiments folder to replay the recorded route at 300% with the depth shader enabled. It records Windows CPU time by emulator thread every five seconds in `thread-cpu.csv`. `CorePercent` is relative to one logical processor. Compare it with the slow windows in `frame-timing.txt` to distinguish a busy thread from a wait. The Windows run is pending.
+- Some objects looked cut out against their surroundings. Keep the 300% render setting and compare presentation sharpening first. Capture an example for checking the scene’s shadows and lighting if sharpening has little effect.
+- The star-like transition looked like a panel close to the eyes. `sceHmdReprojectionStart2dVr` logs UVs and field of view for the first 2D VR frames. The desktop CPU replay enables that log category. Check whether the graphic goes through this path before trying a change to its stereo depth.
 
 ## Provenance
 
