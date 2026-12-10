@@ -31,6 +31,8 @@ The installation's `pc-vr-local-experiments/performance-captures` directory hold
 - Some objects looked cut out against their surroundings. Keep the 300% render setting and compare presentation sharpening first. Capture an example for checking the scene’s shadows and lighting if sharpening has little effect.
 - The star-like transition looked like a panel close to the eyes. `sceHmdReprojectionStart2dVr` logs UVs and field of view for the first 2D VR frames. The CPU replay confirmed calls to this path starting at frame 1169 with SBS UV scale `0.5/0.5`. Match the star graphic to those frames before trying a stereo depth change.
 
+[Upstream backport review](shadps4-backport-review.md) records the shader NaN and sample-mask candidates.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
