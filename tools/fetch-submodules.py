@@ -14,7 +14,7 @@ SOURCE = Path(__file__).resolve().parents[1] / 'src'
 
 def git(directory, *args, capture=False):
     result = subprocess.run(
-        ['git', '-C', str(directory), *args],
+        ['git', '-c', 'core.longpaths=true', '-C', str(directory), *args],
         check=True, text=True, stdout=subprocess.PIPE if capture else None,
     )
     return result.stdout.strip() if capture else None
