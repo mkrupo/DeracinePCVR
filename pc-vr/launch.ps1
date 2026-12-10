@@ -928,16 +928,17 @@ if (Test-Path $cfgPath) {
                 $changed = $true
             }
         }
-        if ($null -ne $cfgJson.Vulkan.pipeline_cache_enabled -and -not $cfgJson.Vulkan.pipeline_cache_enabled) {
-            $cfgJson.Vulkan.pipeline_cache_enabled = $true
+        if ($null -ne $cfgJson.Vulkan.pipeline_cache_enabled -and $cfgJson.Vulkan.pipeline_cache_enabled) {
+            $cfgJson.Vulkan.pipeline_cache_enabled = $false
             $changed = $true
         }
         if ($null -ne $cfgJson.Log.sync -and $cfgJson.Log.sync) {
             $cfgJson.Log.sync = $false
             $changed = $true
         }
-        if ($null -ne $cfgJson.Log.filter -and $cfgJson.Log.filter -ne "*:Warning Core_Vr:Info") {
-            $cfgJson.Log.filter = "*:Warning Core_Vr:Info"
+        $logFilter = Setting "log_filter" "*:Warning Core.Vr:Info"
+        if ($null -ne $cfgJson.Log.filter -and $cfgJson.Log.filter -ne $logFilter) {
+            $cfgJson.Log.filter = $logFilter
             $changed = $true
         }
         if ($changed) {
