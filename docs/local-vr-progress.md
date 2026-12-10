@@ -25,6 +25,12 @@ Updated 2026-12-11. Baseline is Déraciné PCVR v0.21.0-beta at `f6e2352`, CUSA1
 
 The installation's `pc-vr-local-experiments/performance-captures` directory holds the raw timing and configuration snapshots. Search for run names ending in `engine-ini-route-replay`, `depth-shader-direct-route-replay`, `depth-shader-blit-route-replay`, or `cadence-*-route-replay`. Windows launchers and capture files live alongside the installation.
 
+## Windows build audit
+
+The inherited executable tracked in Git identified itself as `26e4a83`, while the installed beta and source baseline identify as `f6e2352`. A clean Windows build at `e9aeaf1` passed all 135 launcher checks. Its ZIP and embedded source SHA were verified before removing the inherited executable from the checkout. The build used Clang 19.1.5, CMake 3.31.6, Ninja 1.12.1, and Vulkan SDK 1.4.363.0.
+
+The 300% branch replay `20261211-004534-276-2160px-ps4-pro-300pct-depth-shader-blit-branch-build-cpu-profile-route-replay` consumed all 5,776 frames and retained the 2880 × 3240 per-eye render size. The launcher switched pipeline caching off in the trial config, preserved a marker in `user/cache/CUSA11919`, and applied the replay's `Core.Vr` and `Lib.Hmd` log filters. The median was 44.5 FPS across 11 gameplay timing windows. These measurements came from a desktop replay.
+
 ## Follow-up from the headset trial
 
 - Use `Profile 300 Percent CPU on Desktop.bat` in the local experiments folder to replay the recorded route at 300% with the depth shader enabled. It records Windows CPU time by emulator thread every five seconds in `thread-cpu.csv`. `CorePercent` is relative to one logical processor. Compare it with the slow windows in `frame-timing.txt` to distinguish a busy thread from a wait. The replay from `20261211-001748-470-2160px-ps4-pro-300pct-depth-shader-blit-cpu-profile-route-replay` consumed all 5,776 frames. In the 62–109 s section, the GPU command processor peaked at 34.3% of one logical CPU and the game render thread at 24.2%. No sampled thread showed sustained saturation in those windows. The lowest gameplay window reached 30.1 FPS. Five-second averages cannot resolve short bursts or say where a thread was waiting.

@@ -15,6 +15,7 @@ pc-vr/user/vr_headset_fov.json
 *.log
 
 # Build artifacts
+/pc-vr/shad[pP][sS]4.exe
 build/
 bin/
 *.obj
