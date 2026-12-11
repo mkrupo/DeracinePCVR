@@ -82,6 +82,10 @@ After A, two GPU readbacks of 37.38 MiB and 35.86 MiB exceeded the old 32 MiB do
 
 The composed output from `3021098` shows the game's position-alignment warning at frames 4910 and 4980. At frame 4821 the live OpenXR session reset the tracking origin on the first Cross input, which came from the Index A press. The V1 recording contains the changed pose. The desktop replay needs the matching PS4 system notification to test the reading panel under the same conditions.
 
+Windows build `07119f9` delivered that notification at frame 4821 and replayed all 5,003 samples. The composed frame at 4910 shows the flower description in both eyes. Both large readbacks completed again. This verifies the reading interaction on desktop from the recovered route.
+
+In the earlier timing pass, the 213 ms flip interval ended at frame 4826. The two large readbacks ran later, just before flip 4828, within a separate 191 ms interval. The timing trace places the two stalls and leaves the individual readback costs to be measured.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
