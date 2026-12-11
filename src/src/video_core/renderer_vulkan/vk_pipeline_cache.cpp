@@ -338,6 +338,7 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
 PipelineCache::~PipelineCache() = default;
 
 const GraphicsPipeline* PipelineCache::GetGraphicsPipeline() {
+    const FrameStats::CallTimer timer{FrameStats::Call::LookupGraphicsPipeline};
     if (!RefreshGraphicsKey()) {
         return nullptr;
     }

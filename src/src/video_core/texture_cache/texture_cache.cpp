@@ -342,6 +342,7 @@ ImageId TextureCache::ResolveDepthOverlap(const ImageInfo& requested_info, Bindi
     }
 
     if (recreate) {
+        const Vulkan::FrameStats::CallTimer timer{Vulkan::FrameStats::Call::RecreateDepthAlias};
         auto new_info = requested_info;
         new_info.resources = std::max(requested_info.resources, cache_image.info.resources);
         const auto new_image_id =

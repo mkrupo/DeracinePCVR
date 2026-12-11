@@ -201,6 +201,7 @@ DepthTargetState GetDepthTargetState(const VideoCore::Image& image, const AmdGpu
 } // namespace
 
 void Rasterizer::PrepareRenderState(const GraphicsPipeline* pipeline) {
+    const FrameStats::CallTimer timer{FrameStats::Call::PrepareTargets};
     // Prefetch render targets to handle overlaps with bound textures (e.g. mipgen)
     const auto& key = pipeline->GetGraphicsKey();
     const auto& regs = liverpool->regs;
@@ -895,6 +896,7 @@ void Rasterizer::OnSubmit() {
 }
 
 bool Rasterizer::BindResources(const Pipeline* pipeline) {
+    const FrameStats::CallTimer timer{FrameStats::Call::BindResources};
     if (IsComputeImageCopy(pipeline)) {
         if (g_draw_trace_budget.load(std::memory_order_relaxed) > 0) {
             LOG_INFO(Render_Vulkan, "TRACE   compute handled as image copy");

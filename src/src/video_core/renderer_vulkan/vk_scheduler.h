@@ -63,8 +63,7 @@ static_assert(std::has_unique_object_representations_v<RenderState>);
 /// that renders in tiles. SHADPS4_FRAME_STATS=2 also lists the passes of one frame each time,
 /// with what they were drawn to and which code ended them.
 struct FrameStats {
-    /// SHADPS4_DBG_CALL_TIMES=1: a measuring aid. How long the calls into the GPU driver that
-    /// every draw makes take, kind by kind, in the frame statistics.
+    /// SHADPS4_DBG_CALL_TIMES=1 times graphics translation and Vulkan calls in frame statistics.
     enum class Call : u32 {
         Draw,
         PushConstants,
@@ -78,6 +77,13 @@ struct FrameStats {
         EndRendering,
         Barrier,
         Submit,
+        DriverCount,
+        LookupGraphicsPipeline = DriverCount,
+        PrepareTargets,
+        BindResources,
+        PrepareVertexBuffers,
+        PrepareIndexBuffer,
+        RecreateDepthAlias,
         Count,
     };
     static bool CallTimesEnabled();

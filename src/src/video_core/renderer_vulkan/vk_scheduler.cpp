@@ -340,7 +340,10 @@ std::array<std::atomic<u64>, static_cast<size_t>(FrameStats::Call::Count)> g_cal
 constexpr const char* CallNames[] = {
     "draw", "push constants", "push descriptors", "vertex input", "vertex buffers",
     "index buffer", "dynamic state", "pipeline", "pass begin", "pass end", "barrier", "submit",
+    "graphics pipeline lookup", "prepare targets", "bind resources", "prepare vertex buffers",
+    "prepare index buffer", "recreate depth alias",
 };
+static_assert(std::size(CallNames) == g_call_ns.size());
 } // namespace
 
 bool FrameStats::CallTimesEnabled() {
@@ -602,6 +605,7 @@ void FrameStats::EndFrame() {
     }
     if (CallTimesEnabled()) {
         std::string calls;
+        std::string translation;
         double total_ms = 0.0;
         for (size_t i = 0; i < g_call_ns.size(); ++i) {
             const double ms = static_cast<double>(g_call_ns[i].exchange(0)) / n / 1e6;
@@ -609,11 +613,19 @@ void FrameStats::EndFrame() {
             if (count == 0.0) {
                 continue;
             }
-            total_ms += ms;
-            calls += fmt::format("{}{} {:.0f}x {:.2f} ms", calls.empty() ? "" : ", ", CallNames[i],
-                                 count, ms);
+            const bool driver = i < static_cast<size_t>(Call::DriverCount);
+            auto& report = driver ? calls : translation;
+            if (driver) {
+                total_ms += ms;
+            }
+            report += fmt::format("{}{} {:.0f}x {:.2f} ms", report.empty() ? "" : ", ",
+                                  CallNames[i], count, ms);
         }
         LOG_INFO(Render_Vulkan, "driver calls per frame: {:.2f} ms in all: {}", total_ms, calls);
+        if (!translation.empty()) {
+            LOG_INFO(Render_Vulkan, "translation wall time per frame (scopes may overlap): {}",
+                     translation);
+        }
     }
     c.frames = 0;
     c.since = now;
