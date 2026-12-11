@@ -131,6 +131,14 @@ The packaged candidate displayed both presets on the Index. During the longer Qu
 
 Windows build `7ddb588` passed the gate at Quality and reached further into the outdoor area. The same render-thread access violation recurred after about nine minutes. The failed request was 133.375 MiB with only 31.25 MiB left in the guest pool and 5,376 MiB of total guest direct memory. This was an actual shortfall of 102.125 MiB. The local run and copied checkpoint are archived under `20261211-222802-outdoor-quality-pool-failure`. The next isolated test opts into adding and reserving 256 MiB of emulated direct memory for pool commits on Quality. Check the outdoor area again before considering a stable release.
 
+Windows build `800a87f` confirmed a 256 MiB reserve at Quality. In the outdoor session it ran out of pool space when RenderThread 3 requested 60.375 MiB with 38.4375 MiB free and 5,632 MiB of total direct memory. The same access violation immediately followed. The run is archived locally under `20261211-224512-outdoor-quality-256-pool-failure`. These two outdoor runs establish pool exhaustion at 300%. The rate of memory growth and the cause of the recurring shortfall still need measurement.
+
+The next isolated Windows build can reserve 1,024 MiB for Quality through `SHADPS4_DERACINE_QUALITY_POOL_RESERVE=1024`. Its log reports each additional 128 MiB of peak usage and cumulative pool decommits. The default reserve remains zero for release candidates. The original 256 MiB trial is still selectable with `=1` or `=256`. Compare continued play across the outdoor area, then revisit the same area and save and quit. Several scene transitions and a completed save cycle are needed for the stable candidate.
+
+The launcher has a Graphics Options dialog for output scale, sharpening, MSAA limit, presentation edge smoothing, and loading panel distance. Options take effect on launch. WinForms checks cover bounds, existing custom settings, settings staging, and cancellation. The new Windows run is pending.
+
+The game data lists distinct system setup, opening logo, user setup, and title levels. An opening-logo skip needs to preserve this setup and the transition to the title menu. Keep the local default preference separate from a release setting once a skip path can be verified.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
