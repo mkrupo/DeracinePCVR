@@ -52,6 +52,20 @@ function Setting([string]$key, [string]$default = "") {
     if ($settings.Contains($key)) { return $settings[$key] }
     return $default
 }
+function Get-RenderProfile([string]$titleId, [string]$version) {
+    $profile = Setting "graphics" "default"
+    if ($titleId -eq "CUSA11919" -and $version -eq "01.00" -and $profile -in @("balanced", "quality")) {
+        return $profile
+    }
+    return "default"
+}
+function Set-RenderProfile([string]$profile) {
+    if ($profile -eq "default") { return }
+    $env:SHADPS4_DERACINE_RENDER_SCALE = if ($profile -eq "balanced") { "200" } else { "300" }
+    $env:SHADPS4_VR_SCALE = "0.75"
+    $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
+    $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "6"
+}
 # Writes key=value into the settings file: in place of the line that sets it, or at the end.
 function Save-Setting([string]$key, [string]$value) {
     $lines = @()
@@ -640,11 +654,12 @@ function Get-MissingRuntime([string]$system = "", [string]$beside = "") {
 }
 
 # --- the window -------------------------------------------------------------------------------
-function Show-Menu {
+function Show-Menu([bool]$supportsRenderProfiles = $false) {
 
     $form = New-Object System.Windows.Forms.Form
     $form.Text = "Deracine PC VR"
-    $form.ClientSize = New-Object System.Drawing.Size(560, 404)
+    $height = if ($supportsRenderProfiles) { 462 } else { 404 }
+    $form.ClientSize = New-Object System.Drawing.Size(560, $height)
     $form.StartPosition = "CenterScreen"
     $form.FormBorderStyle = "FixedDialog"
     $form.MaximizeBox = $false
@@ -659,6 +674,23 @@ function Show-Menu {
     $title.SetBounds(16, $y, 520, 26)
     $form.Controls.Add($title)
     $y += 40
+
+    if ($supportsRenderProfiles) {
+        $label = New-Object System.Windows.Forms.Label
+        $label.Text = "Game render scale"
+        $label.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+        $label.SetBounds(16, $y, 250, 20)
+        $form.Controls.Add($label)
+        $graphics = New-Object System.Windows.Forms.ComboBox
+        $graphics.Name = "graphics"
+        $graphics.DropDownStyle = "DropDownList"
+        $profiles = @("default", "balanced", "quality")
+        $graphics.Items.AddRange(@("Default (existing settings)", "Balanced (200%)", "Quality (300%)"))
+        $graphics.SelectedIndex = [array]::IndexOf($profiles, (Get-RenderProfile "CUSA11919" "01.00"))
+        $graphics.SetBounds(16, $y + 22, 248, 26)
+        $form.Controls.Add($graphics)
+        $y += 58
+    }
 
     # Frame rate.
     $label = New-Object System.Windows.Forms.Label
@@ -781,6 +813,7 @@ function Show-Menu {
 
     $result = Show-Form $form
     if ($result -ne [System.Windows.Forms.DialogResult]::OK) { return $false }
+    if ($supportsRenderProfiles) { Save-Setting "graphics" ($profiles[$graphics.SelectedIndex]) }
     Save-Setting "fps" ($caps[$fps.SelectedIndex])
     if ($language.SelectedIndex -ne $languageBefore) {
         Save-Setting "language" ($(if ($language.SelectedIndex -le 0) { "windows" } else { $gameLanguages[$language.SelectedIndex - 1] }))
@@ -832,8 +865,10 @@ if ($gameFolder.Length + 1 + $longestInside -gt 259) {
 }
 
 if (-not $NoMenu -and (Setting "menu" "1") -ne "0") {
-    if (-not (Show-Menu)) { exit 0 }
+    $supportsRenderProfiles = $info["TITLE_ID"] -eq "CUSA11919" -and $info["APP_VER"] -eq "01.00"
+    if (-not (Show-Menu $supportsRenderProfiles)) { exit 0 }
 }
+$renderProfile = Get-RenderProfile $info["TITLE_ID"] $info["APP_VER"]
 
 # What the settings mean to the emulator.
 # resolution: the width of an eye (1440 the console's; larger ones are the game's sizes grown,
@@ -896,6 +931,7 @@ foreach ($pair in $extraEnv) {
     $at = $pair.IndexOf("=")
     if ($at -ge 1) { Set-Item -Path ("Env:" + $pair.Substring(0, $at)) -Value $pair.Substring($at + 1) }
 }
+Set-RenderProfile $renderProfile
 
 # Synchronize graphics settings into user/config.json
 $cfgPath = Join-Path $here "user\config.json"
@@ -949,7 +985,9 @@ if (Test-Path $cfgPath) {
 
 # --- what is there ----------------------------------------------------------------------------
 Say "Déraciné - PC VR" "Cyan"
-if ($env:SHADPS4_TITLE_EYE_WIDTH) {
+if ($renderProfile -ne "default") {
+    Say ("Selected " + $renderProfile + " at " + $env:SHADPS4_DERACINE_RENDER_SCALE + "% game render scale.")
+} elseif ($env:SHADPS4_TITLE_EYE_WIDTH) {
     Say ("Each eye up to " + $env:SHADPS4_TITLE_EYE_WIDTH + " x " + (EyeHeight ([int]$env:SHADPS4_TITLE_EYE_WIDTH)) + ", at most " + $env:SHADPS4_VR_FPS_CAP + " frames a second.")
 }
 $runtime = ""

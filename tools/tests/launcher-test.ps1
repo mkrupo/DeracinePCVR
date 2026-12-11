@@ -215,6 +215,18 @@ Check "The game's 28 languages are offered" $gameLanguages.Count 28
 Check "Each has a name" (@($gameLanguages | Where-Object { (Get-LanguageName $_) -eq "" -or (Get-LanguageName $_) -eq $_ }).Count) 0
 $script:settings = [ordered]@{}
 $SettingsFile = Join-Path $base 'menu-settings.txt'
+Check "Render profile defaults to existing settings" (Get-RenderProfile "CUSA11919" "01.00") "default"
+$settings["graphics"] = "balanced"
+Check "Balanced profile is available on the supported base game" (Get-RenderProfile "CUSA11919" "01.00") "balanced"
+Check "Render profile does not apply to the update" (Get-RenderProfile "CUSA11919" "01.01") "default"
+Check "Render profile does not apply to another edition" (Get-RenderProfile "CUSA10860" "01.00") "default"
+$settings["graphics"] = "unknown"
+Check "Unknown profile falls back to existing settings" (Get-RenderProfile "CUSA11919" "01.00") "default"
+Set-RenderProfile "balanced"
+Check "Balanced uses 200 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "200"
+Set-RenderProfile "quality"
+Check "Quality uses 300 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
+$script:settings = [ordered]@{}
 $script:menuAction = "choose"
 function Show-Form($form) {
     $script:menuForm = $form
@@ -278,6 +290,21 @@ $script:menuForm.Dispose()
 Check "Menu saves stereo again" (Get-DesktopView) "stereo"
 Check "Menu saves Windows' language again" (Setting "language") "windows"
 Check "Menu saves uncropped image again" (Setting "desktop_crop") "0"
+
+function Show-Form($form) {
+    $script:menuForm = $form
+    $graphics = $form.Controls["graphics"]
+    Check "Menu offers Default, Balanced and Quality" $graphics.Items.Count 3
+    Check "Menu initially selects Default graphics" $graphics.SelectedIndex 0
+    foreach ($control in $form.Controls) {
+        Check "Preset menu bounds contain $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
+    }
+    $graphics.SelectedIndex = 2
+    return [System.Windows.Forms.DialogResult]::OK
+}
+Check "Menu accepts Quality graphics" (Show-Menu $true) $true
+$script:menuForm.Dispose()
+Check "Menu saves the graphics selection" (Setting "graphics") "quality"
 
 [System.IO.Directory]::Delete($base, $true)
 "failed: $failed"

@@ -65,7 +65,8 @@ Extract the SHA-labelled Windows artifact for the revision you want to play. Its
    - Or your dumped `.pkg` package file (the launcher will automatically offer to unpack it).
 2. **Start your VR headset** and connect to your PC.
 3. **Run `Play Deracine VR.bat`**:
-   - Choose the frame-rate cap and field of view. To set the eye width, edit `resolution` in `pc-vr/settings.txt` before launch.
+   - Choose the frame-rate cap and field of view. For CUSA11919 01.00, the graphics menu offers **Default** for your existing settings, **Balanced (200%)** for a lower render load, and **Quality (300%)** for more detail. Both presets use PS4 Pro rendering, the depth shader, and the 6 m loading panel. The settings take effect at startup.
+   - With **Default** selected, edit `resolution` in `pc-vr/settings.txt` to set the output eye width. The two higher render presets generate a temporary emulator-side `Engine.ini`. The game dump and its `Engine.ini` are used as input.
    - Press **Play**.
 4. Put on your headset and pick up both motion controllers.
 
