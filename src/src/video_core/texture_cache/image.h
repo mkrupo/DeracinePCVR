@@ -41,6 +41,8 @@ enum ImageFlagBits : u32 {
 };
 DECLARE_ENUM_FLAG_OPERATORS(ImageFlagBits)
 
+class DepthAliasImagePool;
+
 struct UniqueImage {
     explicit UniqueImage() = default;
     explicit UniqueImage(vk::Device device, VmaAllocator allocator)
@@ -53,12 +55,14 @@ struct UniqueImage {
     UniqueImage(UniqueImage&& other)
         : allocator{std::exchange(other.allocator, VK_NULL_HANDLE)},
           allocation{std::exchange(other.allocation, VK_NULL_HANDLE)},
+          allocation_bytes{std::exchange(other.allocation_bytes, 0)},
           image{std::exchange(other.image, VK_NULL_HANDLE)}, image_ci{std::move(other.image_ci)},
           view_formats{std::move(other.view_formats)} {}
     UniqueImage& operator=(UniqueImage&& other) {
         image = std::exchange(other.image, VK_NULL_HANDLE);
         allocator = std::exchange(other.allocator, VK_NULL_HANDLE);
         allocation = std::exchange(other.allocation, VK_NULL_HANDLE);
+        allocation_bytes = std::exchange(other.allocation_bytes, 0);
         image_ci = std::move(other.image_ci);
         view_formats = std::move(other.view_formats);
         return *this;
@@ -68,7 +72,8 @@ struct UniqueImage {
     /// image may be viewed in any compatible format, and a driver has to store it in a way
     /// that allows that: on Adreno that means neither compressed nor tiled, which costs
     /// memory bandwidth every time the image is drawn to or sampled.
-    void Create(const vk::ImageCreateInfo& image_ci, std::span<const vk::Format> view_formats = {});
+    void Create(const vk::ImageCreateInfo& image_ci, std::span<const vk::Format> view_formats = {},
+                DepthAliasImagePool* reuse_pool = nullptr);
 
     /// Whether a view of this image may have `format`.
     bool AllowsViewFormat(vk::Format format) const {
@@ -90,6 +95,7 @@ public:
     vk::Device device{};
     VmaAllocator allocator{};
     VmaAllocation allocation{};
+    u64 allocation_bytes{};
     vk::Image image{};
     vk::ImageCreateInfo image_ci{};
     /// Empty when views may have any compatible format.
@@ -102,7 +108,8 @@ class BlitHelper;
 
 struct Image {
     Image(const Vulkan::Instance& instance, Vulkan::Scheduler& scheduler, BlitHelper& blit_helper,
-          Common::SlotVector<ImageView>& slot_image_views, const ImageInfo& info);
+          Common::SlotVector<ImageView>& slot_image_views, const ImageInfo& info,
+          DepthAliasImagePool* reuse_pool = nullptr);
     ~Image();
 
     Image(const Image&) = delete;

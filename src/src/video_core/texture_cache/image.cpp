@@ -13,6 +13,7 @@
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/texture_cache/blit_helper.h"
+#include "video_core/texture_cache/depth_alias_image_pool.h"
 #include "video_core/texture_cache/image.h"
 
 #include <vk_mem_alloc.h>
@@ -100,14 +101,20 @@ void UniqueImage::Destroy() {
         vmaDestroyImage(allocator, image, allocation);
         image = vk::Image{};
         allocation = {};
+        allocation_bytes = 0;
     }
 }
 
 void UniqueImage::Create(const vk::ImageCreateInfo& image_ci,
-                         std::span<const vk::Format> view_formats_) {
+                         std::span<const vk::Format> view_formats_,
+                         DepthAliasImagePool* reuse_pool) {
+    ASSERT(!image);
     this->image_ci = image_ci;
     view_formats.assign(view_formats_.begin(), view_formats_.end());
-    ASSERT(!image);
+    const bool reusable = reuse_pool && DepthAliasImagePool::Supports(image_ci);
+    if (reusable && reuse_pool->Acquire(*this)) {
+        return;
+    }
     const VmaAllocationCreateInfo alloc_info = {
         .flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT,
         .usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
@@ -128,11 +135,70 @@ void UniqueImage::Create(const vk::ImageCreateInfo& image_ci,
         image_ci_unsafe.pNext = &format_list;
     }
     VkImage unsafe_image{};
+    VmaAllocationInfo allocation_info{};
     VkResult result = vmaCreateImage(allocator, &image_ci_unsafe, &alloc_info, &unsafe_image,
-                                     &allocation, nullptr);
+                                     &allocation, reusable ? &allocation_info : nullptr);
     ASSERT_MSG(result == VK_SUCCESS, "Failed allocating image with error {}",
                vk::to_string(vk::Result{result}));
     image = vk::Image{unsafe_image};
+    allocation_bytes = allocation_info.size;
+}
+
+DepthAliasImagePool::~DepthAliasImagePool() {
+    LOG_INFO(Render_Vulkan, "Depth alias reuse summary: {} hits, {} MiB peak retained", hits,
+             peak_bytes / 1_MB);
+}
+
+bool DepthAliasImagePool::Supports(const vk::ImageCreateInfo& info) {
+    constexpr auto flags = vk::ImageCreateFlagBits::eMutableFormat |
+                           vk::ImageCreateFlagBits::eExtendedUsage;
+    return !info.pNext && !info.pQueueFamilyIndices && info.queueFamilyIndexCount == 0 &&
+           info.sharingMode == vk::SharingMode::eExclusive && info.flags == flags &&
+           info.imageType == vk::ImageType::e2D &&
+           (info.format == vk::Format::eR32Sfloat || info.format == vk::Format::eD32SfloatS8Uint) &&
+           info.extent.depth == 1 && info.mipLevels == 1 && info.arrayLayers == 1 &&
+           info.samples == vk::SampleCountFlagBits::e1 && info.tiling == vk::ImageTiling::eOptimal &&
+           info.initialLayout == vk::ImageLayout::eUndefined;
+}
+
+bool DepthAliasImagePool::Acquire(UniqueImage& image) {
+    std::scoped_lock lock{mutex};
+    const auto entry = std::ranges::find_if(images, [&](const auto& candidate) {
+        return candidate && candidate->allocator == image.allocator &&
+               candidate->image_ci == image.image_ci &&
+               std::ranges::equal(candidate->view_formats, image.view_formats);
+    });
+    if (entry == images.end()) {
+        return false;
+    }
+    // The new backing starts in Undefined layout and discards the old contents.
+    image.image = std::exchange((*entry)->image, vk::Image{});
+    image.allocation = (*entry)->allocation;
+    image.allocation_bytes = (*entry)->allocation_bytes;
+    pooled_bytes -= image.allocation_bytes;
+    entry->reset();
+    if (++hits == 1) {
+        LOG_INFO(Render_Vulkan, "Depth alias reuse first hit: {}x{} {}", image.image_ci.extent.width,
+                 image.image_ci.extent.height, vk::to_string(image.image_ci.format));
+    }
+    return true;
+}
+
+void DepthAliasImagePool::Release(UniqueImage& image) {
+    if (!image || image.allocation_bytes < 16_MB) {
+        return;
+    }
+    std::scoped_lock lock{mutex};
+    if (image.allocation_bytes > 256_MB - pooled_bytes) {
+        return;
+    }
+    const auto entry =
+        std::ranges::find_if(images, [](const auto& candidate) { return !candidate; });
+    if (entry != images.end()) {
+        pooled_bytes += image.allocation_bytes;
+        peak_bytes = std::max(peak_bytes, pooled_bytes);
+        entry->emplace(std::move(image));
+    }
 }
 
 namespace {
@@ -202,7 +268,7 @@ boost::container::static_vector<vk::Format, 4> ViewFormatsFor(vk::Format format,
 
 Image::Image(const Vulkan::Instance& instance_, Vulkan::Scheduler& scheduler_,
              BlitHelper& blit_helper_, Common::SlotVector<ImageView>& slot_image_views_,
-             const ImageInfo& info_)
+             const ImageInfo& info_, DepthAliasImagePool* reuse_pool)
     : instance{&instance_}, scheduler{&scheduler_}, blit_helper{&blit_helper_},
       slot_image_views{&slot_image_views_}, info{info_} {
     if (info.pixel_format == vk::Format::eUndefined) {
@@ -287,7 +353,7 @@ Image::Image(const Vulkan::Instance& instance_, Vulkan::Scheduler& scheduler_,
     backing = &backing_images.emplace_back();
     backing->num_samples = info.num_samples;
     backing->image = UniqueImage{instance->GetDevice(), instance->GetAllocator()};
-    backing->image.Create(image_ci, ViewFormatsFor(image_ci.format, info.props.is_depth));
+    backing->image.Create(image_ci, ViewFormatsFor(image_ci.format, info.props.is_depth), reuse_pool);
 
     Vulkan::SetObjectName(instance->GetDevice(), GetImage(),
                           "Image {}x{}x{} {} {} {:#x}:{:#x} L:{} M:{} S:{}", info.size.width,

@@ -23,6 +23,7 @@
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/staging_diag.h"
+#include "video_core/texture_cache/depth_alias_image_pool.h"
 #include "video_core/texture_cache/host_compatibility.h"
 #include "video_core/texture_cache/image_view.h"
 #include "video_core/texture_cache/texture_cache.h"
@@ -121,6 +122,12 @@ TextureCache::TextureCache(const Vulkan::Instance& instance_, Vulkan::Scheduler&
       buffer_cache{buffer_cache_}, tracker{tracker_}, blit_helper{instance, scheduler},
       tile_manager{instance, scheduler, buffer_cache.GetUtilityBuffer(MemoryUsage::Stream)},
       readback_linear_images{EmulatorSettings.IsReadbackLinearImagesEnabled()} {
+    if (const char* reuse = std::getenv("SHADPS4_DEPTH_ALIAS_REUSE")) {
+        if (reuse[0] == '1') {
+            depth_alias_images = std::make_unique<DepthAliasImagePool>();
+        }
+        LOG_INFO(Render_Vulkan, "Depth alias reuse {}", depth_alias_images ? "enabled" : "disabled");
+    }
     // Create basic null image at fixed image ID.
     const auto null_id = GetNullImage(vk::Format::eR8G8B8A8Unorm);
     ASSERT(null_id.index == NULL_IMAGE_ID.index);
@@ -345,8 +352,9 @@ ImageId TextureCache::ResolveDepthOverlap(const ImageInfo& requested_info, Bindi
         const Vulkan::FrameStats::CallTimer timer{Vulkan::FrameStats::Call::RecreateDepthAlias};
         auto new_info = requested_info;
         new_info.resources = std::max(requested_info.resources, cache_image.info.resources);
-        const auto new_image_id =
-            slot_images.insert(instance, scheduler, blit_helper, slot_image_views, new_info);
+        const auto new_image_id = slot_images.insert(instance, scheduler, blit_helper,
+                                                     slot_image_views, new_info,
+                                                     depth_alias_images.get());
         RegisterImage(new_image_id);
 
         // Re-fetch references after slot_images.insert may have reallocated storage
@@ -1432,6 +1440,9 @@ void TextureCache::DeleteImage(ImageId image_id) {
         for (auto& backing : image.backing_images) {
             for (const ImageViewId image_view_id : backing.image_view_ids) {
                 slot_image_views.erase(image_view_id);
+            }
+            if (depth_alias_images) {
+                depth_alias_images->Release(backing.image);
             }
         }
         slot_images.erase(image_id);

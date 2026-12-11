@@ -4,6 +4,7 @@
 #pragma once
 
 #include <condition_variable>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <unordered_set>
@@ -345,6 +346,7 @@ private:
     PageManager& tracker;
     BlitHelper blit_helper;
     TileManager tile_manager;
+    std::unique_ptr<DepthAliasImagePool> depth_alias_images;
     Common::SlotVector<Image> slot_images;
 
     /// What FindImage answered the last time it was asked for an image that was there exactly
