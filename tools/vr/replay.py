@@ -4,13 +4,16 @@
 import argparse
 from contextlib import contextmanager
 from datetime import datetime
+import errno
 import json
 import math
 import os
 from pathlib import Path
 import re
+import shutil
 import statistics
 import subprocess
+from tempfile import TemporaryDirectory, mkdtemp
 
 
 TRACE = re.compile(r'VR frame trace: frame=(\d+) stage=(handover|flip) t_us=(\d+)')
@@ -103,26 +106,63 @@ def summarize(times, grab):
     return report
 
 
+def windows_powershell():
+    return Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+
+
+def emulator_running():
+    result = subprocess.run([
+        str(windows_powershell()), '-NoProfile', '-NonInteractive', '-Command',
+        'if (Get-Process -Name shadps4 -ErrorAction SilentlyContinue) { exit 16 }; exit 0',
+    ])
+    if result.returncode == 16:
+        return True
+    result.check_returncode()
+    return False
+
+
 @contextmanager
 def render_profile(installation, game):
+    import msvcrt
+
     original = installation / 'games/CUSA11919'
     for relative in ('eboot.bin', 'gameproject/content/paks/gameproject-ps4.pak'):
         if not (game / relative).is_file() or (game / relative).samefile(original / relative):
             raise ValueError('Provide an independent copy of the CUSA11919 base game.')
     ini = game / ENGINE
+    if ini.is_symlink() or not ini.parent.resolve().is_relative_to(game):
+        raise ValueError('The test Engine.ini must be inside the test game copy.')
     ini.parent.mkdir(parents=True, exist_ok=True)
-    with ini.open('xb') as file:
-        file.write(PROFILE)
-    try:
-        yield
-    finally:
-        if ini.is_file() and ini.read_bytes() == PROFILE:
-            ini.unlink()
+    # Windows releases the lock when the process closes, including after a forced exit.
+    with ini.with_name('engine.ini.pcvr-replay.lock').open('a+b') as lock:
+        try:
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as error:
+            if error.errno != errno.EACCES:
+                raise
+            raise ValueError('Another VR test is using this game copy.') from error
+        if emulator_running():
+            raise ValueError('Close the running game before starting the replay harness.')
+        if ini.exists():
+            if not ini.is_file() or ini.read_bytes() != PROFILE:
+                raise ValueError(f'The test game has a custom Engine.ini. Move it aside to use the 300% profile. See {ini}.')
+            backup = Path(mkdtemp(prefix='engine-ini-recovery-', dir=game.parent)) / ini.name
+            shutil.copy2(ini, backup)
+            print(f'Reusing the 300% test profile. Backup saved to {backup}', flush=True)
+        else:
+            with TemporaryDirectory(prefix='pcvr-profile-', dir=ini.parent) as temp:
+                staged = Path(temp) / ini.name
+                staged.write_bytes(PROFILE)
+                staged.rename(ini)
+        try:
+            yield
+        finally:
+            if ini.is_file() and ini.read_bytes() == PROFILE and not emulator_running():
+                ini.unlink(missing_ok=True)
 
 
 def launch(args, destination, starting_home, settings, recording=None, frames=None):
-    powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    command = [str(powershell), '-NoProfile', '-ExecutionPolicy', 'Bypass',
+    command = [str(windows_powershell()), '-NoProfile', '-ExecutionPolicy', 'Bypass',
                '-File', str(Path(__file__).with_suffix('.ps1')),
                '-Installation', str(args.installation), '-Build', str(args.build),
                '-Game', str(args.game / 'eboot.bin'), '-Run', str(destination),

@@ -96,6 +96,8 @@ Windows build `87e8879` tried the 6 m preview at 300% on CUSA11919 01.00 in two 
 
 A third run timed out on the original server. On the fourth run, OpenXR started a fresh SteamVR server while the desktop monitor was closed. The server detected a controller and returned `VRInitError_Init_HmdNotFound`. The emulator was still waiting for a headset when its log stopped. Confirm that SteamVR sees the Index independently before collecting more panel evidence.
 
+A subsequent run of the installed launcher connected and displayed frames at 120 Hz. The separate preview remained blocked by the test copy's generated 300% `Engine.ini`. The replay harness now backs up and reuses an exact match to its generated profile. It preserves any other `Engine.ini`, locks the game copy during each session, and cleans up the generated profile after the emulator exits.
+
 An emulator-owned graphics panel can share one settings interface with desktop controls and replay tooling. Presentation sharpening and mirror settings are candidates for live comparison. OpenXR output scale can also become a live setting, with a swapchain recreation when the size changes. The guest render percentage currently comes from the saved `Engine.ini` at startup, and the host MSAA limit is set during Vulkan initialization. A live guest render-scale control would need a title-specific hook and validation of resized scene targets.
 
 ## Provenance
