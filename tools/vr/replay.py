@@ -363,6 +363,8 @@ def main():
     preview = commands.add_parser('preview-loading', help='Preview the loading panel in the headset.')
     preview.add_argument('--starting-save-route', required=True)
     preview.add_argument('--panel-distance', type=float, default=6.0)
+    preview.add_argument('--depth-alias-reuse', action='store_true',
+                         help='Enable experimental depth image reuse for this headset run.')
     args = parser.parse_args()
     if getattr(args, 'evidence_only', False) and not args.evidence_frames:
         parser.error('--evidence-only requires --evidence-frames.')
@@ -388,9 +390,13 @@ def main():
             parser.error('--panel-distance must be between 1 and 12 meters.')
         args.recenter_frame = None
         start = select_route(args.lab, args.starting_save_route)
-        destination = new_run(args.lab, 'loading-panel-headset-preview')
+        label = 'loading-panel-headset-depth-reuse' if args.depth_alias_reuse else 'loading-panel-headset-preview'
+        destination = new_run(args.lab, label)
         with render_profile(args.installation, args.game):
-            launch(args, destination, start / 'initial-home', start / 'settings.txt')
+            log = launch(args, destination, start / 'initial-home', start / 'settings.txt',
+                         depth_alias_reuse=int(args.depth_alias_reuse))
+        if args.depth_alias_reuse and 'Depth alias reuse first hit:' not in log:
+            raise ValueError(f'The trial ended before it reused a depth image. See {destination / LOG}.')
         return
     recording = None
     if args.command == 'record-and-measure':

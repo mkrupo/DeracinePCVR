@@ -26,8 +26,8 @@ if ($RecenterFrame -lt 0 -or $RecenterFrame -gt $ReplayFrames) {
     throw 'The recenter frame must be inside a replay route.'
 }
 if ($CaptureFrames -and -not $ReplayRoute) { throw 'Image capture requires a desktop replay.' }
-if (($DiagnosticLog -or $DepthAliasReuse) -and -not $ReplayRoute) {
-    throw 'Depth image reuse and diagnostic logging require a desktop replay.'
+if ($DiagnosticLog -and -not $ReplayRoute) {
+    throw 'Startup diagnostic logging requires a desktop replay.'
 }
 if ($LoadingPanelDistance -and ($ReplayRoute -or $LoadingPanelDistance -lt 1)) {
     throw 'The headset preview requires a panel distance of 1 to 12 meters.'

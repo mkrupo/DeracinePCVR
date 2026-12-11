@@ -71,7 +71,9 @@ Windows build `87e8879` completed both 5,003-frame flower reading replays at 300
 | During grab | 33.68 / 36.85 ms | 32.01 / 33.67 ms |
 | After grab, before reading | 31.32 / 36.38 ms | 28.31 / 30.66 ms |
 
-From frames 4821 through 4860, elapsed time rose from 2.11 to 2.55 s and the longest desktop flip interval rose from 302 to 506 ms. The three dedicated readbacks took 50.7 ms with reuse off and 49.1 ms with reuse on. They all ran before flip 4828. The 506 ms stall ended at flip 4832, with most of that gap before handover. Repeat with reuse on first and graphics signal tracing enabled in both passes to check whether the longer stall recurs. Headset performance with reuse enabled still needs verification.
+From frames 4821 through 4860, elapsed time rose from 2.11 to 2.55 s and the longest desktop flip interval rose from 302 to 506 ms. The three dedicated readbacks took 50.7 ms with reuse off and 49.1 ms with reuse on. They all ran before flip 4828. The 506 ms stall ended at flip 4832, with most of that gap before handover.
+
+Both reversed-order signal-trace runs at `87e8879` completed all 5,003 frames at 300%. The longest reading interval was 235 ms with reuse on and 242 ms with reuse off, both at flip 4832. Median grab intervals were 30.94 and 33.07 ms respectively. In both runs the end-of-frame marker spent about 98 ms queued, followed by 49–52 ms between starting that list and raising its interrupt. After the handover, a later graphics list included a 58–61 ms Vulkan timeline wait before the desktop flip. The three dedicated readbacks again took about 50 ms around flip 4828. The longer stall from the first reuse pass did not recur. Reuse remains opt-in for the headset trial.
 
 ## Follow-up from the headset trial
 
