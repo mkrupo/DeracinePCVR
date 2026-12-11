@@ -24,6 +24,8 @@
 #include "video_core/staging_diag.h"
 #include "video_core/texture_cache/texture_cache.h"
 
+#include <vk_mem_alloc.h>
+
 namespace VideoCore {
 
 static constexpr size_t DataShareBufferSize = 64_KB;
@@ -158,19 +160,43 @@ void BufferCache::DownloadBufferMemory(Buffer& buffer, VAddr device_addr, u64 si
     if (total_size_bytes == 0) {
         return;
     }
-    const auto [download, offset] = download_buffer.Map(total_size_bytes);
+    // A deferred readback owns its staging memory until the callback has consumed it.
+    auto [download, offset] =
+        async ? std::pair<u8*, u64>{nullptr, 0} : download_buffer.Map(total_size_bytes);
+    std::unique_ptr<Buffer> dedicated;
+    Buffer* target = &download_buffer;
+    if (!download) {
+        if (total_size_bytes > download_buffer.SizeBytes()) {
+            LOG_INFO(Render_Vulkan, "Readback of {} bytes needs a dedicated staging buffer",
+                     total_size_bytes);
+        }
+        dedicated = std::make_unique<Buffer>(instance, scheduler, MemoryUsage::Download, 0,
+                                             vk::BufferUsageFlagBits::eTransferDst, total_size_bytes);
+        target = dedicated.get();
+        download = target->mapped_data.data();
+        offset = 0;
+        ASSERT_MSG(download, "Failed mapping a {}-byte buffer readback", total_size_bytes);
+    } else {
+        download_buffer.Commit();
+    }
     for (auto& copy : copies) {
         // Modify copies to have the staging offset in mind
         copy.dstOffset += offset;
     }
-    download_buffer.Commit();
     scheduler.EndRendering();
     const auto cmdbuf = scheduler.CommandBuffer();
-    cmdbuf.copyBuffer(buffer.buffer, download_buffer.Handle(), copies);
-    const auto write_data = [&]() {
+    cmdbuf.copyBuffer(buffer.buffer, target->Handle(), copies);
+    auto write_data = [this, buffer_addr = buffer.CpuAddr(), device_addr, size, is_write,
+                       download, offset, total_size_bytes, copies = std::move(copies),
+                       dedicated = std::move(dedicated)] {
+        const Buffer& readback = dedicated ? *dedicated : download_buffer;
+        if (!readback.is_coherent) {
+            vmaInvalidateAllocation(instance.GetAllocator(), readback.buffer.allocation, offset,
+                                    total_size_bytes);
+        }
         auto* memory = Core::Memory::Instance();
         for (const auto& copy : copies) {
-            const VAddr copy_device_addr = buffer.CpuAddr() + copy.srcOffset;
+            const VAddr copy_device_addr = buffer_addr + copy.srcOffset;
             const u64 dst_offset = copy.dstOffset - offset;
             memory->TryWriteBacking(std::bit_cast<u8*>(copy_device_addr), download + dst_offset,
                                     copy.size);
@@ -181,7 +207,7 @@ void BufferCache::DownloadBufferMemory(Buffer& buffer, VAddr device_addr, u64 si
         }
     };
     if constexpr (async) {
-        scheduler.DeferOperation(write_data);
+        scheduler.DeferOperation(std::move(write_data));
     } else {
         scheduler.Finish();
         write_data();
