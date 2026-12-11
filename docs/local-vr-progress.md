@@ -94,6 +94,8 @@ The opt-in `SHADPS4_XR_2D_PANEL_DISTANCE_M` preview presents one half of the tit
 
 Windows build `87e8879` tried the 6 m preview at 300% on CUSA11919 01.00 in two runs. SteamVR 2.19.6 timed out after 20 seconds waiting for the server connection, and OpenXR instance creation failed with `XR_ERROR_RUNTIME_FAILURE` in both runs. The 16:54 standby event was for a controller. During the second attempt, the SteamVR monitor reached Ready before the timeout, and the server later reported that it could not start a thread for the connection. The same SteamVR server process had accepted build `01d2300` earlier that day. Both previews ran on the desktop before any OpenXR layers could be submitted. Retry with a fresh SteamVR server before judging the panel.
 
+A third run timed out on the original server. On the fourth run, OpenXR started a fresh SteamVR server while the desktop monitor was closed. The server detected a controller and returned `VRInitError_Init_HmdNotFound`. The emulator was still waiting for a headset when its log stopped. Confirm that SteamVR sees the Index independently before collecting more panel evidence.
+
 An emulator-owned graphics panel can share one settings interface with desktop controls and replay tooling. Presentation sharpening and mirror settings are candidates for live comparison. OpenXR output scale can also become a live setting, with a swapchain recreation when the size changes. The guest render percentage currently comes from the saved `Engine.ini` at startup, and the host MSAA limit is set during Vulkan initialization. A live guest render-scale control would need a title-specific hook and validation of resized scene targets.
 
 ## Provenance
