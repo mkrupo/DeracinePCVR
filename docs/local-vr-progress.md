@@ -66,6 +66,20 @@ Depth alias recreation occurred about twice per frame and took 3.13–3.50 ms in
 
 [Upstream backport review](shadps4-backport-review.md) records the shader NaN and sample-mask candidates.
 
+## Wilted flower pickup and item reading
+
+The headset recording at `01d2300` crashed in a GPU buffer readback after the player picked up the flower and pressed A to read it. The recording preserved 4,823 complete frames, including the A press at frame 4821. The desktop check added 180 frames with the last pose held and A released. The original recording was preserved.
+
+Windows build `3c27a90` replayed all 5,003 samples at 300%, with depth alias reuse off. The evidence pass shows the flower in the player's hand at frame 4780. The grip at frame 4755 is the timing anchor. The after window ends before the separate A press at +2.13 seconds. Values are median / 95th-percentile frame intervals in milliseconds.
+
+| Phase | Samples | Handover | Desktop flip |
+| --- | ---: | ---: | ---: |
+| Before | 58 | 28.4 / 35.3 | 27.8 / 35.7 |
+| Grab | 22 | 33.8 / 35.3 | 33.8 / 36.0 |
+| After | 35 | 31.4 / 33.5 | 31.7 / 33.8 |
+
+After A, two GPU readbacks of 37.38 MiB and 35.86 MiB exceeded the old 32 MiB download ring. Both used the dedicated staging allocation from `be7bec2`, and both desktop passes completed. The longest interval between desktop flips around the reading input was 213 ms. The raw scene images after the press were black, so the text panel needs verification in the composed output.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
