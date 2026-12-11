@@ -109,6 +109,7 @@ struct PresentedFrame {
     Fov fov;          ///< Field of view the eye images were rendered with.
     u32 eye_width{};
     u32 eye_height{};
+    bool is_2d_sbs{};
 };
 
 struct Config {

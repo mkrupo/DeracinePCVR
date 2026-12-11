@@ -568,6 +568,7 @@ void VideoOutDriver::SubmitHmdFrameInternal(VideoOutPort* port, const HmdFrame& 
             .fov = hmd_frame.fov,
             .eye_width = eye_width,
             .eye_height = eye_height,
+            .is_2d_sbs = hmd_frame.is_2d_sbs,
         },
         .started = started,
         .prepared = std::chrono::steady_clock::now(),

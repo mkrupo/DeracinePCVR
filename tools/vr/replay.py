@@ -135,6 +135,9 @@ def launch(args, destination, starting_home, settings, recording=None, frames=No
             command += ['-RecenterFrame', str(args.recenter_frame)]
     if frames:
         command += ['-CaptureFrames', ','.join(map(str, frames))]
+    panel_distance = getattr(args, 'panel_distance', None)
+    if panel_distance is not None:
+        command += ['-LoadingPanelDistance', str(panel_distance)]
     print(f'Run folder {destination}', flush=True)
     subprocess.run(command, check=True)
     log = (destination / LOG).read_text(encoding='utf-8-sig', errors='replace')
@@ -142,6 +145,8 @@ def launch(args, destination, starting_home, settings, recording=None, frames=No
         raise ValueError(f'The run did not complete with the expected 300% eye size. See {destination / LOG}.')
     if args.recenter_frame is not None and f'Replayed view reset notification at frame {args.recenter_frame}\n' not in log:
         raise ValueError(f'The recorded view reset was missing. See {destination / LOG}.')
+    if panel_distance is not None and 'OpenXR 2D panel accepted at' not in log:
+        raise ValueError(f'The headset did not present the 2D panel. See {destination / LOG}.')
     return log
 
 
@@ -213,6 +218,9 @@ def main():
     record = commands.add_parser('record-and-measure')
     record.add_argument('name', choices=['wilted-flower'])
     record.add_argument('--starting-save-route', required=True)
+    preview = commands.add_parser('preview-loading', help='Preview the loading panel in the headset.')
+    preview.add_argument('--starting-save-route', required=True)
+    preview.add_argument('--panel-distance', type=float, default=6.0)
     args = parser.parse_args()
     if getattr(args, 'evidence_only', False) and not args.evidence_frames:
         parser.error('--evidence-only requires --evidence-frames.')
@@ -228,6 +236,15 @@ def main():
     args.installation = args.installation.resolve()
     args.game = args.game.resolve()
     args.build = args.build.resolve()
+    if args.command == 'preview-loading':
+        if not 1 <= args.panel_distance <= 12:
+            parser.error('--panel-distance must be between 1 and 12 meters.')
+        args.recenter_frame = None
+        start = select_route(args.lab, args.starting_save_route)
+        destination = new_run(args.lab, 'loading-panel-headset-preview')
+        with render_profile(args.installation, args.game):
+            launch(args, destination, start / 'initial-home', start / 'settings.txt')
+        return
     recording = None
     if args.command == 'record-and-measure':
         routes = read_routes(args.lab)

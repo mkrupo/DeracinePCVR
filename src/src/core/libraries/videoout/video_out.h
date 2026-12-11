@@ -159,6 +159,7 @@ struct HmdFrame {
     Core::Vr::Pose render_pose;
     s64 flip_arg;
     s32 display_index; ///< Display buffer the reprojection would scan this frame out from.
+    bool is_2d_sbs = false;
     bool has_overlay = false;
     std::array<AmdGpu::Image, 2> overlay_textures{};
     std::array<HmdOverlayUv, 2> overlay_uv{};

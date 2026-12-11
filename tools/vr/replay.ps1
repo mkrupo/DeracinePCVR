@@ -9,6 +9,7 @@ param(
     [string]$RecordedFov,
     [int]$ReplayFrames,
     [int]$RecenterFrame,
+    [ValidateRange(0, 12)][double]$LoadingPanelDistance,
     [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
 )
 
@@ -21,6 +22,9 @@ if ($RecenterFrame -lt 0 -or $RecenterFrame -gt $ReplayFrames) {
     throw 'The recenter frame must be inside a replay route.'
 }
 if ($CaptureFrames -and -not $ReplayRoute) { throw 'Image capture requires a desktop replay.' }
+if ($LoadingPanelDistance -and ($ReplayRoute -or $LoadingPanelDistance -lt 1)) {
+    throw 'The headset preview requires a panel distance of 1 to 12 meters.'
+}
 $originalUser = Join-Path $Installation 'pc-vr\user'
 $buildOutput = Join-Path $Build 'build\win-x64'
 $emulator = Join-Path $buildOutput 'shadPS4.exe'
@@ -47,7 +51,7 @@ foreach ($entry in 'config.json', 'keys.json', 'users.json', 'sys_modules', 'fon
     }
 }
 Copy-Item -LiteralPath $StartingHome -Recurse -Destination (Join-Path $userDir 'home')
-if (-not $ReplayRoute) {
+if (-not $ReplayRoute -and -not $LoadingPanelDistance) {
     Copy-Item -LiteralPath (Join-Path $userDir 'home') -Recurse -Destination (Join-Path $Run 'initial-home')
 }
 if ($RecordedFov -and (Test-Path -LiteralPath $RecordedFov -PathType Leaf)) {
@@ -71,7 +75,8 @@ $lines += @("game=$Game", 'menu=0', 'resolution=2160',
 $controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY_VR_ROUTE',
                    'SHADPS4_REPLAY_VR_RECENTER_FRAME',
                    'SHADPS4_RECORD_VR_ROUTE', 'SHADPS4_DBG_EYE_SCAN', 'SHADPS4_DBG_EYE_SCAN_FRAMES',
-                   'SHADPS4_FRAME_WAIT_TRACE', 'SHADPS4_OPENXR', 'SHADPS4_FLUSH_DRAWS')
+                   'SHADPS4_FRAME_WAIT_TRACE', 'SHADPS4_OPENXR', 'SHADPS4_FLUSH_DRAWS',
+                   'SHADPS4_XR_2D_PANEL_DISTANCE_M')
 foreach ($variable in $controlledEnv) {
     Remove-Item -LiteralPath "Env:$variable" -ErrorAction SilentlyContinue
 }
@@ -83,6 +88,9 @@ if ($ReplayRoute) {
     } else {
         $lines += 'env=SHADPS4_FRAME_WAIT_TRACE=frames'
     }
+} elseif ($LoadingPanelDistance) {
+    $meters = $LoadingPanelDistance.ToString([cultureinfo]::InvariantCulture)
+    $lines += @('headset=1', "env=SHADPS4_XR_2D_PANEL_DISTANCE_M=$meters")
 } else {
     $lines += @('headset=1', "env=SHADPS4_RECORD_VR_ROUTE=$(Join-Path $Run 'vr-route.txt')")
 }
@@ -92,7 +100,12 @@ $launcher = Join-Path $runVr 'launch.ps1'
 $powershell = Join-Path $PSHOME 'powershell.exe'
 $log = Join-Path $userDir 'log\shad_log.txt'
 if (-not $ReplayRoute) {
-    Write-Host 'Recording from a copy of the starting save. Close the game window when finished.'
+    if ($LoadingPanelDistance) {
+        Write-Host "Previewing the loading panel at $LoadingPanelDistance meters from a copied save."
+    } else {
+        Write-Host 'Recording from a copy of the starting save.'
+    }
+    Write-Host 'Close the game window when finished.'
     & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $launcher -SettingsFile $profile -NoMenu
     exit $LASTEXITCODE
 }

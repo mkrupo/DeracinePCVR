@@ -310,6 +310,7 @@ s32 PS4_SYSV_ABI sceHmdReprojectionStart2dVr(const OrbisHmdReprojection2dVrParam
     std::memcpy(&frame.eye_textures[1], param->texture, sizeof(AmdGpu::Image));
 
     if (param->uv.scale_x > 0.4f && param->uv.scale_x < 0.6f && std::isfinite(param->uv.scale_x)) {
+        frame.is_2d_sbs = true;
         // Déraciné / UE4 Side-by-Side 2D VR screen:
         // Left eye image is in [0, 0.5], Right eye image is in [0.5, 1.0].
         // With SBS presentation, each eye receives exclusively its own half in the swapchain.

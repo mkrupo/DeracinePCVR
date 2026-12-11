@@ -445,6 +445,7 @@ struct OpenXrHost::Impl {
     u32 shown_width{};
     u32 shown_height{};
     float ipd{0.063f};
+    float panel_distance_m{};
     u32 frames_since_optics{};
     u32 fov_samples{};
 
@@ -1955,6 +1956,7 @@ struct OpenXrHost::Impl {
 
     void RunSession(std::stop_token stop) {
         auto& runtime = Runtime::Instance();
+        bool panel_was_shown = false;
         while (!stop.stop_requested() && !session_lost && !exit_requested) {
             PollEvents();
             if (session_lost || exit_requested) {
@@ -2069,13 +2071,34 @@ struct OpenXrHost::Impl {
             XrCompositionLayerProjectionView views[2]{{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW},
                                                       {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
             XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
+            XrCompositionLayerQuad panel{XR_TYPE_COMPOSITION_LAYER_QUAD};
             const XrCompositionLayerBaseHeader* layers[1]{};
             uint32_t layer_count = 0;
+            bool panel_shown = false;
             if (frame_state.shouldRender == XR_TRUE && have_frame &&
                 swapchain != XR_NULL_HANDLE) {
-                FillProjection(views, projection);
-                layers[layer_count++] =
-                    reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projection);
+                panel_shown = shown.is_2d_sbs && panel_distance_m > 0.0f;
+                if (panel_shown) {
+                    // The title's two halves already carry disparity. Use one image for both
+                    // eyes so the quad's pose supplies the depth cue.
+                    panel.space = view_space;
+                    panel.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+                    panel.subImage.swapchain = swapchain;
+                    panel.subImage.imageRect.extent = {static_cast<s32>(swapchain_width / 2),
+                                                       static_cast<s32>(swapchain_height)};
+                    panel.pose.orientation.w = 1.0f;
+                    panel.pose.position.z = -panel_distance_m;
+                    panel.size = {
+                        (shown.fov.tan_out + shown.fov.tan_in) * panel_distance_m,
+                        (shown.fov.tan_top + shown.fov.tan_bottom) * panel_distance_m,
+                    };
+                    layers[layer_count++] =
+                        reinterpret_cast<const XrCompositionLayerBaseHeader*>(&panel);
+                } else {
+                    FillProjection(views, projection);
+                    layers[layer_count++] =
+                        reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projection);
+                }
             }
 
             XrFrameEndInfo end{XR_TYPE_FRAME_END_INFO};
@@ -2095,7 +2118,7 @@ struct OpenXrHost::Impl {
             if (took >= 0.050) {
                 ++end_frame_held;
             }
-            if (layer_count != 0) {
+            if (layer_count != 0 && !panel_shown) {
                 // How far the head has turned from where the picture being shown was drawn
                 // for: what the compositor makes up for. Next to nothing while the head rests.
                 const Quat& drawn = shown.render_pose.orientation;
@@ -2114,6 +2137,12 @@ struct OpenXrHost::Impl {
             if (XR_FAILED(ended)) {
                 // A layer the runtime does not accept is a frame nobody sees.
                 NoteFrameFailure("xrEndFrame", ended);
+                if (panel_shown && (ended == XR_ERROR_LAYER_INVALID ||
+                                    ended == XR_ERROR_SWAPCHAIN_RECT_INVALID)) {
+                    panel_distance_m = 0.0f;
+                    LOG_WARNING(Core_Vr,
+                                "The OpenXR runtime rejected the 2D panel. Using projection.");
+                }
             } else if (layer_count != 0 && !first_shown_logged) {
                 first_shown_logged = true;
                 LOG_INFO(Core_Vr,
@@ -2125,6 +2154,11 @@ struct OpenXrHost::Impl {
                          std::atan(shown.fov.tan_top) * 57.29578f,
                          std::atan(shown.fov.tan_bottom) * 57.29578f, refresh_rate);
             }
+            if (XR_SUCCEEDED(ended) && panel_shown && !panel_was_shown) {
+                LOG_INFO(Core_Vr, "OpenXR 2D panel accepted at {:.1f} m (frame {})",
+                         panel_distance_m, shown.id);
+            }
+            panel_was_shown = XR_SUCCEEDED(ended) && panel_shown;
             Report(woke);
         }
     }
@@ -2969,6 +3003,10 @@ bool OpenXrHost::Connect() {
         }
     }
     impl->predict_ms = EnvFloat("SHADPS4_XR_PREDICT_MS", 20.0f);
+    if (const float distance = EnvFloat("SHADPS4_XR_2D_PANEL_DISTANCE_M", 0.0f);
+        distance >= 1.0f && distance <= 12.0f) {
+        impl->panel_distance_m = distance;
+    }
     impl->lose_after = EnvFloat("SHADPS4_XR_LOSE_AFTER", 0.0f);
     impl->pause_when_away = EnvFlag("SHADPS4_XR_PAUSE", true);
     if (const char* unwanted = std::getenv("SHADPS4_XR_UNWANTED"); unwanted != nullptr) {
