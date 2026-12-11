@@ -152,8 +152,8 @@ def capture_evidence(args, recording, frames):
     launch(args, evidence, recording / 'initial-home', recording / 'settings.txt', recording, frames)
     images = evidence / 'pc-vr/user/eye_scan'
     if not all((images / f'{frame:06}-replay-{eye}.png').is_file()
-               for frame in frames for eye in ('L', 'R')):
-        raise ValueError(f'Expected both eyes for frames {frames}. See {images}.')
+               for frame in frames for eye in ('L', 'R', 'output')):
+        raise ValueError(f'Expected both eyes and composed output for frames {frames}. See {images}.')
     print(f'Saved desktop replay evidence in {images}', flush=True)
 
 
@@ -161,6 +161,9 @@ def measure(args, recording):
     count, inferred_grab = inspect_route(recording)
     if args.evidence_frames and any(frame < 1 or frame > count for frame in args.evidence_frames):
         raise ValueError(f'Evidence frames must be between 1 and {count}.')
+    if args.evidence_only:
+        capture_evidence(args, recording, args.evidence_frames)
+        return
     destination = new_run(args.lab, f'{args.name}-timing')
     log = launch(args, destination, recording / 'initial-home', recording / 'settings.txt', recording)
     if args.evidence_frames:
@@ -197,10 +200,14 @@ def main():
     replay_group.add_argument('--grab-frame', type=int)
     replay_group.add_argument('--evidence-frames', type=int, nargs='+',
                               help='Capture these frames on a separate replay after the timing pass.')
+    replay.add_argument('--evidence-only', action='store_true',
+                        help='Capture evidence frames without a separate timing pass.')
     record = commands.add_parser('record-and-measure')
     record.add_argument('name', choices=['wilted-flower'])
     record.add_argument('--starting-save-route', required=True)
     args = parser.parse_args()
+    if getattr(args, 'evidence_only', False) and not args.evidence_frames:
+        parser.error('--evidence-only requires --evidence-frames.')
     args.lab = args.lab.resolve()
     if args.command == 'list':
         for name in read_routes(args.lab):
@@ -221,6 +228,7 @@ def main():
         start = select_route(args.lab, args.starting_save_route)
         args.grab_frame = None
         args.evidence_frames = None
+        args.evidence_only = False
     else:
         recording = select_route(args.lab, args.name)
     with render_profile(args.installation, args.game):

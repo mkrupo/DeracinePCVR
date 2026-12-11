@@ -58,8 +58,10 @@ $profile = Join-Path $Run 'settings.txt'
 $lines = @(Get-Content -LiteralPath $Settings | Where-Object {
     $_ -notmatch '^\s*(game|headset|menu|resolution|wait|log_filter)\s*=' -and $_ -notmatch '^\s*env\s*='
 })
+$logFilter = '*:Warning Core.Vr:Info Config:Info Render.Vulkan:Info Input:Info'
+if ($CaptureFrames) { $logFilter += ' Lib.Hmd:Info' }
 $lines += @("game=$Game", 'menu=0', 'resolution=2160',
-            'log_filter=*:Warning Core.Vr:Info Config:Info Render.Vulkan:Info Input:Info',
+            "log_filter=$logFilter",
             'env=SHADPS4_FRAME_STATS=1', 'env=SHADPS4_VR_SCALE=0.75',
             'env=SHADPS4_SHADER_DEPTH_ALIAS=1', 'env=SHADPS4_DEPTH_ALIAS_REUSE=0')
 $controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY_VR_ROUTE',

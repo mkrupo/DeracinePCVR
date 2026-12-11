@@ -701,6 +701,11 @@ static void Look(const std::vector<ScreenshotReadback>& pictures, u32 frame_id, 
             WritePng(dir / fmt::format("{:06}-replay-{}.png", frame_id, eye == 0 ? "L" : "R"),
                      eyes[eye], pictures[eye].width, pictures[eye].height);
         }
+        std::vector<u8> output;
+        if (pictures.size() > 2 && ConvertReadbackToRgba8(pictures[2], output)) {
+            WritePng(dir / fmt::format("{:06}-replay-output.png", frame_id), output,
+                     pictures[2].width, pictures[2].height);
+        }
         LOG_INFO(Render_Vulkan, "Replay eye capture finished at frame {}", frame_id);
         return;
     }
@@ -1538,8 +1543,8 @@ HmdFrames Presenter::PrepareHmdFrame(const Libraries::VideoOut::HmdFrame& hmd_fr
         if (has_overlay) {
             pp_pass.RenderOverlay(cmdbuf, overlay_regions_for(*frame), *frame);
         }
-        if (exported && eye_scan && !capture_frame) {
-            // What the headset's app gets, as the eye copy left it (in the general layout).
+        if (eye_scan && (exported || capture_frame)) {
+            // Read the composed frame after the eye copy and any title overlay.
             const auto copy_barrier = [&](vk::PipelineStageFlags2 src_stage,
                                           vk::AccessFlags2 src_access,
                                           vk::PipelineStageFlags2 dst_stage,
