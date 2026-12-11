@@ -42,6 +42,7 @@ archive = output / f"{name}.zip"
 files = (
     "Play Deracine VR.bat",
     "README.md",
+    "AGENTS.md",
     "DEVELOPMENT.md",
     "HANDOFF_V0.21.0.md",
     "docs/local-vr-progress.md",

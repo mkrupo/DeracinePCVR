@@ -1,114 +1,64 @@
-# Déraciné - PC VR
+# Déraciné PCVR
 
-**Déraciné (PlayStation 4 / PlayStation VR)** adapted for PC VR via OpenXR, running on a specialized fork of the [shadPS4](https://github.com/shadps4-emu/shadPS4) emulator.
+Play FromSoftware’s PSVR adventure on Windows with an OpenXR headset and two motion controllers.
 
-![Déraciné PCVR Gameplay](docs/screenshots/deracine_vr_gameplay.jpg)
+[Quick start](#quick-start) · [Graphics settings](#graphics-settings) · [What changed](#what-changed-in-this-fork) · [Project references](#project-references)
 
-Play FromSoftware's PSVR adventure with any modern PC VR headset:
-- **Meta Quest 3 / Quest 2 / Quest Pro** (via Virtual Desktop VDXR or Meta Quest Link / AirLink)
-- **Valve Index / HTC Vive** (via SteamVR OpenXR runtime)
-- **Bigscreen Beyond, Pimax**, or any standard PC VR headset with an active OpenXR runtime.
+> The first quality-of-life release is in candidate testing on `vr-improvements`. **Balanced (200%)** is the recommended starting preset for CUSA11919 01.00.
 
-> **NO GAME FILES ARE INCLUDED OR DISTRIBUTED.** You must provide your own legally dumped copy of *Déraciné* (CUSA11919, CUSA10860, CUSA09051, or CUSA11833) from your own PlayStation 4.
+![Déraciné PCVR gameplay](docs/screenshots/deracine_vr_gameplay.jpg)
 
----
+## Quick start
 
-## Screenshots
+You’ll need 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, an OpenXR headset with two controllers, and your own PS4 dump of Déraciné. Game files and PS4 system modules are supplied by the player. Install the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) if the launcher requests it.
 
-| In-Game VR Gameplay | Quest 3 + Virtual Desktop (90 FPS / Ultra) |
-| :---: | :---: |
-| ![Gameplay](docs/screenshots/deracine_vr_gameplay.jpg) | ![Performance](docs/screenshots/deracine_vr_performance.jpg) |
+1. Extract a Windows ZIP built for the revision you want to test into a new folder. Its `build-info.json` identifies the executable and source. [Find or build a Windows package](docs/windows-build.md).
+2. Put the extracted game folder or your dumped PKG in `games/`. The launcher can unpack the PKG. For an extracted copy, the layout is `games/CUSA11919/eboot.bin`.
+3. Start your headset and make its runtime active for OpenXR. Use SteamVR for Index and Vive, VDXR for Virtual Desktop, or the Meta Quest Link runtime for Link.
+4. Run `Play Deracine VR.bat`. On **CUSA11919 01.00**, choose **Balanced (200%)**, leave the cap at **60 FPS**, and click **Play**. **120 Hz** is a practical Index starting point for the 60 FPS cap.
 
----
+**Controls.** Use the triggers and grips to interact. Press both thumbsticks together to recenter.
 
-## Acknowledgements & Credits
+**Pause and quit.** On Index, press the left trackpad firmly and release. On Quest Touch, press the left Menu button. Once the game saves, close its desktop window to quit.
 
-This project is directly built upon the pioneering VR and OpenXR architecture created by **bigmak94** in **[AstroQuest](https://github.com/bigmak94/AstroQuest)** (the PC VR and Quest adaptation of *ASTRO BOT Rescue Mission*), as well as the work of the **[shadPS4 emulator project](https://github.com/shadps4-emu/shadPS4)**.
+The launcher also recognizes CUSA10860, CUSA09051, and CUSA11833. The presets and optional logo skip are scoped to CUSA11919 01.00. If you need system modules, place your own dumps under `pc-vr/user/sys_modules/`.
 
-Special thanks and full credit to:
-- **[bigmak94 / AstroQuest](https://github.com/bigmak94/AstroQuest)**: For designing and implementing the Vulkan-to-OpenXR presentation pipeline (`openxr_host.cpp`, `vk_vr_exporter.cpp`), PSVR reprojection, optical tangents, and head-tracking bridge for shadPS4.
-- **[shadPS4 Development Team](https://github.com/shadps4-emu/shadPS4)**: For developing the open-source PS4 emulator.
+## Graphics settings
 
-**Déraciné PC VR** extends this foundation by:
-1. Implementing full **PlayStation Move motion controller emulation** (`libSceMove` and `libSceVrTracker`), as *Déraciné* strictly requires two Move controllers.
-2. Mapping modern VR motion controllers (Meta Quest Touch, Valve Index Knuckles) to dual 6DoF Move controllers with haptic feedback.
-3. Adding support and fixes for **Unreal Engine 4** under PSVR emulation.
+| Preset | What you get |
+| --- | --- |
+| **Default** | Uses your existing settings. Select it to keep a configuration you already use. |
+| **Balanced (200%)** | Recommended. The tested game render size is **1920 × 2160 per eye**. |
+| **Quality (300%)** | Experimental. The tested game render size is **2880 × 3240 per eye**. Fine detail is sharper, and heavy scenes can feel less fluid. The launcher reserves an extra 1 GiB of guest memory. Longer sessions still need coverage. |
 
----
+**Graphics Options** applies your changes the next time you click **Play**. Start with the preset’s values and adjust the option that affects what you see.
 
-## Requirements
+| Option | What it changes |
+| --- | --- |
+| **Headset output scale** | Sizes the image sent to OpenXR. Balanced and Quality start at **75%** of their game render dimensions. **100%** sends more pixels and can cost more GPU time. |
+| **Headset sharpening** | Makes fine details stand out. Try a lower setting if object outlines look too harsh. |
+| **Game MSAA limit** | Caps the multisampling requested by the game. A lower cap can reduce GPU work at the cost of rougher edges where the game uses MSAA. |
+| **Headset edge smoothing** | Smooths jagged edges in the presented image. Leave it at the preset or existing setting for your first run. |
+| **Loading screen depth** | Adjusts how far away loading images appear. Balanced and Quality use **6 m**. **9 m** was preferred in one Index test. |
 
-1. **PC**:
-   - Windows 10 or 11 (64-bit).
-   - Dedicated GPU with Vulkan 1.3 support.
-   - 16 GB RAM.
-   - [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-2. **VR Headset & OpenXR Runtime**:
-   - **Virtual Desktop**: Ensure Virtual Desktop Streamer is active on PC with VDXR set as OpenXR runtime (recommended at 120 Hz).
-   - **SteamVR**: Set SteamVR as active OpenXR runtime in SteamVR Settings > OpenXR.
-   - **Meta Quest Link**: Set Meta Quest Link as active runtime in Oculus Desktop App Settings > General.
-3. **Motion Controllers**:
-   - Two VR motion controllers (Meta Quest Touch, Valve Index Knuckles, Vive Wands).
+## What changed in this fork
 
----
+- **Cleaner graphics.** Preserving the game’s anisotropic filtering requests resolved the red tint seen in the tested menus and surfaces.
+- **Higher-resolution presets and more control.** The presets apply PS4 Pro render scale at startup through a temporary emulator-side configuration. They use a shader path for depth copies, and the launcher lets you tune headset presentation separately.
+- **Flower inspection fix.** Larger GPU readbacks use dedicated staging memory. The recorded desktop route now completes the wilted-flower pickup and displays its description.
+- **Safer startup.** Stefan’s pipeline-cache preload fix is included. The launcher keeps existing cache files.
+- **Optional opening-logo skip.** Add a local overlay to unlock a launcher checkbox that fast-forwards the studio logos and lets the game complete its normal startup. [Set up the logo skip](docs/windows-build.md#optional-opening-logo-skip).
 
-## Source and executable
+The build is packaged with its source SHA and checksum. [Playback tests and measurements](docs/local-vr-progress.md) · [Release roadmap](docs/roadmap.md)
 
-`vr-improvements` is the development branch of [mkrupo/DeracinePCVR](https://github.com/mkrupo/DeracinePCVR), based on Stefan's Déraciné PCVR source at `f6e2352`.
+## Project references
 
-Extract the SHA-labelled Windows artifact for the revision you want to play. Its `build-info.json` identifies the executable and source. For local builds, see the [Windows build instructions](docs/windows-build.md).
+| Topic | Reference |
+| --- | --- |
+| Build, package, and optional setup | [Windows build guide](docs/windows-build.md) |
+| Testing and local workflow | [Agent instructions](AGENTS.md) · [Named desktop replays](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/docs/vr-replay.md) |
+| Upstream branches and patch candidates | [Upstream and backport review](docs/shadps4-backport-review.md) |
+| Renderer and OpenXR history | [Development notes](DEVELOPMENT.md) · [Stefan’s historical handoff](HANDOFF_V0.21.0.md) |
+| Licensing | [GPL license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md) |
 
-## How to Play
-
-1. **Place your game dump** in the `games` folder:
-   - Either the extracted game folder (e.g. `games\CUSA11919\` containing `eboot.bin`, `gameproject\`, etc.)
-   - Or your dumped `.pkg` package file (the launcher will automatically offer to unpack it).
-2. **Start your VR headset** and connect to your PC.
-3. **Run `Play Deracine VR.bat`**:
-   - Choose the frame-rate cap and field of view. For CUSA11919 01.00, the graphics menu offers **Default** for your existing settings, **Balanced (200%)** for a lower render load, and **Quality (300%)** for more detail. Both presets use PS4 Pro rendering, the depth shader, and the 6 m loading panel. The settings take effect at startup.
-   - With **Default** selected, edit `resolution` in `pc-vr/settings.txt` to set the output eye width. The two higher render presets generate a temporary emulator-side `Engine.ini`. The game dump and its `Engine.ini` are used as input.
-   - Press **Play**.
-4. Put on your headset and pick up both motion controllers.
-
-After reaching an in-game save point, close the desktop game window to exit. If a stale pipeline cache is suspected after a startup crash, close the game and move `pc-vr\user\cache\CUSA11919` to a backup location once. The launcher disables pipeline-cache preload.
-
-## Graphics presets
-
-Start with **Balanced (200%)** for steadier motion. It renders the game at 1920 × 2160 per eye. **Quality (300%)** renders at 2880 × 3240 per eye for finer detail and takes longer to draw. On the recorded desktop route, median frame time was 18.04 ms at 200% and 22.77 ms at 300%. The game is slow-paced, so Quality can be a worthwhile trade-off if you prefer the sharper image. Close interactions can still feel uneven.
-
-Open **Graphics Options** to adjust headset output scale, sharpening, edge smoothing, the game's MSAA limit, and loading screen depth. Headset output scale controls the size of the image sent to OpenXR. The preset controls the game's internal render scale. The MSAA control caps the sample count requested by the game. Choose **Play** to save changes and apply them at startup.
-
-Both presets were checked on a Valve Index. **Quality is experimental.** Selecting it in the launcher adds 1 GiB to the emulated memory pool. A 23-minute Index test ran without a logged allocation failure with this reserve. More demanding routes can still exhaust the pool. Balanced is the recommended preset for the first quality-of-life release.
-
-### Optional opening-logo skip
-
-For CUSA11919 01.00, a local overlay can accelerate the opening studio logos while preserving the game’s setup and title-screen transition. The launcher offers **Skip opening logos** when it finds the expected overlay. The checkbox starts unchecked. The loading screens remain part of the game.
-
-To create the overlay, run the included script with 64-bit Python on Windows. Provide the directory containing your own `eboot.bin` and the path to a compatible 64-bit Oodle DLL already installed on your PC. Substitute your paths in this example.
-
-```powershell
-py -3 .\tools\vr\make-logo-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll" --user .\pc-vr\user
-```
-
-The script verifies the original assets and writes the overlay under `pc-vr/user/logo-overlay/`. The Windows ZIP includes the generator. Game assets, the generated overlay, and the Oodle DLL stay local.
-
----
-
-## Controls Mapping (PlayStation Move -> VR Controllers)
-
-*Déraciné* strictly requires two motion controllers:
-
-| PS Move Controller | Quest Touch / Index Knuckles | Function in Déraciné |
-|---|---|---|
-| **Move Button (T)** | Grip / Primary Trigger | Interact, inspect memories, time watch |
-| **Trigger** | Index Trigger | Grab items, confirm menu selections |
-| **Face Buttons** | A / B (Right), X / Y (Left) | Cross, Circle, Square, Triangle |
-| **Options / Start** | Quest Touch: left Menu. Valve Index: press the left trackpad firmly, then release. | In-game pause and options |
-| **Tracking** | 6DoF OpenXR Aim & Grip Poses | Hand position and orientation |
-
----
-
-## Development & Technical Details
-
-[Roadmap](docs/roadmap.md) tracks feature status, dependencies, and upcoming tests. [Local VR progress](docs/local-vr-progress.md) records measured results. [Development history](DEVELOPMENT.md) and [Stefan's v0.21.0 handoff](HANDOFF_V0.21.0.md) describe the inherited renderer and controller changes.
-
+This fork builds on Stefan’s Déraciné adaptation at `f6e2352`, bigmak94’s AstroQuest OpenXR and PSVR bridge, and the shadPS4 emulator. Render-scale testing also drew on s-ilent’s parallel Déraciné work. [Stefan’s source revision](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [AstroQuest](https://github.com/bigmak94/AstroQuest) · [shadPS4](https://github.com/shadps4-emu/shadPS4) · [s-ilent’s render settings notes](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/psvr-morpheus-ue4-settings.md)

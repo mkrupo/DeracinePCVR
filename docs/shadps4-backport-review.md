@@ -1,6 +1,33 @@
-# shadPS4 backport review
+# Upstream branches and backport review
 
-Reviewed against `vr-improvements` at `5195d17`. The comparison target is CUSA11919 01.00 on the named desktop routes at 300%, with game-requested anisotropy and the experimental depth shader enabled.
+## Branch snapshot, December 12, 2026
+
+### Stefan’s Déraciné PCVR
+
+The latest published release is the November 9 v0.21.0 beta. The release tag points to `26e4a83`. The emulator identified itself as `f6e2352`, which is the source baseline for this fork. [Beta release](https://github.com/stefan0704/DeracinePCVR/releases/tag/v0.21.0-beta) · [Source baseline](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794)
+
+| Branch | Relationship to `f6e2352` and relevant changes |
+| --- | --- |
+| `main` | Seven commits behind the source baseline. [Tip `d7cb924`](https://github.com/stefan0704/DeracinePCVR/commit/d7cb92415c82120228e83293583ad43f497e6fbf) |
+| `actualizacion-v0.21.0` | Three commits behind the source baseline. It records the working morph-target barrier build. [Tip `1d2f393`](https://github.com/stefan0704/DeracinePCVR/commit/1d2f393630b226e3598936e76e7b687ee4c4b1ca) |
+| `optimizacion-rendimiento-v0.21.0` | One commit ahead. We adopted its pipeline-cache preload and log-filter changes and kept existing cache files. [Tip `e89138f`](https://github.com/stefan0704/DeracinePCVR/commit/e89138f12dfeb9830a92ce167e1354fa390b5a15) |
+| `optimizacion-modelo-barato` | Four commits ahead. The branch changes the spectator view, restores GPU buffer copying and synchronization, and touches Vulkan presentation and rasterization. Compare the synchronization changes against matching replay images and timings before adopting them. [Branch comparison](https://github.com/stefan0704/DeracinePCVR/compare/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794...b171b6ea993612b79a89678d7bcc6408a1ef933d) · [Tip `b171b6e`](https://github.com/stefan0704/DeracinePCVR/commit/b171b6ea993612b79a89678d7bcc6408a1ef933d) |
+| `optimizacion-graficos` | GitHub reported no common ancestor with the baseline. Its tip adjusts the Quest controller hand assignment. [Tip `d159376`](https://github.com/stefan0704/DeracinePCVR/commit/d159376f86b532cd855397473fa19da767603c51) |
+| `backup-actualizacion-v0.21.0-completo` | GitHub reported no common ancestor with the baseline. Its tip handles a Virtual Desktop XR exception and restores PSVR camera and audio behavior. [Tip `9d1c88b`](https://github.com/stefan0704/DeracinePCVR/commit/9d1c88b34266cb42d57e2b05d4b99cdf12c25cf0) |
+
+### shadPS4
+
+- The latest stable release is v0.21.0 at `11557f2`. `main` at `547a7f5` is 137 commits past that stable release and matches the December 9 prerelease. This count compares two shadPS4 revisions. [Stable release](https://github.com/shadps4-emu/shadPS4/releases/tag/v.0.21.0) · [Prerelease](https://github.com/shadps4-emu/shadPS4/releases/tag/Pre-release-shadPS4-2026-12-09-547a7f5494832680ed740ac4f77ca16f0c7d0ba7)
+- `main` adds a memory-manager rewrite, a texture-download race fix, and a dynamic-linker rewrite. The current HMD source still has PSVR reprojection stubs. The texture patch addresses a separate race from the oversized buffer readback fixed on our flower route. Moving to upstream `main` would require porting and retesting our VR and title-specific changes. [Memory manager #5781](https://github.com/shadps4-emu/shadPS4/pull/5781) · [Texture downloads #5820](https://github.com/shadps4-emu/shadPS4/pull/5820) · [Dynamic linker #5831](https://github.com/shadps4-emu/shadPS4/pull/5831) · [Reprojection source](https://github.com/shadps4-emu/shadPS4/blob/547a7f5494832680ed740ac4f77ca16f0c7d0ba7/src/core/libraries/hmd/hmd_reprojection.cpp)
+- `revert-5632-fix-savedata-no-event` is a narrow save-event revert branch. The separate `shadPS4-canary/main` is at Canary #32, based on `547a7f5` with additional test patches. Keep its GPU changes scoped to individual trials if we evaluate them. [Save-event branch tip](https://github.com/shadps4-emu/shadPS4/commit/430cf78843891b8f022c3eccbf613c585285922e) · [Canary #32](https://github.com/shadps4-emu/shadPS4-canary/commit/8f01c3737aa178b9332b83b4a45754f21703311d)
+
+### Parallel Déraciné work
+
+s-ilent’s `main` incorporated `perf/cpu03-integration-2026-11-20` with image reuse opt-in. The project records a partial timing comparison and keeps an unmeasured teardown variant on a separate branch. This is a useful independent test to compare with our depth alias reuse experiment. [Integration and validation notes](https://github.com/s-ilent/DeracinePCVR/commit/e2f981c40cba7c8490177c20c179cb3608cc1442) · [Performance ledger](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/performance/target-ledger.md)
+
+## Targeted shader candidates
+
+The following patch review was performed at `vr-improvements` commit `5195d17`. Use CUSA11919 01.00 on the named desktop routes at 300%, with game-requested anisotropy and the depth shader enabled.
 
 ## #5257 shader NaN handling
 

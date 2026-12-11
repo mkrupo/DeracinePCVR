@@ -135,7 +135,7 @@ Windows build `800a87f` confirmed a 256 MiB reserve at Quality. In the outdoor s
 
 The next isolated Windows build can reserve 1,024 MiB for Quality through `SHADPS4_DERACINE_QUALITY_POOL_RESERVE=1024`. Its log reports each additional 128 MiB of peak usage and cumulative pool decommits. The default reserve remains zero for release candidates. The original 256 MiB trial is still selectable with `=1` or `=256`. Compare continued play across the outdoor area, then revisit the same area and save and quit. Several scene transitions and a completed save cycle are needed for the stable candidate.
 
-The launcher has a Graphics Options dialog for output scale, sharpening, MSAA limit, presentation edge smoothing, and loading panel distance. Options take effect on launch. WinForms checks cover bounds, existing custom settings, settings staging, and cancellation. The new Windows run is pending.
+Windows build `9125477` passed the WinForms checks for the Graphics Options dialog. These cover bounds, existing custom settings, settings staging, and cancellation. The options take effect on launch.
 
 The opening-logo trial on Windows build `9125477` accelerated the logo widget’s animation at 1,024× while keeping its completion callback. The tester confirmed the skip on the Index and reached later gameplay from the copied checkpoint. Their settings were Quality (300%), 75% headset output scale, a 60 FPS cap, 0.35 sharpening, an 8-sample MSAA cap, default headset edge smoothing, and a 9 m loading panel. The runtime confirmed a 2160 × 2432 output per eye at a 120 Hz compositor refresh and accepted the 9 m panel at startup and on later transitions. The tester preferred 9 m to 6 m.
 
