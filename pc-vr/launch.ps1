@@ -66,6 +66,12 @@ function Set-RenderProfile([string]$profile) {
     $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
     $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "6"
 }
+function Set-GraphicsOverrides {
+    $scale = Setting "vr_scale"
+    if ($scale -in @("0.75", "1.0")) { $env:SHADPS4_VR_SCALE = $scale }
+    $distance = Setting "loading_panel_distance"
+    if ($distance -in @("0", "3", "6", "9")) { $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $distance }
+}
 # Writes key=value into the settings file: in place of the line that sets it, or at the end.
 function Save-Setting([string]$key, [string]$value) {
     $lines = @()
@@ -654,6 +660,83 @@ function Get-MissingRuntime([string]$system = "", [string]$beside = "") {
 }
 
 # --- the window -------------------------------------------------------------------------------
+function Show-GraphicsOptions([hashtable]$pending) {
+    $form = New-Object System.Windows.Forms.Form
+    $form.Name = "graphicsOptions"
+    $form.Text = "Graphics Options"
+    $form.ClientSize = New-Object System.Drawing.Size(490, 276)
+    $form.StartPosition = "CenterScreen"
+    $form.FormBorderStyle = "FixedDialog"
+    $form.MaximizeBox = $false
+    $form.MinimizeBox = $false
+    $form.TopMost = $true
+    $form.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+
+    $options = @(
+        @{ Key = "vr_scale"; Label = "Headset output scale"; Values = @("", "0.75", "1.0");
+           Names = @("Use preset", "75%", "100%") },
+        @{ Key = "sharpen"; Label = "Headset sharpening"; Values = @("", "0", "0.2", "0.4", "0.6");
+           Names = @("Default (0.4)", "Off", "Low (0.2)", "Medium (0.4)", "High (0.6)") },
+        @{ Key = "msaa"; Label = "Game MSAA limit"; Values = @("", "1", "2", "4", "8");
+           Names = @("Auto", "1 (off)", "2 samples", "4 samples", "8 samples") },
+        @{ Key = "antialias"; Label = "Headset edge smoothing"; Values = @("", "0", "1");
+           Names = @("Default (on)", "Off", "On") },
+        @{ Key = "loading_panel_distance"; Label = "Loading screen depth"; Values = @("", "0", "3", "6", "9");
+           Names = @("Use preset", "Original", "3 meters", "6 meters", "9 meters") }
+    )
+    $choices = @{}
+    $y = 16
+    foreach ($option in $options) {
+        $key = $option.Key
+        $value = if ($pending.ContainsKey($key)) { $pending[$key] } else { Setting $key }
+        $label = New-Object System.Windows.Forms.Label
+        $label.Text = $option.Label
+        $label.SetBounds(16, $y + 3, 206, 22)
+        $form.Controls.Add($label)
+        $choice = New-Object System.Windows.Forms.ComboBox
+        $choice.Name = $key
+        $choice.DropDownStyle = "DropDownList"
+        $choice.Items.AddRange($option.Names)
+        $index = [array]::IndexOf($option.Values, $value)
+        if ($index -lt 0) {
+            $option.Values += $value
+            $index = $choice.Items.Add("Custom ($value)")
+        }
+        $choice.SelectedIndex = $index
+        $choice.SetBounds(224, $y, 250, 26)
+        $form.Controls.Add($choice)
+        $choices[$key] = $choice
+        $y += 36
+    }
+    $note = New-Object System.Windows.Forms.Label
+    $note.Text = "Play saves these choices and applies them when the game starts."
+    $note.SetBounds(16, $y, 458, 24)
+    $form.Controls.Add($note)
+
+    $apply = New-Object System.Windows.Forms.Button
+    $apply.Text = "Apply"
+    $apply.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $apply.SetBounds(286, 230, 90, 30)
+    $form.Controls.Add($apply)
+    $form.AcceptButton = $apply
+    $cancel = New-Object System.Windows.Forms.Button
+    $cancel.Text = "Cancel"
+    $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $cancel.SetBounds(384, 230, 90, 30)
+    $form.Controls.Add($cancel)
+    $form.CancelButton = $cancel
+
+    try {
+        if ((Show-Form $form) -ne [System.Windows.Forms.DialogResult]::OK) { return }
+        foreach ($option in $options) {
+            $key = $option.Key
+            $value = $option.Values[$choices[$key].SelectedIndex]
+            if ($value -ne (Setting $key)) { $pending[$key] = $value }
+            else { $pending.Remove($key) }
+        }
+    } finally { $form.Dispose() }
+}
+
 function Show-Menu([bool]$supportsRenderProfiles = $false) {
 
     $form = New-Object System.Windows.Forms.Form
@@ -675,6 +758,7 @@ function Show-Menu([bool]$supportsRenderProfiles = $false) {
     $form.Controls.Add($title)
     $y += 40
 
+    $graphicsOverrides = @{}
     if ($supportsRenderProfiles) {
         $label = New-Object System.Windows.Forms.Label
         $label.Text = "Game render scale"
@@ -685,10 +769,16 @@ function Show-Menu([bool]$supportsRenderProfiles = $false) {
         $graphics.Name = "graphics"
         $graphics.DropDownStyle = "DropDownList"
         $profiles = @("default", "balanced", "quality")
-        $graphics.Items.AddRange(@("Default (existing settings)", "Balanced (200%)", "Quality (300%)"))
+        $graphics.Items.AddRange(@("Default (existing settings)", "Balanced (200%, recommended)", "Quality (300%)"))
         $graphics.SelectedIndex = [array]::IndexOf($profiles, (Get-RenderProfile "CUSA11919" "01.00"))
         $graphics.SetBounds(16, $y + 22, 248, 26)
         $form.Controls.Add($graphics)
+        $options = New-Object System.Windows.Forms.Button
+        $options.Name = "openGraphicsOptions"
+        $options.Text = "Graphics Options..."
+        $options.SetBounds(284, $y + 20, 190, 30)
+        $options.Add_Click({ Show-GraphicsOptions $graphicsOverrides })
+        $form.Controls.Add($options)
         $y += 58
     }
 
@@ -813,7 +903,10 @@ function Show-Menu([bool]$supportsRenderProfiles = $false) {
 
     $result = Show-Form $form
     if ($result -ne [System.Windows.Forms.DialogResult]::OK) { return $false }
-    if ($supportsRenderProfiles) { Save-Setting "graphics" ($profiles[$graphics.SelectedIndex]) }
+    if ($supportsRenderProfiles) {
+        Save-Setting "graphics" ($profiles[$graphics.SelectedIndex])
+        foreach ($key in $graphicsOverrides.Keys) { Save-Setting $key $graphicsOverrides[$key] }
+    }
     Save-Setting "fps" ($caps[$fps.SelectedIndex])
     if ($language.SelectedIndex -ne $languageBefore) {
         Save-Setting "language" ($(if ($language.SelectedIndex -le 0) { "windows" } else { $gameLanguages[$language.SelectedIndex - 1] }))
@@ -891,12 +984,14 @@ if ($resolution -eq "game") {
         if (-not $dynamic) { $env:SHADPS4_TITLE_RESOLUTION = "6" }
     }
 }
-$env:SHADPS4_VR_SHARPEN = Setting "sharpen" "0.4"
+$sharpen = Setting "sharpen"
+$env:SHADPS4_VR_SHARPEN = if ($sharpen -eq "") { "0.4" } else { $sharpen }
 if ((Setting "aniso") -ne "") { $env:SHADPS4_FORCE_ANISO = Setting "aniso" }
 $env:SHADPS4_VR_DESKTOP_VIEW = Get-DesktopView
 $env:SHADPS4_VR_DESKTOP_CROP = $(if ((Setting "desktop_crop" "0") -eq "1") { "1" } else { "0" })
 if ((Setting "msaa") -ne "") { $env:SHADPS4_MAX_MSAA = Setting "msaa" }
-if ((Setting "antialias" "1") -eq "0") { $env:SHADPS4_RESOLVE_AA = "0" }
+$antialias = Setting "antialias"
+if ($antialias -in @("0", "1")) { $env:SHADPS4_RESOLVE_AA = $antialias }
 if ((Setting "hands" "1") -eq "0") { $env:SHADPS4_XR_HANDS = "0" }
 if ((Setting "predict_ms") -ne "") { $env:SHADPS4_XR_PREDICT_MS = Setting "predict_ms" }
 if ((Setting "stick_touchpad" "1") -eq "0") { $env:SHADPS4_STICK_TOUCHPAD = "0" }
@@ -932,6 +1027,7 @@ foreach ($pair in $extraEnv) {
     if ($at -ge 1) { Set-Item -Path ("Env:" + $pair.Substring(0, $at)) -Value $pair.Substring($at + 1) }
 }
 Set-RenderProfile $renderProfile
+Set-GraphicsOverrides
 
 # Synchronize graphics settings into user/config.json
 $cfgPath = Join-Path $here "user\config.json"

@@ -73,7 +73,7 @@ if ($DiagnosticLog) { $json.Log.sync = $true }
 
 $profile = Join-Path $Run 'settings.txt'
 $lines = @(Get-Content -LiteralPath $Settings | Where-Object {
-    $_ -notmatch '^\s*(game|graphics|headset|menu|resolution|wait|log_filter)\s*=' -and $_ -notmatch '^\s*env\s*='
+    $_ -notmatch '^\s*(game|graphics|headset|menu|resolution|wait|log_filter|vr_scale|loading_panel_distance)\s*=' -and $_ -notmatch '^\s*env\s*='
 })
 $logFilter = '*:Warning Core.Vr:Info Config:Info Render.Vulkan:Info Input:Info'
 if ($CaptureFrames -or $DiagnosticLog) { $logFilter += ' Lib.Hmd:Info' }

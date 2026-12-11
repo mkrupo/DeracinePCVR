@@ -76,6 +76,8 @@ After reaching an in-game save point, close the desktop game window to exit. If 
 
 Start with **Balanced (200%)** for steadier motion. It renders the game at 1920 × 2160 per eye. **Quality (300%)** renders at 2880 × 3240 per eye for finer detail and takes longer to draw. On the recorded desktop route, median frame time was 18.04 ms at 200% and 22.77 ms at 300%. The game is slow-paced, so Quality can be a worthwhile trade-off if you prefer the sharper image. Close interactions can still feel uneven.
 
+Open **Graphics Options** to adjust headset output scale, sharpening, edge smoothing, the game's MSAA limit, and loading screen depth. Headset output scale controls the size of the image sent to OpenXR. The preset controls the game's internal render scale. The MSAA control caps the sample count requested by the game. Choose **Play** to save changes and apply them at startup.
+
 Both presets were checked on a Valve Index. The Quality preview encountered a guest memory allocation failure near the outdoor gate. The stable release is pending a retest of that checkpoint.
 
 ---

@@ -296,6 +296,7 @@ function Show-Form($form) {
     $graphics = $form.Controls["graphics"]
     Check "Menu offers Default, Balanced and Quality" $graphics.Items.Count 3
     Check "Menu initially selects Default graphics" $graphics.SelectedIndex 0
+    Check "Preset menu has Graphics Options" $form.Controls["openGraphicsOptions"].Text "Graphics Options..."
     foreach ($control in $form.Controls) {
         Check "Preset menu bounds contain $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
     }
@@ -305,6 +306,42 @@ function Show-Form($form) {
 Check "Menu accepts Quality graphics" (Show-Menu $true) $true
 $script:menuForm.Dispose()
 Check "Menu saves the graphics selection" (Setting "graphics") "quality"
+
+$script:settings["sharpen"] = "0.35"
+$script:applyGraphics = $true
+function Show-Form($form) {
+    Check "Graphics Options opens its own dialog" $form.Name "graphicsOptions"
+    foreach ($control in $form.Controls) {
+        Check "Graphics dialog bounds contain $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
+    }
+    $sharpen = $form.Controls["sharpen"]
+    Check "Graphics Options preserves existing custom sharpening" $sharpen.SelectedItem "Custom (0.35)"
+    $scale = $form.Controls["vr_scale"]
+    if ($script:applyGraphics) {
+        Check "Graphics Options starts from the preset scale" $scale.SelectedItem "Use preset"
+        $scale.SelectedIndex = 2
+        $form.Controls["loading_panel_distance"].SelectedIndex = 1
+        return [System.Windows.Forms.DialogResult]::OK
+    }
+    Check "Graphics Options restores pending output scale" $scale.SelectedItem "100%"
+    $scale.SelectedIndex = 1
+    return [System.Windows.Forms.DialogResult]::Cancel
+}
+$pending = @{}
+$beforeGraphics = Get-Content $SettingsFile -Raw
+Show-GraphicsOptions $pending
+Check "Apply stages the selected output scale" $pending["vr_scale"] "1.0"
+Check "Applying unrelated settings retains manual sharpening" $pending.ContainsKey("sharpen") $false
+Check "Apply does not write settings before Play" (Get-Content $SettingsFile -Raw) $beforeGraphics
+$script:applyGraphics = $false
+Show-GraphicsOptions $pending
+Check "Graphics Cancel preserves staged output scale" $pending["vr_scale"] "1.0"
+foreach ($key in $pending.Keys) { $script:settings[$key] = $pending[$key] }
+Set-RenderProfile "quality"
+Set-GraphicsOverrides
+Check "Output scale overrides Quality's presentation scale" $env:SHADPS4_VR_SCALE "1.0"
+Check "Original loading depth overrides the 6 m preset" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "0"
+Check "Presentation options retain Quality's game render scale" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
 
 [System.IO.Directory]::Delete($base, $true)
 "failed: $failed"
