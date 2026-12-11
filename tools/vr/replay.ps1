@@ -10,6 +10,8 @@ param(
     [int]$ReplayFrames,
     [int]$RecenterFrame,
     [ValidateRange(0, 12)][double]$LoadingPanelDistance,
+    [ValidateRange(0, 1)][int]$DepthAliasReuse = 0,
+    [switch]$DiagnosticLog,
     [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
 )
 
@@ -22,6 +24,9 @@ if ($RecenterFrame -lt 0 -or $RecenterFrame -gt $ReplayFrames) {
     throw 'The recenter frame must be inside a replay route.'
 }
 if ($CaptureFrames -and -not $ReplayRoute) { throw 'Image capture requires a desktop replay.' }
+if (($DiagnosticLog -or $DepthAliasReuse) -and -not $ReplayRoute) {
+    throw 'Depth image reuse and diagnostic logging require a desktop replay.'
+}
 if ($LoadingPanelDistance -and ($ReplayRoute -or $LoadingPanelDistance -lt 1)) {
     throw 'The headset preview requires a panel distance of 1 to 12 meters.'
 }
@@ -42,7 +47,7 @@ $runVr = Join-Path $Run 'pc-vr'
 $userDir = Join-Path $runVr 'user'
 New-Item -ItemType Directory -Path $Run | Out-Null
 New-Item -ItemType Directory -Path $userDir | Out-Null
-Copy-Item -LiteralPath $emulator, $manifestFile, (Join-Path $Build 'pc-vr\launch.ps1') -Destination $runVr
+Copy-Item -LiteralPath $emulator, $manifestFile, (Join-Path $PSScriptRoot '..\..\pc-vr\launch.ps1') -Destination $runVr
 foreach ($entry in 'config.json', 'keys.json', 'users.json', 'sys_modules', 'fonts',
                    'input_config', 'patches', 'custom_modules', 'custom_configs', 'vr_headset_fov.json') {
     $item = Join-Path $originalUser $entry
@@ -60,6 +65,7 @@ if ($RecordedFov -and (Test-Path -LiteralPath $RecordedFov -PathType Leaf)) {
 $config = Join-Path $userDir 'config.json'
 $json = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
 $json.General.neo_mode = $true
+if ($DiagnosticLog) { $json.Log.sync = $true }
 [IO.File]::WriteAllText($config, ($json | ConvertTo-Json -Depth 20), [Text.UTF8Encoding]::new($false))
 
 $profile = Join-Path $Run 'settings.txt'
@@ -67,15 +73,16 @@ $lines = @(Get-Content -LiteralPath $Settings | Where-Object {
     $_ -notmatch '^\s*(game|headset|menu|resolution|wait|log_filter)\s*=' -and $_ -notmatch '^\s*env\s*='
 })
 $logFilter = '*:Warning Core.Vr:Info Config:Info Render.Vulkan:Info Input:Info'
-if ($CaptureFrames) { $logFilter += ' Lib.Hmd:Info' }
+if ($CaptureFrames -or $DiagnosticLog) { $logFilter += ' Lib.Hmd:Info' }
 $lines += @("game=$Game", 'menu=0', 'resolution=2160',
             "log_filter=$logFilter",
             'env=SHADPS4_FRAME_STATS=1', 'env=SHADPS4_VR_SCALE=0.75',
-            'env=SHADPS4_SHADER_DEPTH_ALIAS=1', 'env=SHADPS4_DEPTH_ALIAS_REUSE=0')
+            'env=SHADPS4_SHADER_DEPTH_ALIAS=1', "env=SHADPS4_DEPTH_ALIAS_REUSE=$DepthAliasReuse")
 $controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY_VR_ROUTE',
                    'SHADPS4_REPLAY_VR_RECENTER_FRAME',
                    'SHADPS4_RECORD_VR_ROUTE', 'SHADPS4_DBG_EYE_SCAN', 'SHADPS4_DBG_EYE_SCAN_FRAMES',
                    'SHADPS4_FRAME_WAIT_TRACE', 'SHADPS4_OPENXR', 'SHADPS4_FLUSH_DRAWS',
+                   'SHADPS4_DBG_CALL_TIMES',
                    'SHADPS4_XR_2D_PANEL_DISTANCE_M')
 foreach ($variable in $controlledEnv) {
     Remove-Item -LiteralPath "Env:$variable" -ErrorAction SilentlyContinue
@@ -118,11 +125,17 @@ $launchArgs = @{
     ArgumentList = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" -SettingsFile "{1}" -NoMenu' -f $launcher, $profile
 }
 $session = Start-Process @launchArgs
+$null = $session.Handle
 $deadline = (Get-Date).AddSeconds([math]::Max(180, $ReplayFrames / 15 + 60))
+$completePattern = "VR route replay finished before frame $($ReplayFrames + 1)$"
+if ($DiagnosticLog) {
+    $deadline = (Get-Date).AddSeconds(75)
+    if ($ReplayFrames -gt 240) { $completePattern = 'VR frame trace: frame=240 stage=flip ' }
+}
 $finished = $false
 while (-not $session.HasExited -and (Get-Date) -lt $deadline) {
     if (Test-Path -LiteralPath $log) {
-        $finished = Select-String -LiteralPath $log -Pattern "VR route replay finished before frame $($ReplayFrames + 1)$" -Quiet
+        $finished = Select-String -LiteralPath $log -Pattern $completePattern -Quiet
         if (Select-String -LiteralPath $log -Pattern 'Invalid VR route|Could not read VR route|Unhandled Exception' -Quiet) {
             break
         }
@@ -144,5 +157,10 @@ if ($gameProcess -and -not $gameProcess.HasExited) {
     if (-not $gameProcess.HasExited) { throw 'Close the desktop replay window to finish.' }
     if ($gameProcess.ExitCode -ne 0) { throw "The replay emulator exited with $($gameProcess.ExitCode). See $log." }
 }
-if (-not $finished) { throw "The replay stopped before frame $ReplayFrames. See $log." }
+if (-not $finished) {
+    if ($session.HasExited -and $session.ExitCode -ne 0) {
+        Write-Host "The replay launcher exited with $($session.ExitCode)."
+    }
+    throw "The replay did not reach its expected end. See $log."
+}
 Write-Host "Desktop replay completed. Log $log"

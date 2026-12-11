@@ -161,7 +161,8 @@ def render_profile(installation, game):
                 ini.unlink(missing_ok=True)
 
 
-def launch(args, destination, starting_home, settings, recording=None, frames=None):
+def launch(args, destination, starting_home, settings, recording=None, frames=None, *,
+           depth_alias_reuse=0, diagnostic=False):
     command = [str(windows_powershell()), '-NoProfile', '-ExecutionPolicy', 'Bypass',
                '-File', str(Path(__file__).with_suffix('.ps1')),
                '-Installation', str(args.installation), '-Build', str(args.build),
@@ -175,6 +176,10 @@ def launch(args, destination, starting_home, settings, recording=None, frames=No
             command += ['-RecenterFrame', str(args.recenter_frame)]
     if frames:
         command += ['-CaptureFrames', ','.join(map(str, frames))]
+    if depth_alias_reuse:
+        command += ['-DepthAliasReuse', str(depth_alias_reuse)]
+    if diagnostic:
+        command.append('-DiagnosticLog')
     panel_distance = getattr(args, 'panel_distance', None)
     if panel_distance is not None:
         command += ['-LoadingPanelDistance', str(panel_distance)]
@@ -244,6 +249,44 @@ def measure(args, recording):
     capture_evidence(args, recording, frames)
 
 
+def compare_depth_reuse(args, recording):
+    count, _ = inspect_route(recording)
+    starting_home = recording / 'initial-home'
+    settings = recording / 'settings.txt'
+    samples = {}
+    for reuse, state in enumerate(('disabled', 'enabled')):
+        destination = new_run(args.lab, f'{args.name}-depth-reuse-{state}')
+        print(f'Replaying {args.name} with depth image reuse {state}.', flush=True)
+        try:
+            log = launch(args, destination, starting_home, settings, recording,
+                         depth_alias_reuse=reuse)
+        except subprocess.CalledProcessError as error:
+            diagnostic = new_run(args.lab, f'{args.name}-depth-reuse-{state}-diagnostic')
+            print('The replay failed. Retrying just startup with synchronous logs.', flush=True)
+            try:
+                launch(args, diagnostic, starting_home, settings, recording,
+                       depth_alias_reuse=reuse, diagnostic=True)
+            except (subprocess.CalledProcessError, ValueError) as failure:
+                print(f'The startup diagnostic ended with {failure}.', flush=True)
+            raise ValueError(f'No comparison result. First log {destination / LOG}. '
+                             f'Startup diagnostic {diagnostic / LOG}.') from error
+        if (f'Depth alias reuse {state}' not in log or
+                ('Depth alias reuse first hit:' in log) != bool(reuse)):
+            raise ValueError(f'Expected depth image reuse {state} activity. See {destination / LOG}.')
+        samples[state] = frame_times(log)['flip']
+
+    # Compare identical replay frame numbers, past the route's initial loading and menu.
+    matched_frames = [frame for frame in range(count // 2 + 1, count + 1)
+                      if all(frame in times and frame - 1 in times for times in samples.values())]
+    if len(matched_frames) < max(1, count // 4):
+        raise ValueError('The comparison produced too few matching desktop flip intervals.')
+    print(f'Desktop flip intervals for {len(matched_frames)} matched frames in the second half:')
+    for state, times in samples.items():
+        intervals = sorted((times[frame] - times[frame - 1]) / 1000 for frame in matched_frames)
+        p95 = intervals[math.ceil(0.95 * len(intervals)) - 1]
+        print(f'Reuse {state}  median {statistics.median(intervals):.2f} ms  p95 {p95:.2f} ms')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--lab', type=Path, required=True, help='Local experiment directory.')
@@ -262,6 +305,8 @@ def main():
                         help='Capture evidence frames without a separate timing pass.')
     replay.add_argument('--recenter-frame', type=int,
                         help='Replay the game notification for a view reset recorded in the poses.')
+    comparison = commands.add_parser('compare-depth-reuse', help='Compare two desktop runs on one named route.')
+    comparison.add_argument('name')
     record = commands.add_parser('record-and-measure')
     record.add_argument('name', choices=['wilted-flower'])
     record.add_argument('--starting-save-route', required=True)
@@ -283,6 +328,12 @@ def main():
     args.installation = args.installation.resolve()
     args.game = args.game.resolve()
     args.build = args.build.resolve()
+    if args.command == 'compare-depth-reuse':
+        args.recenter_frame = None
+        recording = select_route(args.lab, args.name)
+        with render_profile(args.installation, args.game):
+            compare_depth_reuse(args, recording)
+        return
     if args.command == 'preview-loading':
         if not 1 <= args.panel_distance <= 12:
             parser.error('--panel-distance must be between 1 and 12 meters.')
