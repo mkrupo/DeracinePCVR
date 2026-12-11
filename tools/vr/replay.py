@@ -146,7 +146,13 @@ def launch(args, destination, starting_home, settings, recording=None, frames=No
     if args.recenter_frame is not None and f'Replayed view reset notification at frame {args.recenter_frame}\n' not in log:
         raise ValueError(f'The recorded view reset was missing. See {destination / LOG}.')
     if panel_distance is not None and 'OpenXR 2D panel accepted at' not in log:
-        raise ValueError(f'The headset did not present the 2D panel. See {destination / LOG}.')
+        if 'No OpenXR runtime that could show frames in a headset' in log:
+            message = 'OpenXR could not start. Wake the headset in SteamVR before retrying.'
+        elif 'The OpenXR runtime rejected the 2D panel' in log:
+            message = 'OpenXR rejected the 2D panel and switched to the usual projection.'
+        else:
+            message = 'The run ended before OpenXR accepted a 2D panel.'
+        raise ValueError(f'{message} See {destination / LOG}.')
     return log
 
 
