@@ -326,6 +326,16 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
         std::quick_exit(0);
     }
 
+    // Reset the guest's temporary files on boot before creating the optional render profile.
+    const auto mount_temp_dir = Common::FS::GetUserPath(Common::FS::PathType::TempDataDir) / id;
+    if (std::filesystem::exists(mount_temp_dir)) {
+        std::filesystem::remove_all(mount_temp_dir);
+    }
+    std::filesystem::create_directory(mount_temp_dir);
+    EmulatorSettings.SetNeoForRenderProfile(Core::KnownTitle::PrepareDeracineRenderProfile(
+        id, app_version, mnt->GetHostPath("/app0/gameproject/saved/config/ps4/engine.ini"),
+        mount_temp_dir));
+
     LOG_INFO(Loader, "Starting shadps4 emulator v{} ", Common::g_version);
     LOG_INFO(Loader, "Revision {}", Common::g_scm_rev);
     LOG_INFO(Loader, "Branch {}", Common::g_scm_branch);
@@ -477,12 +487,6 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     mnt->Mount(mount_data_dir, "/data");
 
     // Mounting temp folders
-    const auto& mount_temp_dir = Common::FS::GetUserPath(Common::FS::PathType::TempDataDir) / id;
-    if (std::filesystem::exists(mount_temp_dir)) {
-        // Temp folder should be cleared on each boot.
-        std::filesystem::remove_all(mount_temp_dir);
-    }
-    std::filesystem::create_directory(mount_temp_dir);
     mnt->Mount(mount_temp_dir, "/temp0");
     mnt->Mount(mount_temp_dir, "/temp");
 

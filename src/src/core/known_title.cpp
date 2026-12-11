@@ -23,6 +23,8 @@
 #include "common/elf_info.h"
 #include "common/logging/log.h"
 #include "common/path_util.h"
+#include "common/string_util.h"
+#include "core/deracine_render_profile.h"
 #include "core/emulator_settings.h"
 #include "core/known_title.h"
 #include "core/known_title_builds.h"
@@ -37,6 +39,8 @@ namespace Core::KnownTitle {
 namespace {
 
 using Clock = std::chrono::steady_clock;
+
+std::filesystem::path deracine_render_ini;
 
 // Astro Bot Rescue Mission, CUSA12392. Where things are in each build of it that is known from
 // inside, and how a build is told from the others, is in known_title_builds.h; what follows is
@@ -1488,7 +1492,58 @@ bool IsSceneEnlargement(u64 pgm_hash) {
     return pgm_hash == FinalPass && known_build.load(std::memory_order_acquire) != nullptr;
 }
 
+bool PrepareDeracineRenderProfile(std::string_view serial, std::string_view version,
+                                  const std::filesystem::path& existing_ini,
+                                  const std::filesystem::path& temp_folder) {
+    deracine_render_ini.clear();
+    const char* requested = std::getenv("SHADPS4_DERACINE_RENDER_SCALE");
+    if (!requested || !SupportsDeracineRenderProfile(serial, version)) {
+        return false;
+    }
+    const std::string_view scale{requested};
+    if (scale != "200" && scale != "300") {
+        LOG_WARNING(Core, "Déraciné render scale {} is unavailable. Use 200 or 300.", scale);
+        return false;
+    }
+    std::string original;
+    std::error_code error;
+    if (std::filesystem::exists(existing_ini, error)) {
+        if (!std::filesystem::is_regular_file(existing_ini, error)) {
+            LOG_WARNING(Core, "Déraciné render profile expected a regular Engine.ini file");
+            return false;
+        }
+        std::ifstream file{existing_ini, std::ios::binary};
+        if (!file) {
+            LOG_WARNING(Core, "Déraciné render profile could not read the existing Engine.ini");
+            return false;
+        }
+        original.assign(std::istreambuf_iterator<char>{file}, {});
+    }
+    if (error || original.find('\0') != original.npos) {
+        LOG_WARNING(Core, "Déraciné render profiles require Engine.ini in ASCII or UTF-8");
+        return false;
+    }
+    const auto copy = temp_folder / "pcvr-render-engine.ini";
+    std::ofstream out{copy, std::ios::binary | std::ios::trunc};
+    out << DeracineEngineIni(original, scale);
+    out.close();
+    if (!out) {
+        LOG_WARNING(Core, "Déraciné render profile could not write its temporary Engine.ini");
+        return false;
+    }
+    deracine_render_ini = copy;
+    LOG_INFO(Core, "Déraciné render profile enabled at {}% in PS4 Pro mode", scale);
+    return true;
+}
+
 std::filesystem::path SceneFile(std::string_view guest_path, std::filesystem::path host_path) {
+    if (!deracine_render_ini.empty() && guest_path.size() >= 40) {
+        const auto path = Common::ToLower(guest_path);
+        if (path == "/app0/gameproject/saved/config/ps4/engine.ini" ||
+            path == "/hostapp/gameproject/saved/config/ps4/engine.ini") {
+            return deracine_render_ini;
+        }
+    }
     if (!guest_path.ends_with(".spx") || !guest_path.starts_with("/app0/")) {
         return host_path;
     }

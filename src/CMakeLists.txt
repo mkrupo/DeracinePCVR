@@ -1019,6 +1019,7 @@ set(CORE src/core/aerolib/stubs.cpp
           src/core/known_title.h
           src/core/known_title_builds.h
           src/core/known_title_scenes.h
+          src/core/deracine_render_profile.h
           src/core/linker.cpp
          src/core/linker.h
          src/core/memory.cpp

@@ -508,6 +508,7 @@ public:
 
 private:
     GeneralSettings m_general{};
+    bool m_neo_for_render_profile{false};
     LogSettings m_log{};
     DebugSettings m_debug{};
     InputSettings m_input{};
@@ -591,7 +592,15 @@ public:
 
     // General settings
     SETTING_FORWARD(m_general, VolumeSlider, volume_slider)
-    SETTING_FORWARD_BOOL(m_general, Neo, neo_mode)
+    bool IsNeo() const {
+        return m_neo_for_render_profile || m_general.neo_mode.get(m_configMode);
+    }
+    void SetNeo(bool value, bool specific = false) {
+        m_general.neo_mode.set(value, specific);
+    }
+    void SetNeoForRenderProfile(bool enabled) {
+        m_neo_for_render_profile = enabled;
+    }
     SETTING_FORWARD_BOOL(m_general, DevKit, dev_kit_mode)
     SETTING_FORWARD(m_general, ExtraDmemInMBytes, extra_dmem_in_mbytes)
     SETTING_FORWARD_BOOL(m_general, ShadNetEnabled, shad_net_enabled)
