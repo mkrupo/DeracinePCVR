@@ -332,9 +332,14 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
         std::filesystem::remove_all(mount_temp_dir);
     }
     std::filesystem::create_directory(mount_temp_dir);
-    EmulatorSettings.SetNeoForRenderProfile(Core::KnownTitle::PrepareDeracineRenderProfile(
+    const u32 render_percentage = Core::KnownTitle::PrepareDeracineRenderProfile(
         id, app_version, mnt->GetHostPath("/app0/gameproject/saved/config/ps4/engine.ini"),
-        mount_temp_dir));
+        mount_temp_dir);
+    EmulatorSettings.SetNeoForRenderProfile(render_percentage != 0);
+    const char* pool_override = std::getenv("SHADPS4_DERACINE_QUALITY_POOL_RESERVE");
+    const bool reserve_quality_pool =
+        render_percentage == 300 && pool_override && std::string_view{pool_override} == "1";
+    EmulatorSettings.SetRenderProfilePoolReserveInMBytes(reserve_quality_pool ? 256 : 0);
 
     LOG_INFO(Loader, "Starting shadps4 emulator v{} ", Common::g_version);
     LOG_INFO(Loader, "Revision {}", Common::g_scm_rev);

@@ -509,6 +509,7 @@ public:
 private:
     GeneralSettings m_general{};
     bool m_neo_for_render_profile{false};
+    int m_render_profile_pool_reserve_mb{};
     LogSettings m_log{};
     DebugSettings m_debug{};
     InputSettings m_input{};
@@ -602,7 +603,18 @@ public:
         m_neo_for_render_profile = enabled;
     }
     SETTING_FORWARD_BOOL(m_general, DevKit, dev_kit_mode)
-    SETTING_FORWARD(m_general, ExtraDmemInMBytes, extra_dmem_in_mbytes)
+    int GetExtraDmemInMBytes() const {
+        return m_general.extra_dmem_in_mbytes.get(m_configMode) + m_render_profile_pool_reserve_mb;
+    }
+    void SetExtraDmemInMBytes(int value, bool specific = false) {
+        m_general.extra_dmem_in_mbytes.set(value, specific);
+    }
+    int GetRenderProfilePoolReserveInMBytes() const {
+        return m_render_profile_pool_reserve_mb;
+    }
+    void SetRenderProfilePoolReserveInMBytes(int reserve_mb) {
+        m_render_profile_pool_reserve_mb = reserve_mb;
+    }
     SETTING_FORWARD_BOOL(m_general, ShadNetEnabled, shad_net_enabled)
     SETTING_FORWARD_BOOL(m_general, TrophyPopupDisabled, trophy_popup_disabled)
     SETTING_FORWARD(m_general, TrophyNotificationDuration, trophy_notification_duration)

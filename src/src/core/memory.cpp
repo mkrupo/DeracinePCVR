@@ -86,6 +86,20 @@ void MemoryManager::SetupMemoryRegions(u64 flexible_size, bool use_extended_mem1
                "Unable to shrink dmem map");
     last_dmem_area->second.size -= (old_direct_size - total_direct_size);
 
+    // Reserve the profile's added direct memory for pool commits before the guest starts allocating.
+    const u64 reserve_size = EmulatorSettings.GetRenderProfilePoolReserveInMBytes() * 1_MB;
+    if (reserve_size != 0) {
+        const auto reserve_end = Common::AlignDown(total_direct_size, 64_KB);
+        if (reserve_end >= reserve_size &&
+            PoolExpand(reserve_end - reserve_size, reserve_end, reserve_size, 64_KB) != -1) {
+            LOG_WARNING(Kernel_Vmm, "Reserved {} MiB for the Déraciné Quality memory pool",
+                        reserve_size / 1_MB);
+        } else {
+            LOG_WARNING(Kernel_Vmm, "Could not reserve {} MiB for the Déraciné Quality memory pool",
+                        reserve_size / 1_MB);
+        }
+    }
+
     LOG_INFO(Kernel_Vmm, "Configured memory regions: flexible size = {:#x}, direct size = {:#x}",
              total_flexible_size, total_direct_size);
 }

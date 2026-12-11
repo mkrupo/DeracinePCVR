@@ -62,9 +62,10 @@ void OnControllerRead();
 /// largest, 1440 on the console) needs more memory than the console has.
 void Prepare();
 
-bool PrepareDeracineRenderProfile(std::string_view serial, std::string_view version,
-                                  const std::filesystem::path& existing_ini,
-                                  const std::filesystem::path& temp_folder);
+/// Returns the selected render percentage, or zero when no profile was applied.
+u32 PrepareDeracineRenderProfile(std::string_view serial, std::string_view version,
+                                 const std::filesystem::path& existing_ini,
+                                 const std::filesystem::path& temp_folder);
 
 /// Called when the title's executable is in memory, before any of it runs: the sizes the title
 /// draws at, and the memory it sets aside for that, are written into it where they are larger,

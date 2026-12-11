@@ -127,7 +127,9 @@ The launcher now offers Default, Balanced at 200%, and Quality at 300% for CUSA1
 
 Windows candidate `6ba425a` passed all 163 launcher checks. Both presets completed the 5,776-frame desktop baseline. Balanced rendered at 1920 × 2160 per eye with a median desktop flip interval of 18.04 ms and a 95th percentile of 24.79 ms. Quality rendered at 2880 × 3240 per eye with 22.77 and 30.45 ms respectively, over the same 2,888 second-half frames. The packaged ZIP matched its SHA-256 sidecar and contained the source-matched executable.
 
-The packaged candidate displayed both presets on the Index. During the longer Quality session, RenderThread 3 encountered a guest pool commit failure just before an access violation at `0x80ba79c44` near the outdoor gate. The existing check rejected commits equal to the available pool budget. The follow-up accepts exact fits and logs the requested bytes, available pool budget, and total emulated direct memory on failure. The original log lacks those sizes, so the exact-fit fix still needs a gate retest.
+The packaged candidate displayed both presets on the Index. During the longer Quality session, RenderThread 3 encountered a guest pool commit failure just before an access violation at `0x80ba79c44` near the outdoor gate. The follow-up accepts exact fits and logs the requested bytes, available pool budget, and total emulated direct memory on failure.
+
+Windows build `7ddb588` passed the gate at Quality and reached further into the outdoor area. The same render-thread access violation recurred after about nine minutes. The failed request was 133.375 MiB with only 31.25 MiB left in the guest pool and 5,376 MiB of total guest direct memory. This was an actual shortfall of 102.125 MiB. The local run and copied checkpoint are archived under `20261211-222802-outdoor-quality-pool-failure`. The next isolated test opts into adding and reserving 256 MiB of emulated direct memory for pool commits on Quality. Check the outdoor area again before considering a stable release.
 
 ## Provenance
 
