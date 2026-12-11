@@ -195,7 +195,13 @@ private:
 
     using CmdBuffer = std::pair<std::span<const u32>, std::span<const u32>>;
     CmdBuffer CopyCmdBuffers(std::span<const u32> dcb, std::span<const u32> ccb);
-    Task ProcessGraphics(std::span<const u32> dcb, std::span<const u32> ccb);
+    struct GraphicsSignalTimes {
+        s64 submit_us{-1};
+        s64 queued_us{-1};
+        s64 begin_us{-1};
+    };
+    Task ProcessGraphics(std::span<const u32> dcb, std::span<const u32> ccb,
+                         GraphicsSignalTimes times);
     Task ProcessCeUpdate(std::span<const u32> ccb);
     template <bool is_indirect = false>
     Task ProcessCompute(std::span<const u32> acb, u32 vqid);

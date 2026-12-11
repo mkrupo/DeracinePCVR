@@ -13,13 +13,32 @@ namespace Common::FrameWaitTrace {
 
 using Clock = std::chrono::steady_clock;
 
-// SHADPS4_FRAME_WAIT_TRACE=1 correlates long waits with HMD handovers and flips on one clock.
-inline bool Enabled() {
-    static const bool enabled = [] {
+// SHADPS4_FRAME_WAIT_TRACE=1 measures long waits. Mode 2 traces graphics signals and their consumer.
+enum class Mode { Off, Waits, Signals };
+
+inline Mode TraceMode() {
+    static const Mode mode = [] {
         const char* setting = std::getenv("SHADPS4_FRAME_WAIT_TRACE");
-        return setting != nullptr && std::string_view{setting} == "1";
+        const std::string_view value = setting != nullptr ? setting : "";
+        if (value == "1") {
+            return Mode::Waits;
+        }
+        return value == "2" ? Mode::Signals : Mode::Off;
     }();
-    return enabled;
+    return mode;
+}
+
+inline bool Enabled() {
+    return TraceMode() != Mode::Off;
+}
+
+inline bool SignalsEnabled() {
+    return TraceMode() == Mode::Signals;
+}
+
+inline bool TraceWait(std::string_view kind) {
+    return TraceMode() == Mode::Waits ||
+           (SignalsEnabled() && (kind == "gnm_submission" || kind == "vulkan_timeline"));
 }
 
 inline auto TimestampUs(Clock::time_point time) {
@@ -48,7 +67,7 @@ public:
     explicit Wait(std::string_view kind, std::string_view detail = {},
                   Threads threads = Threads::GuestRendering)
         : kind{kind}, detail{detail}, threads{threads},
-          start{Enabled() ? Clock::now() : Clock::time_point{}} {}
+          start{TraceWait(kind) ? Clock::now() : Clock::time_point{}} {}
 
     Wait(const Wait&) = delete;
     Wait& operator=(const Wait&) = delete;

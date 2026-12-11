@@ -303,8 +303,13 @@ Liverpool::Task Liverpool::ProcessCeUpdate(std::span<const u32> ccb) {
     FIBER_EXIT;
 }
 
-Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<const u32> ccb) {
+Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<const u32> ccb,
+                                           GraphicsSignalTimes times) {
     FIBER_ENTER(dcb_task_name);
+
+    if (times.queued_us >= 0 && times.begin_us < 0) {
+        times.begin_us = Common::FrameWaitTrace::TimestampUs(Common::FrameWaitTrace::Clock::now());
+    }
 
     cblock.Reset();
 
@@ -838,7 +843,17 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                             memcpy(address, &data, num_bytes);
                         }
                     },
-                    [] { Platform::IrqC::Instance()->Signal(Platform::InterruptId::GfxEop); });
+                    [&times] {
+                        using namespace Common::FrameWaitTrace;
+                        const s64 irq_us = times.begin_us >= 0 ? TimestampUs(Clock::now()) : -1;
+                        Platform::IrqC::Instance()->Signal(Platform::InterruptId::GfxEop);
+                        if (irq_us >= 0) {
+                            LOG_INFO(Render_Vulkan,
+                                     "VR signal trace: stage=irq submit_us={} queued_us={} "
+                                     "begin_us={} irq_us={}",
+                                     times.submit_us, times.queued_us, times.begin_us, irq_us);
+                        }
+                    });
                 break;
             }
             case PM4ItOpcode::DmaData: {
@@ -1000,7 +1015,7 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                     break;
                 }
                 auto task = ProcessGraphics(
-                    {indirect_buffer->Address<const u32>(), indirect_buffer->ib_size}, {});
+                    {indirect_buffer->Address<const u32>(), indirect_buffer->ib_size}, {}, times);
                 RESUME_GFX(task);
 
                 u64 ib_iters = 0;
@@ -1501,6 +1516,11 @@ Liverpool::CmdBuffer Liverpool::CopyCmdBuffers(std::span<const u32> dcb, std::sp
 }
 
 void Liverpool::SubmitGfx(std::span<const u32> dcb, std::span<const u32> ccb) {
+    using namespace Common::FrameWaitTrace;
+    GraphicsSignalTimes times;
+    if (SignalsEnabled()) {
+        times.submit_us = TimestampUs(Clock::now());
+    }
     Vulkan::FrameStats::GuestSubmit();
     auto& queue = mapped_queues[GfxQueueId];
 
@@ -1508,7 +1528,10 @@ void Liverpool::SubmitGfx(std::span<const u32> dcb, std::span<const u32> ccb) {
         std::tie(dcb, ccb) = CopyCmdBuffers(dcb, ccb);
     }
 
-    auto task = ProcessGraphics(dcb, ccb);
+    if (times.submit_us >= 0) {
+        times.queued_us = TimestampUs(Clock::now());
+    }
+    auto task = ProcessGraphics(dcb, ccb, times);
     {
         std::scoped_lock lock{queue.m_access};
         queue.submits.emplace(task.handle);

@@ -207,6 +207,10 @@ int EqueueInternal::WaitForEvents(OrbisKernelEvent* ev, int num, const OrbisKern
 }
 
 bool EqueueInternal::TriggerEvent(u64 ident, s16 filter, void* trigger_data) {
+    using namespace Common::FrameWaitTrace;
+    const bool trace_signal = SignalsEnabled() && filter == OrbisKernelEvent::Filter::GraphicsCore &&
+                              m_name == "SubmitEndOfFrameQueue";
+    s64 ready_us = -1;
     bool has_found = false;
     {
         std::scoped_lock lock{m_mutex};
@@ -225,8 +229,15 @@ bool EqueueInternal::TriggerEvent(u64 ident, s16 filter, void* trigger_data) {
                 has_found = true;
             }
         }
+        if (trace_signal && has_found) {
+            ready_us = TimestampUs(Clock::now());
+        }
     }
     m_cond.notify_one();
+    if (ready_us >= 0) {
+        LOG_INFO(Render_Vulkan, "VR signal trace: stage=queue_ready event={} t_us={}", ident,
+                 ready_us);
+    }
     return has_found;
 }
 
@@ -480,9 +491,22 @@ int PS4_SYSV_ABI sceKernelWaitEqueue(OrbisKernelEqueue eq, OrbisKernelEvent* ev,
         return ORBIS_KERNEL_ERROR_EINVAL;
     }
 
+    using namespace Common::FrameWaitTrace;
+    const bool trace_signal = SignalsEnabled() && equeue->GetName() == "SubmitEndOfFrameQueue";
+    const s64 wait_us = trace_signal ? TimestampUs(Clock::now()) : -1;
     {
-        const Common::FrameWaitTrace::Wait wait{"event_queue", equeue->GetName()};
+        const Wait wait{"event_queue", equeue->GetName()};
         *out = equeue->WaitForEvents(ev, num, timo);
+    }
+    if (trace_signal && *out > 0) {
+        const auto taken_us = TimestampUs(Clock::now());
+        for (int i = 0; i < *out; ++i) {
+            if (ev[i].filter == OrbisKernelEvent::Filter::GraphicsCore) {
+                LOG_INFO(Render_Vulkan,
+                         "VR signal trace: stage=queue_take event={} wait_us={} t_us={}",
+                         ev[i].ident, wait_us, taken_us);
+            }
+        }
     }
 
     if (*out == 0) {
