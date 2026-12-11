@@ -701,6 +701,7 @@ static void Look(const std::vector<ScreenshotReadback>& pictures, u32 frame_id, 
             WritePng(dir / fmt::format("{:06}-replay-{}.png", frame_id, eye == 0 ? "L" : "R"),
                      eyes[eye], pictures[eye].width, pictures[eye].height);
         }
+        LOG_INFO(Render_Vulkan, "Replay eye capture finished at frame {}", frame_id);
         return;
     }
     std::vector<u8> copy;

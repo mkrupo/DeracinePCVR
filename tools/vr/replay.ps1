@@ -102,8 +102,14 @@ $finished = $false
 while (-not $session.HasExited -and (Get-Date) -lt $deadline) {
     if (Test-Path -LiteralPath $log) {
         $finished = Select-String -LiteralPath $log -Pattern "VR route replay finished before frame $($ReplayFrames + 1)$" -Quiet
-        if ($finished -or (Select-String -LiteralPath $log -Pattern 'Invalid VR route|Could not read VR route|Unhandled Exception' -Quiet)) {
+        if (Select-String -LiteralPath $log -Pattern 'Invalid VR route|Could not read VR route|Unhandled Exception' -Quiet) {
             break
+        }
+        if ($finished) {
+            $missingCaptures = @($CaptureFrames -split ',' | Where-Object {
+                $_ -and -not (Select-String -LiteralPath $log -Pattern "Replay eye capture finished at frame $($_)$" -Quiet)
+            })
+            if ($missingCaptures.Count -eq 0) { break }
         }
     }
     Start-Sleep -Seconds 1

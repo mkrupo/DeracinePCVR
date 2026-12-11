@@ -147,10 +147,25 @@ def new_run(lab, label):
     return captures / f'{datetime.now():%Y%m%d-%H%M%S-%f}-{label}'
 
 
+def capture_evidence(args, recording, frames):
+    evidence = new_run(args.lab, f'{args.name}-evidence')
+    launch(args, evidence, recording / 'initial-home', recording / 'settings.txt', recording, frames)
+    images = evidence / 'pc-vr/user/eye_scan'
+    if not all((images / f'{frame:06}-replay-{eye}.png').is_file()
+               for frame in frames for eye in ('L', 'R')):
+        raise ValueError(f'Expected both eyes for frames {frames}. See {images}.')
+    print(f'Saved desktop replay evidence in {images}', flush=True)
+
+
 def measure(args, recording):
     count, inferred_grab = inspect_route(recording)
+    if args.evidence_frames and any(frame < 1 or frame > count for frame in args.evidence_frames):
+        raise ValueError(f'Evidence frames must be between 1 and {count}.')
     destination = new_run(args.lab, f'{args.name}-timing')
     log = launch(args, destination, recording / 'initial-home', recording / 'settings.txt', recording)
+    if args.evidence_frames:
+        capture_evidence(args, recording, args.evidence_frames)
+        return
     if args.name != 'wilted-flower' and args.grab_frame is None:
         return
     grab = args.grab_frame or inferred_grab
@@ -165,13 +180,7 @@ def measure(args, recording):
     report_path.write_text(json.dumps({'grab_input_frame': grab, 'stages': report,
                                       'evidence_frames': frames}, indent=2) + '\n', encoding='utf-8')
     print(f'Saved interaction timings in {report_path}', flush=True)
-    evidence = new_run(args.lab, f'{args.name}-evidence')
-    launch(args, evidence, recording / 'initial-home', recording / 'settings.txt', recording, frames)
-    images = evidence / 'pc-vr/user/eye_scan'
-    if not all((images / f'{frame:06}-replay-{eye}.png').is_file()
-               for frame in frames for eye in ('L', 'R')):
-        raise ValueError(f'Expected both eyes for frames {frames}. See {images}.')
-    print(f'Saved desktop pickup evidence in {images}', flush=True)
+    capture_evidence(args, recording, frames)
 
 
 def main():
@@ -184,7 +193,10 @@ def main():
     commands.add_parser('list', help='List named route inputs and their frame counts.')
     replay = commands.add_parser('measure')
     replay.add_argument('name')
-    replay.add_argument('--grab-frame', type=int)
+    replay_group = replay.add_mutually_exclusive_group()
+    replay_group.add_argument('--grab-frame', type=int)
+    replay_group.add_argument('--evidence-frames', type=int, nargs='+',
+                              help='Capture these frames on a separate replay after the timing pass.')
     record = commands.add_parser('record-and-measure')
     record.add_argument('name', choices=['wilted-flower'])
     record.add_argument('--starting-save-route', required=True)
@@ -208,6 +220,7 @@ def main():
             raise ValueError(f'{args.name!r} already exists. Use measure to replay it.')
         start = select_route(args.lab, args.starting_save_route)
         args.grab_frame = None
+        args.evidence_frames = None
     else:
         recording = select_route(args.lab, args.name)
     with render_profile(args.installation, args.game):
