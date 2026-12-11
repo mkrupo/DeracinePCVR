@@ -42,6 +42,12 @@ archive = output / f"{name}.zip"
 files = (
     "Play Deracine VR.bat",
     "README.md",
+    "DEVELOPMENT.md",
+    "HANDOFF_V0.21.0.md",
+    "docs/local-vr-progress.md",
+    "docs/shadps4-backport-review.md",
+    "docs/screenshots/deracine_vr_gameplay.jpg",
+    "docs/screenshots/deracine_vr_performance.jpg",
     "docs/windows-build.md",
     "src/.gitmodules",
     "LICENSE",

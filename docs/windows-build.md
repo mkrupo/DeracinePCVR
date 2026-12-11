@@ -18,7 +18,9 @@ bash tools/make-release.sh "$(git rev-parse HEAD)"
 
 The packager checks that `build-info.json` matches both the executable and the checkout, then uses the tracked launcher and defaults to create the ZIP and its checksum under `build/release/`. Extract the ZIP to a new folder for testing. Use your own game dump and local copies of any needed system modules.
 
-The [Windows CI workflow](../.github/workflows/build-windows.yml) installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds of `vr-improvements`. The Actions artifact contains the Windows ZIP and its SHA-256. Run the existing launcher test from Windows PowerShell for a check using synthetic data.
+Windows CI installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds of `vr-improvements`. The Actions artifact contains the Windows ZIP and its SHA-256. [Windows CI workflow](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/.github/workflows/build-windows.yml)
+
+Run the existing launcher test from Windows PowerShell for a check using synthetic data.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
