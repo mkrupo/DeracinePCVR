@@ -110,6 +110,8 @@ void Liverpool::ProcessCommands() {
             command_queue.pop();
             --num_commands;
         }
+        const Common::FrameWaitTrace::Wait trace{"gpu_callback", {},
+                                                 Common::FrameWaitTrace::Threads::All};
         callback();
     }
 }
@@ -148,7 +150,12 @@ void Liverpool::Process(std::stop_token stoken) {
                 task = queue.submits.front();
             }
             in_gfx_task.store(true, std::memory_order_relaxed);
-            task.resume();
+            {
+                using namespace Common::FrameWaitTrace;
+                const Wait trace{curr_qid == 0 ? "gpu_graphics_resume" : "gpu_compute_resume", {},
+                                 Threads::All};
+                task.resume();
+            }
             in_gfx_task.store(false, std::memory_order_relaxed);
 #ifdef ENABLE_BACHATA_RUNTIME
             if (++debug_resume_count % 1'000 == 0) {
@@ -173,6 +180,8 @@ void Liverpool::Process(std::stop_token stoken) {
         if (submit_done) {
             VideoCore::EndCapture();
             if (rasterizer) {
+                const Common::FrameWaitTrace::Wait trace{"gpu_submit_flush", {},
+                                                         Common::FrameWaitTrace::Threads::All};
                 rasterizer->OnSubmit();
                 rasterizer->Flush();
             }
@@ -307,8 +316,14 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                                            GraphicsSignalTimes times) {
     FIBER_ENTER(dcb_task_name);
 
-    if (times.queued_us >= 0 && times.begin_us < 0) {
-        times.begin_us = Common::FrameWaitTrace::TimestampUs(Common::FrameWaitTrace::Clock::now());
+    using Common::FrameWaitTrace::Clock;
+    using Common::FrameWaitTrace::Threads;
+    using Common::FrameWaitTrace::TimestampUs;
+    using Common::FrameWaitTrace::Wait;
+    const bool trace_root = times.queued_us >= 0 && times.begin_us < 0;
+    const auto command_words = dcb.size();
+    if (trace_root) {
+        times.begin_us = TimestampUs(Clock::now());
     }
 
     cblock.Reset();
@@ -920,6 +935,7 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                 if (mem_semaphore->IsSignaling()) {
                     mem_semaphore->Signal();
                 } else {
+                    const Wait trace{"pm4_semaphore", {}, Threads::All};
                     u64 sem_iters = 0;
                     while (!mem_semaphore->Signaled()) {
 #ifdef ENABLE_BACHATA_RUNTIME
@@ -944,6 +960,7 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                     break;
                 }
                 const PM4CmdRewind* rewind = reinterpret_cast<const PM4CmdRewind*>(header);
+                const Wait trace{"pm4_rewind", {}, Threads::All};
                 u64 rewind_iters = 0;
                 while (!rewind->Valid()) {
 #ifdef ENABLE_BACHATA_RUNTIME
@@ -969,8 +986,8 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                 // there are no other submits to yield to we can sleep the thread
                 // instead and allow other tasks to run.
                 const u64* wait_addr = wait_reg_mem->Address<u64*>();
-                if (vo_port->IsVoLabel(wait_addr) &&
-                    num_submits == mapped_queues[GfxQueueId].submits.size()) {
+                const bool video_label = vo_port->IsVoLabel(wait_addr);
+                if (video_label && num_submits == mapped_queues[GfxQueueId].submits.size()) {
                     if (!wait_reg_mem->Test(regs.reg_array)) {
                         LOG_WARNING(Render_Vulkan,
                                     "VO label wait addr={:#x} value={:#x} ref={:#x} index={}",
@@ -982,6 +999,7 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                     vo_port->WaitVoLabel([&] { return wait_reg_mem->Test(regs.reg_array); });
                     break;
                 }
+                const Wait trace{"pm4_reg_mem", video_label ? "video_out_label" : "", Threads::All};
                 u64 wait_iterations = 0;
                 while (!wait_reg_mem->Test(regs.reg_array)) {
 #ifdef ENABLE_BACHATA_RUNTIME
@@ -1036,6 +1054,7 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                 break;
             }
             case PM4ItOpcode::WaitOnCeCounter: {
+                const Wait trace{"pm4_ce_counter", {}, Threads::All};
                 u64 woce_iters = 0;
                 while (cblock.ce_count <= cblock.de_count && !ce_task.handle.done()) {
                     RESUME_GFX(ce_task);
@@ -1052,6 +1071,7 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
             }
             case PM4ItOpcode::PfpSyncMe: {
                 if (rasterizer) {
+                    const Wait trace{"pm4_pfp_sync", {}, Threads::All};
                     rasterizer->CpSync();
                 }
                 break;
@@ -1098,6 +1118,7 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
     }
 
     if (ce_task.handle) {
+        const Wait trace{"pm4_ce_drain", {}, Threads::All};
         u64 cedrain_iters = 0;
         while (!ce_task.handle.done()) {
             RESUME_GFX(ce_task);
@@ -1113,6 +1134,11 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
         ce_task.handle.destroy();
     }
 
+    if (trace_root) {
+        LOG_INFO(Render_Vulkan,
+                 "VR signal trace: stage=graphics_work queued_us={} begin_us={} end_us={} dwords={}",
+                 times.queued_us, times.begin_us, TimestampUs(Clock::now()), command_words);
+    }
     FIBER_EXIT;
 }
 

@@ -38,7 +38,9 @@ inline bool SignalsEnabled() {
 
 inline bool TraceWait(std::string_view kind) {
     return TraceMode() == Mode::Waits ||
-           (SignalsEnabled() && (kind == "gnm_submission" || kind == "vulkan_timeline"));
+           (SignalsEnabled() && (kind == "gnm_submission" || kind == "vulkan_timeline" ||
+                                 kind == "video_out_label" || kind.starts_with("gpu_") ||
+                                 kind.starts_with("pm4_")));
 }
 
 inline auto TimestampUs(Clock::time_point time) {
