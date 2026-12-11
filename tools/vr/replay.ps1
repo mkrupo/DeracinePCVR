@@ -112,6 +112,7 @@ $trialExe = Join-Path $runVr 'shadPS4.exe'
 $gameProcess = Get-Process -Name shadps4 -ErrorAction SilentlyContinue |
     Where-Object Path -eq $trialExe | Select-Object -First 1
 if ($gameProcess -and -not $gameProcess.HasExited) {
+    $null = $gameProcess.Handle
     if ($gameProcess.CloseMainWindow()) { [void]$gameProcess.WaitForExit(15000) }
     if (-not $gameProcess.HasExited) { throw 'Close the desktop replay window to finish.' }
     if ($gameProcess.ExitCode -ne 0) { throw "The replay emulator exited with $($gameProcess.ExitCode). See $log." }
