@@ -78,7 +78,19 @@ Start with **Balanced (200%)** for steadier motion. It renders the game at 1920 
 
 Open **Graphics Options** to adjust headset output scale, sharpening, edge smoothing, the game's MSAA limit, and loading screen depth. Headset output scale controls the size of the image sent to OpenXR. The preset controls the game's internal render scale. The MSAA control caps the sample count requested by the game. Choose **Play** to save changes and apply them at startup.
 
-Both presets were checked on a Valve Index. The Quality preview encountered a guest memory allocation failure near the outdoor gate. The stable release is pending a retest of that checkpoint.
+Both presets were checked on a Valve Index. **Quality is experimental.** Selecting it in the launcher adds 1 GiB to the emulated memory pool. A 23-minute Index test ran without a logged allocation failure with this reserve. More demanding routes can still exhaust the pool. Balanced is the recommended preset for the first quality-of-life release.
+
+### Optional opening-logo skip
+
+For CUSA11919 01.00, a local overlay can accelerate the opening studio logos while preserving the game’s setup and title-screen transition. The launcher offers **Skip opening logos** when it finds the expected overlay. The checkbox starts unchecked. The loading screens remain part of the game.
+
+To create the overlay, run the included script with 64-bit Python on Windows. Provide the directory containing your own `eboot.bin` and the path to a compatible 64-bit Oodle DLL already installed on your PC. Substitute your paths in this example.
+
+```powershell
+py -3 .\tools\vr\make-logo-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll" --user .\pc-vr\user
+```
+
+The script verifies the original assets and writes the overlay under `pc-vr/user/logo-overlay/`. The Windows ZIP includes the generator. Game assets, the generated overlay, and the Oodle DLL stay local.
 
 ---
 

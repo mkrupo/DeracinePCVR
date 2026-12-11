@@ -137,7 +137,11 @@ The next isolated Windows build can reserve 1,024 MiB for Quality through `SHADP
 
 The launcher has a Graphics Options dialog for output scale, sharpening, MSAA limit, presentation edge smoothing, and loading panel distance. Options take effect on launch. WinForms checks cover bounds, existing custom settings, settings staging, and cancellation. The new Windows run is pending.
 
-The game data lists distinct system setup, opening logo, user setup, and title levels. An opening-logo skip needs to preserve this setup and the transition to the title menu. Keep the local default preference separate from a release setting once a skip path can be verified.
+The opening-logo trial on Windows build `9125477` accelerated the logo widget’s animation at 1,024× while keeping its completion callback. The tester confirmed the skip on the Index and reached later gameplay from the copied checkpoint. Their settings were Quality (300%), 75% headset output scale, a 60 FPS cap, 0.35 sharpening, an 8-sample MSAA cap, default headset edge smoothing, and a 9 m loading panel. The runtime confirmed a 2160 × 2432 output per eye at a 120 Hz compositor refresh and accepted the 9 m panel at startup and on later transitions. The tester preferred 9 m to 6 m.
+
+With the 1 GiB reserve, the run logged no pool allocation failure or access violation through the last frame sample at 1,385 seconds. About eight minutes in, the last logged high-water mark was 5,887.81 MiB in use with 384.13 MiB available. Cumulative decommits reached 14,403.31 MiB by that sample, showing substantial reuse. No further 128 MiB increase over the logged mark appeared in the remaining 15 minutes. A smaller peak increase could have gone unlogged. The copied save was updated during play. Long-session and repeat-visit stability remain open. The local archive `20261211-234109-quality-logo-skip-1gib` contains the run and its checkpoint.
+
+The quality-of-life candidate keeps Default as the initial setting and recommends Balanced. It exposes the tested reserve when the user explicitly selects experimental Quality. The logo generator reproduced the exact headset-tested overlay from the owned dump. Packaging carries the generator and an unchecked preference. The candidate’s new virtual archive path still needs a Windows startup and Continue check.
 
 ## Provenance
 

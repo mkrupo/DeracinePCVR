@@ -7,14 +7,22 @@
 - [x] Verify the flower pickup and item description on desktop and handle oversized GPU readbacks without the previous crash.
 - [x] Reproduce performance tests with named desktop routes and copied starting saves.
 - [x] Build from pinned dependencies and package the executable with its source revision and checksum.
-- [x] Offer Default, Balanced (200%), and Quality (300%) in Play. Windows launcher checks passed, both desktop routes completed, and both presets displayed in the Index. The longer Quality session hit a guest allocation failure at the outdoor gate.
+- [x] Offer Default, Balanced (200%), and Quality (300%) in Play. Both desktop routes completed and both presets displayed in the Index.
+- [x] Verify the Graphics Options submenu and 9 m loading panel in the Index. Verify the opening-logo fast-forward with a local overlay and a copied save.
+- [x] Run a 23-minute Quality session with the 1 GiB reserve and record the pool high-water marks. The longer-term allocation limit still needs coverage.
 
-## In order
+## First quality-of-life release
 
-1. **Outdoor checkpoint and stable release.** Revisit the copied outdoor checkpoint at Quality with the opt-in 1 GiB reserve and measure pool usage through several transitions. Compare repeat visits for growth, then verify save, quit, and reload. Build and verify the exact artifact intended for the first stable release on the fork.
-2. **Graphics settings in the launcher.** The submenu and Balanced recommendation are implemented. Verify the Windows layout, preset restoration, overrides, and both Cancel paths before packaging. Prototype a game-specific opening-logo skip and verify startup and Continue before adding a checkbox. Let the user opt in through local settings.
-3. **Close-up performance.** Keep depth image reuse opt-in while checking the outdoor route and VR frame pacing. Attribute the flower reading queues and Vulkan waits using the saved replay. Compare frame times and matching images before changing defaults. Revisit native 120 FPS only after the heavier scenes sustain a useful cadence at 60.
-4. **Image quality.** Compare rendering the 6 m loading panel at source resolution against the current downsample. Locate the draw behind the reported hard edges before testing the paired AA changes. Test any higher-resolution textures on a small set of visibly soft objects after guest memory use is understood.
-5. **In-game controls.** Prototype an emulator-owned VR panel for live presentation controls such as sharpening. Check input focus and return to the native pause menu. Use the launcher for restart-required controls until a title-specific render-target resize path is verified.
+1. Build the Windows candidate from its pinned source. Run the launcher checks and package it with the source SHA and checksum.
+2. From the extracted candidate, check Default, the recommended Balanced preset, startup with the local logo skip, Continue, save and quit, and reload. Keep Quality labeled experimental. The optional logo generator is included as source, and the game overlay stays local.
+3. Review the exact artifact and release notes before publication. Keep the user’s preferred 9 m panel and logo preference in their local settings.
+
+## After the first release
+
+1. **Guest pool stability.** Compare repeat visits to the same outdoor areas at Quality. Determine whether memory returns to the pool after a scene unload and where the resource demand grows. Capture the save and scene at any later allocation failure.
+2. **Close-up performance.** Keep depth image reuse opt-in while checking the outdoor route and VR frame pacing. Attribute the flower reading queues and Vulkan waits using the recorded replay. Compare frame times and matching images before changing defaults. Revisit native 120 FPS once heavier scenes sustain a useful cadence at 60.
+3. **In-game animation skip.** Start with one reproducible animation after taking a glass item from an NPC. Identify its game event and the normal completion path. Prototype hold-to-fast-forward only while that animation is active. Verify that the item is awarded once, the quest advances, teleport and inventory recover, and save and reload retain progress.
+4. **Image quality.** Compare the loading panel at source resolution against the current downsample. Locate the draw behind the reported hard edges before testing the paired AA changes. Test any higher-resolution textures on visibly soft objects after guest memory use is understood.
+5. **In-game graphics controls.** Prototype an emulator-owned VR panel for live presentation controls such as sharpening. Check input focus and return to the native pause menu. Keep restart-required options in the launcher until a title-specific render-target resize path is verified.
 
 [Progress and measurements](local-vr-progress.md) · [Windows build and package](windows-build.md)
