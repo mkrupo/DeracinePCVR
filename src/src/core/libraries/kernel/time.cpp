@@ -5,6 +5,7 @@
 #include <thread>
 
 #include "common/assert.h"
+#include "common/frame_wait_trace.h"
 #include "common/native_clock.h"
 #include "common/thread.h"
 #include "core/libraries/kernel/kernel.h"
@@ -61,6 +62,7 @@ static s32 posix_nanosleep_impl(const OrbisKernelTimespec* rqtp, OrbisKernelTime
         return -1;
     }
     const auto duration = std::chrono::nanoseconds(rqtp->tv_sec * 1'000'000'000 + rqtp->tv_nsec);
+    const Common::FrameWaitTrace::Wait wait{"nanosleep"};
     std::chrono::nanoseconds remain;
     const auto uninterrupted = Common::AccurateSleep(duration, &remain, interruptible);
     if (rmtp) {

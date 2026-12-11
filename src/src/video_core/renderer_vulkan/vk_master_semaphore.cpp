@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include "common/frame_wait_trace.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_master_semaphore.h"
 
@@ -78,6 +79,8 @@ bool MasterSemaphore::Wait(u64 tick, std::chrono::nanoseconds limit) {
         return true;
     }
 
+    const Common::FrameWaitTrace::Wait wait{"vulkan_timeline", {},
+                                            Common::FrameWaitTrace::Threads::All};
     if (WaitsDirectly()) {
         const vk::SemaphoreWaitInfo wait_info = {
             .semaphoreCount = 1,

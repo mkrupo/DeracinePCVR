@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
+#include "common/frame_wait_trace.h"
 #include "common/assert.h"
 #include "core/libraries/kernel/kernel.h"
 #include "core/libraries/kernel/posix_error.h"
@@ -123,7 +124,10 @@ int PthreadCond::Wait(PthreadMutexT* mutex, const OrbisKernelTimespec* abstime, 
         SleepqUnlock(this);
 
         //_thr_cancel_enter2(curthread, 0);
-        error = curthread->Sleep(abstime, usec) ? 0 : POSIX_ETIMEDOUT;
+        {
+            const Common::FrameWaitTrace::Wait wait{"condition_variable"};
+            error = curthread->Sleep(abstime, usec) ? 0 : POSIX_ETIMEDOUT;
+        }
         //_thr_cancel_leave(curthread, 0);
 
         SleepqLock(this);

@@ -7,6 +7,7 @@
 
 #include <boost/preprocessor/stringize.hpp>
 
+#include "common/frame_wait_trace.h"
 #include "common/assert.h"
 #include "common/debug.h"
 #include "common/polyfill_thread.h"
@@ -961,6 +962,8 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
                                     reinterpret_cast<uintptr_t>(wait_addr), *wait_addr,
                                     wait_reg_mem->ref, vo_port->LabelIndex(wait_addr));
                     }
+                    const Common::FrameWaitTrace::Wait wait{"video_out_label", {},
+                                                            Common::FrameWaitTrace::Threads::All};
                     vo_port->WaitVoLabel([&] { return wait_reg_mem->Test(regs.reg_array); });
                     break;
                 }

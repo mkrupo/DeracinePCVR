@@ -9,6 +9,7 @@
 #include <optional>
 #include <fmt/ranges.h>
 
+#include "common/frame_wait_trace.h"
 #include "common/assert.h"
 #include "common/debug.h"
 #include "common/thread.h"
@@ -295,8 +296,12 @@ void VideoOutDriver::Flip(const Request& req) {
     using Vulkan::FrameStats;
     const auto taken = Clock::now();
     const auto note_flip = [&] {
-        if (req.is_hmd && req.started != Clock::time_point{}) {
-            const auto now = Clock::now();
+        if (!req.is_hmd) {
+            return;
+        }
+        const auto now = Clock::now();
+        Common::FrameWaitTrace::Flip(req.hmd_frame.id, now);
+        if (req.started != Clock::time_point{}) {
             FrameStats::Time(FrameStats::Stage::GpuWait, now - taken);
             FrameStats::Time(FrameStats::Stage::Latency, now - req.started);
         }
@@ -504,6 +509,7 @@ bool VideoOutDriver::SubmitHmdFrame(VideoOutPort* port, const HmdFrame& hmd_fram
     Input::OnVrRouteFrame(frame_id);
     const auto started = Vulkan::FrameStats::TakeGuestSubmit();
     const auto handed_over = std::chrono::steady_clock::now();
+    Common::FrameWaitTrace::Handover(frame_id, started, handed_over);
     if (started != std::chrono::steady_clock::time_point{}) {
         Vulkan::FrameStats::Time(Vulkan::FrameStats::Stage::Submitting, handed_over - started);
     }

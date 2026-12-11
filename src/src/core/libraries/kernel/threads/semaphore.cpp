@@ -6,6 +6,7 @@
 #include <mutex>
 #include <semaphore>
 
+#include "common/frame_wait_trace.h"
 #include "core/libraries/kernel/sync/semaphore.h"
 
 #include "common/logging/log.h"
@@ -36,6 +37,7 @@ public:
     ~OrbisSem() = default;
 
     s32 Wait(bool can_block, s32 need_count, u32* timeout) {
+        const Common::FrameWaitTrace::Wait wait{"kernel_semaphore", name};
         std::unique_lock lk{mutex};
         if (token_count >= need_count) {
             token_count -= need_count;
@@ -272,6 +274,7 @@ s32 PS4_SYSV_ABI posix_sem_wait(PthreadSem** sem) {
         *__Error() = POSIX_EINVAL;
         return -1;
     }
+    const Common::FrameWaitTrace::Wait wait{"pthread_semaphore"};
     (*sem)->semaphore.acquire();
     --(*sem)->value;
     return 0;
@@ -295,6 +298,7 @@ s32 PS4_SYSV_ABI posix_sem_timedwait(PthreadSem** sem, const OrbisKernelTimespec
         *__Error() = POSIX_EINVAL;
         return -1;
     }
+    const Common::FrameWaitTrace::Wait wait{"pthread_semaphore"};
     if (!(*sem)->semaphore.try_acquire_until(t->TimePoint())) {
         *__Error() = POSIX_ETIMEDOUT;
         return -1;
