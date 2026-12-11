@@ -45,6 +45,7 @@ files = (
     "DEVELOPMENT.md",
     "HANDOFF_V0.21.0.md",
     "docs/local-vr-progress.md",
+    "docs/roadmap.md",
     "docs/shadps4-backport-review.md",
     "docs/screenshots/deracine_vr_gameplay.jpg",
     "docs/screenshots/deracine_vr_performance.jpg",

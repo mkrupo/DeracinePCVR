@@ -125,7 +125,9 @@ An emulator-owned graphics panel can share one settings interface with desktop c
 
 The launcher now offers Default, Balanced at 200%, and Quality at 300% for CUSA11919 01.00. The two presets use PS4 Pro mode for the session, 75% OpenXR output scale, shader depth blits, and the 6 m panel. Depth image reuse remains separately opt-in. The emulator redirects the guest's `Engine.ini` lookup to a temporary copy that preserves other settings in ASCII or UTF-8 input files. Default follows the existing settings. Test the Windows candidate on both desktop profiles and verify one installation from its package before a stable release.
 
-Windows candidate `6ba425a` passed all 163 launcher checks. Both presets completed the 5,776-frame desktop baseline. Balanced rendered at 1920 × 2160 per eye with a median desktop flip interval of 18.04 ms and a 95th percentile of 24.79 ms. Quality rendered at 2880 × 3240 per eye with 22.77 and 30.45 ms respectively, over the same 2,888 second-half frames. The packaged ZIP matched its SHA-256 sidecar and contained the source-matched executable. A headset check of the packaged candidate is pending.
+Windows candidate `6ba425a` passed all 163 launcher checks. Both presets completed the 5,776-frame desktop baseline. Balanced rendered at 1920 × 2160 per eye with a median desktop flip interval of 18.04 ms and a 95th percentile of 24.79 ms. Quality rendered at 2880 × 3240 per eye with 22.77 and 30.45 ms respectively, over the same 2,888 second-half frames. The packaged ZIP matched its SHA-256 sidecar and contained the source-matched executable.
+
+The packaged candidate displayed both presets on the Index. During the longer Quality session, RenderThread 3 encountered a guest pool commit failure just before an access violation at `0x80ba79c44` near the outdoor gate. The existing check rejected commits equal to the available pool budget. The follow-up accepts exact fits and logs the requested bytes, available pool budget, and total emulated direct memory on failure. The original log lacks those sizes, so the exact-fit fix still needs a gate retest.
 
 ## Provenance
 

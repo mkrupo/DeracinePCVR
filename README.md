@@ -72,6 +72,12 @@ Extract the SHA-labelled Windows artifact for the revision you want to play. Its
 
 After reaching an in-game save point, close the desktop game window to exit. If a stale pipeline cache is suspected after a startup crash, close the game and move `pc-vr\user\cache\CUSA11919` to a backup location once. The launcher disables pipeline-cache preload.
 
+## Graphics presets
+
+Start with **Balanced (200%)** for steadier motion. It renders the game at 1920 × 2160 per eye. **Quality (300%)** renders at 2880 × 3240 per eye for finer detail and takes longer to draw. On the recorded desktop route, median frame time was 18.04 ms at 200% and 22.77 ms at 300%. The game is slow-paced, so Quality can be a worthwhile trade-off if you prefer the sharper image. Close interactions can still feel uneven.
+
+Both presets were checked on a Valve Index. The Quality preview encountered a guest memory allocation failure near the outdoor gate. The stable release is pending a retest of that checkpoint.
+
 ---
 
 ## Controls Mapping (PlayStation Move -> VR Controllers)
@@ -90,5 +96,5 @@ After reaching an in-game save point, close the desktop game window to exit. If 
 
 ## Development & Technical Details
 
-[Local VR progress](docs/local-vr-progress.md) covers verified results and open experiments. [Development history](DEVELOPMENT.md) and [Stefan's v0.21.0 handoff](HANDOFF_V0.21.0.md) describe the inherited renderer and controller changes.
+[Roadmap](docs/roadmap.md) tracks feature status, dependencies, and upcoming tests. [Local VR progress](docs/local-vr-progress.md) records measured results. [Development history](DEVELOPMENT.md) and [Stefan's v0.21.0 handoff](HANDOFF_V0.21.0.md) describe the inherited renderer and controller changes.
 
