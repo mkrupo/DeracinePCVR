@@ -63,7 +63,15 @@ The legacy depth reuse comparison stopped near desktop frame 80 in the control o
 
 Windows build `87e8879` completed both 5,776-frame baseline runs at 300%, with desktop output and depth shader blits enabled. The pool logged its first reuse of a 5760 × 3240 `D32SfloatS8Uint` image. Across the same 2,888 second-half replay frames, median desktop flip intervals fell from 22.57 to 19.84 ms and the 95th percentile from 30.03 to 27.05 ms. Intervals above 50 ms fell from 15 to 10. Both runs still had a roughly 0.51 s stall in the same part of the route. Runs ended in `baseline-depth-reuse-disabled` and `baseline-depth-reuse-enabled`.
 
-The paired flower check uses the 5,003-frame reading route and restores the position reset at frame 4821. It reports frame intervals around the grab at frame 4755, ending that measurement before the reading input. It saves matching reading-panel frames at 4910 and 4980, outside the reported timing range. Image parity and headset performance with reuse enabled still need verification.
+Windows build `87e8879` completed both 5,003-frame flower reading replays at 300%, with the position reset at frame 4821. The item description and surrounding geometry looked consistent in both eyes at frames 4910 and 4980. The composed RGB images differed by a mean absolute 1.18–1.19 levels out of 255. The screenshots were captured after the timing windows.
+
+| Phase | Reuse off median / p95 | Reuse on median / p95 |
+| --- | ---: | ---: |
+| Before grab | 27.82 / 36.22 ms | 19.83 / 31.85 ms |
+| During grab | 33.68 / 36.85 ms | 32.01 / 33.67 ms |
+| After grab, before reading | 31.32 / 36.38 ms | 28.31 / 30.66 ms |
+
+From frames 4821 through 4860, elapsed time rose from 2.11 to 2.55 s and the longest desktop flip interval rose from 302 to 506 ms. The three dedicated readbacks took 50.7 ms with reuse off and 49.1 ms with reuse on. They all ran before flip 4828. The 506 ms stall ended at flip 4832, with most of that gap before handover. Repeat with reuse on first and graphics signal tracing enabled in both passes to check whether the longer stall recurs. Headset performance with reuse enabled still needs verification.
 
 ## Follow-up from the headset trial
 

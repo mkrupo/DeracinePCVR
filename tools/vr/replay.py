@@ -163,7 +163,7 @@ def render_profile(installation, game):
 
 
 def launch(args, destination, starting_home, settings, recording=None, frames=None, *,
-           depth_alias_reuse=0, diagnostic=False, frame_trace=False):
+           depth_alias_reuse=0, diagnostic=False, frame_trace=False, trace_signals=False):
     command = [str(windows_powershell()), '-NoProfile', '-ExecutionPolicy', 'Bypass',
                '-File', str(Path(__file__).with_suffix('.ps1')),
                '-Installation', str(args.installation), '-Build', str(args.build),
@@ -183,6 +183,8 @@ def launch(args, destination, starting_home, settings, recording=None, frames=No
         command.append('-DiagnosticLog')
     if frame_trace:
         command.append('-FrameTrace')
+    if trace_signals:
+        command.append('-TraceSignals')
     panel_distance = getattr(args, 'panel_distance', None)
     if panel_distance is not None:
         command += ['-LoadingPanelDistance', str(panel_distance)]
@@ -269,12 +271,19 @@ def compare_depth_reuse(args, recording):
     starting_home = recording / 'initial-home'
     settings = recording / 'settings.txt'
     samples = {}
-    for reuse, state in enumerate(('disabled', 'enabled')):
-        destination = new_run(args.lab, f'{args.name}-depth-reuse-{state}')
+    trials = [(0, 'disabled'), (1, 'enabled')]
+    if args.reverse:
+        trials.reverse()
+    for reuse, state in trials:
+        label = f'{args.name}-depth-reuse-{state}'
+        if args.trace_signals:
+            label += '-signals'
+        destination = new_run(args.lab, label)
         print(f'Replaying {args.name} with depth image reuse {state}.', flush=True)
         try:
             log = launch(args, destination, starting_home, settings, recording, args.evidence_frames,
-                         depth_alias_reuse=reuse, frame_trace=bool(args.evidence_frames))
+                         depth_alias_reuse=reuse, frame_trace=bool(args.evidence_frames),
+                         trace_signals=args.trace_signals)
         except subprocess.CalledProcessError as error:
             diagnostic = new_run(args.lab, f'{args.name}-depth-reuse-{state}-diagnostic')
             print('The replay failed. Retrying just startup with synchronous logs.', flush=True)
@@ -310,6 +319,17 @@ def compare_depth_reuse(args, recording):
         intervals = sorted((times[frame] - times[frame - 1]) / 1000 for frame in matched_frames)
         p95 = intervals[math.ceil(0.95 * len(intervals)) - 1]
         print(f'Reuse {state}  median {statistics.median(intervals):.2f} ms  p95 {p95:.2f} ms')
+    if args.grab_frame is not None and args.recenter_frame is not None:
+        first = args.recenter_frame
+        end = min(first + 40, first_capture)
+        for state, times in samples.items():
+            intervals = [(times[frame] - times[frame - 1], frame) for frame in range(first, end)
+                         if frame in times and frame - 1 in times]
+            if intervals:
+                largest, worst_frame = max(intervals)
+                total = sum(interval for interval, _ in intervals)
+                print(f'Reuse {state} after reading input  {len(intervals)} intervals, '
+                      f'{total / 1000:.1f} ms total, longest {largest / 1000:.1f} ms at frame {worst_frame}')
 
 
 def main():
@@ -335,6 +355,8 @@ def main():
     comparison.add_argument('--recenter-frame', type=int)
     comparison.add_argument('--grab-frame', type=int)
     comparison.add_argument('--evidence-frames', type=int, nargs='+', default=[])
+    comparison.add_argument('--reverse', action='store_true', help='Run the enabled pass first.')
+    comparison.add_argument('--trace-signals', action='store_true', help='Log graphics queue and interrupt timing.')
     record = commands.add_parser('record-and-measure')
     record.add_argument('name', choices=['wilted-flower'])
     record.add_argument('--starting-save-route', required=True)

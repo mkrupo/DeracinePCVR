@@ -13,6 +13,7 @@ param(
     [ValidateRange(0, 1)][int]$DepthAliasReuse = 0,
     [switch]$DiagnosticLog,
     [switch]$FrameTrace,
+    [switch]$TraceSignals,
     [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
 )
 
@@ -94,7 +95,9 @@ if ($ReplayRoute) {
     if ($CaptureFrames) {
         $lines += "env=SHADPS4_DBG_EYE_SCAN_FRAMES=$CaptureFrames"
     }
-    if (-not $CaptureFrames -or $FrameTrace) {
+    if ($TraceSignals) {
+        $lines += 'env=SHADPS4_FRAME_WAIT_TRACE=2'
+    } elseif (-not $CaptureFrames -or $FrameTrace) {
         $lines += 'env=SHADPS4_FRAME_WAIT_TRACE=frames'
     }
 } elseif ($LoadingPanelDistance) {
