@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Run,
     [Parameter(Mandatory = $true)][string]$StartingHome,
     [Parameter(Mandatory = $true)][string]$Settings,
+    [ValidateSet('default', 'balanced', 'quality')][string]$GraphicsProfile = 'default',
     [string]$ReplayRoute,
     [string]$RecordedFov,
     [int]$ReplayFrames,
@@ -66,17 +67,18 @@ if ($RecordedFov -and (Test-Path -LiteralPath $RecordedFov -PathType Leaf)) {
 }
 $config = Join-Path $userDir 'config.json'
 $json = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
-$json.General.neo_mode = $true
+$json.General.neo_mode = $GraphicsProfile -eq 'default'
 if ($DiagnosticLog) { $json.Log.sync = $true }
 [IO.File]::WriteAllText($config, ($json | ConvertTo-Json -Depth 20), [Text.UTF8Encoding]::new($false))
 
 $profile = Join-Path $Run 'settings.txt'
 $lines = @(Get-Content -LiteralPath $Settings | Where-Object {
-    $_ -notmatch '^\s*(game|headset|menu|resolution|wait|log_filter)\s*=' -and $_ -notmatch '^\s*env\s*='
+    $_ -notmatch '^\s*(game|graphics|headset|menu|resolution|wait|log_filter)\s*=' -and $_ -notmatch '^\s*env\s*='
 })
 $logFilter = '*:Warning Core.Vr:Info Config:Info Render.Vulkan:Info Input:Info'
 if ($CaptureFrames -or $DiagnosticLog) { $logFilter += ' Lib.Hmd:Info' }
-$lines += @("game=$Game", 'menu=0', 'resolution=2160',
+if ($GraphicsProfile -ne 'default') { $logFilter += ' Core:Info' }
+$lines += @("game=$Game", "graphics=$GraphicsProfile", 'menu=0', 'resolution=2160',
             "log_filter=$logFilter",
             'env=SHADPS4_FRAME_STATS=1', 'env=SHADPS4_VR_SCALE=0.75',
             'env=SHADPS4_SHADER_DEPTH_ALIAS=1', "env=SHADPS4_DEPTH_ALIAS_REUSE=$DepthAliasReuse")
@@ -85,7 +87,7 @@ $controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY
                    'SHADPS4_RECORD_VR_ROUTE', 'SHADPS4_DBG_EYE_SCAN', 'SHADPS4_DBG_EYE_SCAN_FRAMES',
                    'SHADPS4_FRAME_WAIT_TRACE', 'SHADPS4_OPENXR', 'SHADPS4_FLUSH_DRAWS',
                    'SHADPS4_DBG_CALL_TIMES',
-                   'SHADPS4_XR_2D_PANEL_DISTANCE_M')
+                   'SHADPS4_XR_2D_PANEL_DISTANCE_M', 'SHADPS4_DERACINE_RENDER_SCALE')
 foreach ($variable in $controlledEnv) {
     Remove-Item -LiteralPath "Env:$variable" -ErrorAction SilentlyContinue
 }

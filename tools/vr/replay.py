@@ -2,7 +2,7 @@
 """Replay a named local VR recording, optionally profiling the final flower grab."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 import errno
 import json
@@ -185,14 +185,23 @@ def launch(args, destination, starting_home, settings, recording=None, frames=No
         command.append('-FrameTrace')
     if trace_signals:
         command.append('-TraceSignals')
+    graphics = getattr(args, 'graphics', None)
+    if graphics:
+        command += ['-GraphicsProfile', graphics]
     panel_distance = getattr(args, 'panel_distance', None)
     if panel_distance is not None:
         command += ['-LoadingPanelDistance', str(panel_distance)]
     print(f'Run folder {destination}', flush=True)
     subprocess.run(command, check=True)
     log = (destination / LOG).read_text(encoding='utf-8-sig', errors='replace')
-    if 'base eye: 2880x3240' not in log or 'Unhandled Exception' in log:
-        raise ValueError(f'The run did not complete with the expected 300% eye size. See {destination / LOG}.')
+    expected_eye = '1920x2160' if graphics == 'balanced' else '2880x3240'
+    if f'base eye: {expected_eye}' not in log or 'Unhandled Exception' in log:
+        raise ValueError(f'The run did not complete with the expected {expected_eye} eye size. See {destination / LOG}.')
+    if graphics:
+        scale = 200 if graphics == 'balanced' else 300
+        if f'render profile enabled at {scale}% in PS4 Pro mode' not in log or 'General isNeo: true' not in log:
+            raise ValueError(f'The launcher graphics preset did not reach the emulator. See {destination / LOG}.')
+        print(f'{graphics.capitalize()} verified at {expected_eye} per eye.', flush=True)
     if args.recenter_frame is not None and f'Replayed view reset notification at frame {args.recenter_frame}\n' not in log:
         raise ValueError(f'The recorded view reset was missing. See {destination / LOG}.')
     if panel_distance is not None and 'OpenXR 2D panel accepted at' not in log:
@@ -237,7 +246,9 @@ def measure(args, recording):
     if args.evidence_only:
         capture_evidence(args, recording, args.evidence_frames)
         return
-    destination = new_run(args.lab, f'{args.name}-timing')
+    graphics = getattr(args, 'graphics', None)
+    label = f'{args.name}-{graphics}-timing' if graphics else f'{args.name}-timing'
+    destination = new_run(args.lab, label)
     log = launch(args, destination, recording / 'initial-home', recording / 'settings.txt', recording)
     if args.evidence_frames:
         capture_evidence(args, recording, args.evidence_frames)
@@ -350,6 +361,8 @@ def main():
                         help='Capture evidence frames without a separate timing pass.')
     replay.add_argument('--recenter-frame', type=int,
                         help='Replay the game notification for a view reset recorded in the poses.')
+    replay.add_argument('--graphics', choices=['balanced', 'quality'],
+                        help='Use the launcher preset without adding a test Engine.ini to the game copy.')
     comparison = commands.add_parser('compare-depth-reuse', help='Compare two desktop runs on one named route.')
     comparison.add_argument('name')
     comparison.add_argument('--recenter-frame', type=int)
@@ -410,7 +423,9 @@ def main():
         args.recenter_frame = None
     else:
         recording = select_route(args.lab, args.name)
-    with render_profile(args.installation, args.game):
+    profile = (nullcontext() if getattr(args, 'graphics', None) else
+               render_profile(args.installation, args.game))
+    with profile:
         if recording is None:
             recording = new_run(args.lab, f'{args.name}-route-record')
             launch(args, recording, start / 'initial-home', start / 'settings.txt')
