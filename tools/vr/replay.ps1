@@ -85,7 +85,7 @@ $powershell = Join-Path $PSHOME 'powershell.exe'
 $log = Join-Path $userDir 'log\shad_log.txt'
 if (-not $ReplayRoute) {
     Write-Host 'Recording from a copy of the starting save. Close the game window when finished.'
-    & $powershell -NoProfile -ExecutionPolicy Bypass -File $launcher -SettingsFile $profile -NoMenu
+    & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $launcher -SettingsFile $profile -NoMenu
     exit $LASTEXITCODE
 }
 
