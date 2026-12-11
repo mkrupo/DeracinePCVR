@@ -8,6 +8,7 @@
 #include "common/alignment.h"
 #include "common/assert.h"
 #include "common/debug.h"
+#include "common/frame_wait_trace.h"
 #include "common/logging/log.h"
 #include "common/scope_exit.h"
 #include "core/emulator_settings.h"
@@ -160,13 +161,18 @@ void BufferCache::DownloadBufferMemory(Buffer& buffer, VAddr device_addr, u64 si
     if (total_size_bytes == 0) {
         return;
     }
+    using Common::FrameWaitTrace::Clock;
+    using Common::FrameWaitTrace::TimestampUs;
+    const bool oversized = total_size_bytes > download_buffer.SizeBytes();
+    const bool timed = !async && oversized && Common::FrameWaitTrace::Enabled();
+    const auto prepare_started = timed ? Clock::now() : Clock::time_point{};
     // A deferred readback owns its staging memory until the callback has consumed it.
     auto [download, offset] =
         async ? std::pair<u8*, u64>{nullptr, 0} : download_buffer.Map(total_size_bytes);
     std::unique_ptr<Buffer> dedicated;
     Buffer* target = &download_buffer;
     if (!download) {
-        if (total_size_bytes > download_buffer.SizeBytes()) {
+        if (oversized) {
             LOG_INFO(Render_Vulkan, "Readback of {} bytes needs a dedicated staging buffer",
                      total_size_bytes);
         }
@@ -186,9 +192,11 @@ void BufferCache::DownloadBufferMemory(Buffer& buffer, VAddr device_addr, u64 si
     scheduler.EndRendering();
     const auto cmdbuf = scheduler.CommandBuffer();
     cmdbuf.copyBuffer(buffer.buffer, target->Handle(), copies);
+    const auto prepared = timed ? Clock::now() : Clock::time_point{};
     auto write_data = [this, buffer_addr = buffer.CpuAddr(), device_addr, size, is_write,
                        download, offset, total_size_bytes, copies = std::move(copies),
-                       dedicated = std::move(dedicated)] {
+                       dedicated = std::move(dedicated), timed, prepare_started, prepared]() mutable {
+        const auto write_started = timed ? Clock::now() : Clock::time_point{};
         const Buffer& readback = dedicated ? *dedicated : download_buffer;
         if (!readback.is_coherent) {
             vmaInvalidateAllocation(instance.GetAllocator(), readback.buffer.allocation, offset,
@@ -204,6 +212,19 @@ void BufferCache::DownloadBufferMemory(Buffer& buffer, VAddr device_addr, u64 si
         memory_tracker->UnmarkRegionAsGpuModified(device_addr, size);
         if (is_write) {
             memory_tracker->MarkRegionAsCpuModified(device_addr, size);
+        }
+        if (timed) {
+            const auto written = Clock::now();
+            dedicated.reset();
+            const auto released = Clock::now();
+            LOG_INFO(Render_Vulkan,
+                     "Large readback timing: bytes={} start_us={} prepare_us={} "
+                     "submit_and_wait_us={} cpu_write_us={} release_us={}",
+                     total_size_bytes, TimestampUs(prepare_started),
+                     TimestampUs(prepared) - TimestampUs(prepare_started),
+                     TimestampUs(write_started) - TimestampUs(prepared),
+                     TimestampUs(written) - TimestampUs(write_started),
+                     TimestampUs(released) - TimestampUs(written));
         }
     };
     if constexpr (async) {
