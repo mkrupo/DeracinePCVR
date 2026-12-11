@@ -1098,6 +1098,7 @@ if ($null -ne $process.ExitCode -and $process.ExitCode -ne 0) {
     if ($memoryShort -and ((Get-Date) - $startedAt).TotalSeconds -lt 30) {
         Say "It stopped as it started, and Windows was short of memory then (see above): close other programs and start again."
     }
+    if ($NoMenu) { exit $process.ExitCode }
     Read-Host "Press Enter to close"
 } else {
     Say "The game was closed."
