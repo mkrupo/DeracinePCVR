@@ -12,6 +12,7 @@ param(
     [ValidateRange(0, 12)][double]$LoadingPanelDistance,
     [ValidateRange(0, 1)][int]$DepthAliasReuse = 0,
     [switch]$DiagnosticLog,
+    [switch]$FrameTrace,
     [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
 )
 
@@ -92,7 +93,8 @@ if ($ReplayRoute) {
     if ($RecenterFrame) { $lines += "env=SHADPS4_REPLAY_VR_RECENTER_FRAME=$RecenterFrame" }
     if ($CaptureFrames) {
         $lines += "env=SHADPS4_DBG_EYE_SCAN_FRAMES=$CaptureFrames"
-    } else {
+    }
+    if (-not $CaptureFrames -or $FrameTrace) {
         $lines += 'env=SHADPS4_FRAME_WAIT_TRACE=frames'
     }
 } elseif ($LoadingPanelDistance) {
