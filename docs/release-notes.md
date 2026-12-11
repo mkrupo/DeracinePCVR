@@ -1,0 +1,8 @@
+## Déraciné PCVR quality-of-life update
+
+- **Balanced (200%)** is the recommended graphics preset for CUSA11919 01.00. **Quality (300%)** is experimental and uses a larger guest memory pool.
+- Fine-tune headset output, sharpening, edge smoothing, MSAA, and loading screen depth from the launcher. Loading screens default to **9 m**.
+- **Skip opening logos** is available with a local overlay made from your own game dump. It starts off.
+- The build preserves the game’s anisotropic filtering, fixes an oversized GPU readback seen when inspecting the wilted flower, and includes Stefan’s startup cache fix.
+
+Download the Windows ZIP, extract it to a new folder, add your own Déraciné dump, and run `Play Deracine VR.bat`. The accompanying SHA-256 file and GitHub build attestation verify the download and its build provenance. [Setup and controls](https://github.com/mkrupo/DeracinePCVR#quick-start) · [Verification guide](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/docs/windows-build.md)

@@ -64,7 +64,6 @@ function Set-RenderProfile([string]$profile) {
     $env:SHADPS4_DERACINE_RENDER_SCALE = if ($profile -eq "balanced") { "200" } else { "300" }
     $env:SHADPS4_VR_SCALE = "0.75"
     $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
-    $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "6"
     if ($profile -eq "quality" -and -not $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE) {
         $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "1024"
     }
@@ -83,7 +82,11 @@ function Set-GraphicsOverrides {
     $scale = Setting "vr_scale"
     if ($scale -in @("0.75", "1.0")) { $env:SHADPS4_VR_SCALE = $scale }
     $distance = Setting "loading_panel_distance"
-    if ($distance -in @("0", "3", "6", "9")) { $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $distance }
+    if ($distance -in @("0", "3", "6", "9")) {
+        $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $distance
+    } elseif (-not $env:SHADPS4_XR_2D_PANEL_DISTANCE_M) {
+        $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "9"
+    }
 }
 # Writes key=value into the settings file: in place of the line that sets it, or at the end.
 function Save-Setting([string]$key, [string]$value) {
@@ -695,7 +698,7 @@ function Show-GraphicsOptions([hashtable]$pending) {
         @{ Key = "antialias"; Label = "Headset edge smoothing"; Values = @("", "0", "1");
            Names = @("Default (on)", "Off", "On") },
         @{ Key = "loading_panel_distance"; Label = "Loading screen depth"; Values = @("", "0", "3", "6", "9");
-           Names = @("Use preset", "Original", "3 meters", "6 meters", "9 meters") }
+           Names = @("Default (9 meters)", "Original", "3 meters", "6 meters", "9 meters") }
     )
     $choices = @{}
     $y = 16

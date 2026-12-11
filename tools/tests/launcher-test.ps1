@@ -314,6 +314,19 @@ Check "Menu accepts Quality graphics" (Show-Menu $true) $true
 $script:menuForm.Dispose()
 Check "Menu saves the graphics selection" (Setting "graphics") "quality"
 
+$env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $null
+Set-RenderProfile "default"
+Set-GraphicsOverrides
+Check "Default loading depth is 9 m" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "9"
+$env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "3"
+Set-RenderProfile "balanced"
+Set-GraphicsOverrides
+Check "Balanced respects an explicit loading-depth environment override" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "3"
+$env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $null
+Set-RenderProfile "quality"
+Set-GraphicsOverrides
+Check "Quality loading depth defaults to 9 m" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "9"
+
 $script:settings["sharpen"] = "0.35"
 $script:applyGraphics = $true
 function Show-Form($form) {
@@ -321,6 +334,7 @@ function Show-Form($form) {
     foreach ($control in $form.Controls) {
         Check "Graphics dialog bounds contain $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
     }
+    Check "The loading-depth menu shows the 9 m default" $form.Controls["loading_panel_distance"].Items[0] "Default (9 meters)"
     $sharpen = $form.Controls["sharpen"]
     Check "Graphics Options preserves existing custom sharpening" $sharpen.SelectedItem "Custom (0.35)"
     $scale = $form.Controls["vr_scale"]
@@ -347,7 +361,7 @@ foreach ($key in $pending.Keys) { $script:settings[$key] = $pending[$key] }
 Set-RenderProfile "quality"
 Set-GraphicsOverrides
 Check "Output scale overrides Quality's presentation scale" $env:SHADPS4_VR_SCALE "1.0"
-Check "Original loading depth overrides the 6 m preset" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "0"
+Check "Original loading depth overrides the 9 m default" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "0"
 Check "Presentation options retain Quality's game render scale" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
 
 Check "No overlay is available in an empty user folder" (Test-LogoOverlay $base) $false

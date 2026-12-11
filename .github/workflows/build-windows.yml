@@ -2,7 +2,8 @@ name: Build Windows PCVR
 
 on:
   push:
-    branches: [main, master, optimizacion-graficos, actualizacion-v0.21.0, optimizacion-rendimiento-v0.21.0, vr-improvements]
+    branches: [main, master, optimizacion-graficos, actualizacion-v0.21.0, optimizacion-rendimiento-v0.21.0, vr-improvements, 'release/v*']
+    tags: ['v*']
     paths:
       - 'src/**'
       - 'tools/**'
@@ -22,6 +23,13 @@ jobs:
   windows-sdl:
     name: Build Déraciné PCVR Windows x64
     runs-on: windows-2022
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    outputs:
+      archive: ${{ steps.package.outputs.archive }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -56,8 +64,25 @@ jobs:
         run: .\tools\tests\launcher-test.ps1
 
       - name: Package Windows build
+        id: package
         shell: bash
-        run: bash tools/make-release.sh "$GITHUB_SHA"
+        run: |
+          version="$GITHUB_SHA"
+          if [[ "$GITHUB_REF_TYPE" == tag || "$GITHUB_REF_NAME" == release/v* ]]; then
+            version="${GITHUB_REF_NAME#release/}"
+            if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+              echo "Expected a version tag such as v0.1.0 or v0.1.0-rc.1."
+              exit 1
+            fi
+          fi
+          bash tools/make-release.sh "$version"
+          echo "archive=DeracinePCVR-$version-Windows-x64.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Attest the release ZIP
+        if: github.repository == 'mkrupo/DeracinePCVR' && (github.ref_type == 'tag' || startsWith(github.ref_name, 'release/v'))
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: build/release/${{ steps.package.outputs.archive }}
 
       - name: Upload Windows PCVR artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -67,3 +92,52 @@ jobs:
             build/release/*.zip
             build/release/*.zip.sha256
           if-no-files-found: error
+
+  publish:
+    name: Publish the verified Windows release
+    needs: windows-sdl
+    if: github.repository == 'mkrupo/DeracinePCVR' && github.event_name == 'push' && (github.ref_type == 'tag' || startsWith(github.ref_name, 'release/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      attestations: read
+    steps:
+      - name: Checkout release notes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Download the built ZIP and checksum
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: deracine-pcvr-windows-${{ github.sha }}
+          path: release
+
+      - name: Verify and publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PCVR_ARCHIVE: ${{ needs.windows-sdl.outputs.archive }}
+        run: |
+          cd release
+          sha256sum --check --strict "$PCVR_ARCHIVE.sha256"
+          gh attestation verify "$PCVR_ARCHIVE" --repo "$GITHUB_REPOSITORY" \
+            --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+          tag="${GITHUB_REF_NAME#release/}"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)
+            if [[ -z "$tag_sha" ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/git/refs" --method POST --silent \
+                -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+            elif [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
+              echo "The existing tag targets a different commit."
+              exit 1
+            fi
+          fi
+          options=()
+          if [[ "$tag" == *-rc.* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$tag" "$PCVR_ARCHIVE" "$PCVR_ARCHIVE.sha256" \
+            --verify-tag --repo "$GITHUB_REPOSITORY" --title "Déraciné PCVR $tag" \
+            --notes-file "$GITHUB_WORKSPACE/docs/release-notes.md" "${options[@]}"

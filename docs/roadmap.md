@@ -13,9 +13,9 @@
 
 ## First quality-of-life release
 
-1. Build the Windows candidate from its pinned source. Run the launcher checks and package it with the source SHA and checksum.
+1. Build the pinned source on GitHub Actions. Run the launcher checks and publish the exact ZIP with a checksum and build attestation.
 2. From the extracted candidate, check Default, the recommended Balanced preset, startup with the local logo skip, Continue, save and quit, and reload. Keep Quality labeled experimental. The optional logo generator is included as source, and the game overlay stays local.
-3. Review the exact artifact and release notes before publication. Keep the user’s preferred 9 m panel and logo preference in their local settings.
+3. Verify the 9 m launcher default and keep the logo preference local. Review the exact artifact and release notes before promoting the first stable tag.
 
 ## After the first release
 

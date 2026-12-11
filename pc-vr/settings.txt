@@ -15,6 +15,9 @@ dynamic=0
 # Game render scale for CUSA11919 01.00: default, balanced (200%), or quality (300%).
 graphics=default
 
+# Loading screen depth in meters. Default: 9. Use 0 for original presentation.
+#loading_panel_distance=9
+
 # How much of the headset's field of view the game draws, in percent, 70 to 100.
 fov=100
 #fov_of=headset

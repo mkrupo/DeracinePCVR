@@ -12,7 +12,7 @@ Play FromSoftware’s PSVR adventure on Windows with an OpenXR headset and two m
 
 You’ll need 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, an OpenXR headset with two controllers, and your own PS4 dump of Déraciné. Game files and PS4 system modules are supplied by the player. Install the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) if the launcher requests it.
 
-1. Extract a Windows ZIP built for the revision you want to test into a new folder. Its `build-info.json` identifies the executable and source. [Find or build a Windows package](docs/windows-build.md).
+1. Extract a Windows ZIP built for the revision you want to test into a new folder. Its `build-info.json` identifies the executable and source. [Windows downloads and verification](docs/windows-build.md).
 2. Put the extracted game folder or your dumped PKG in `games/`. The launcher can unpack the PKG. For an extracted copy, the layout is `games/CUSA11919/eboot.bin`.
 3. Start your headset and make its runtime active for OpenXR. Use SteamVR for Index and Vive, VDXR for Virtual Desktop, or the Meta Quest Link runtime for Link.
 4. Run `Play Deracine VR.bat`. On **CUSA11919 01.00**, choose **Balanced (200%)**, leave the cap at **60 FPS**, and click **Play**. **120 Hz** is a practical Index starting point for the 60 FPS cap.
@@ -39,7 +39,7 @@ The launcher also recognizes CUSA10860, CUSA09051, and CUSA11833. The presets an
 | **Headset sharpening** | Makes fine details stand out. Try a lower setting if object outlines look too harsh. |
 | **Game MSAA limit** | Caps the multisampling requested by the game. A lower cap can reduce GPU work at the cost of rougher edges where the game uses MSAA. |
 | **Headset edge smoothing** | Smooths jagged edges in the presented image. Leave it at the preset or existing setting for your first run. |
-| **Loading screen depth** | Adjusts how far away loading images appear. Balanced and Quality use **6 m**. **9 m** was preferred in one Index test. |
+| **Loading screen depth** | Adjusts how far away loading images appear. The default is **9 m**. Choose **Original** to use the game's original presentation. |
 
 ## What changed in this fork
 
@@ -49,7 +49,7 @@ The launcher also recognizes CUSA10860, CUSA09051, and CUSA11833. The presets an
 - **Safer startup.** Stefan’s pipeline-cache preload fix is included. The launcher keeps existing cache files.
 - **Optional opening-logo skip.** Add a local overlay to unlock a launcher checkbox that fast-forwards the studio logos and lets the game complete its normal startup. [Set up the logo skip](docs/windows-build.md#optional-opening-logo-skip).
 
-The build is packaged with its source SHA and checksum. [Playback tests and measurements](docs/local-vr-progress.md) · [Release roadmap](docs/roadmap.md)
+GitHub Actions builds Windows release ZIPs with a source SHA, a checksum, and a build attestation. [Releases](https://github.com/mkrupo/DeracinePCVR/releases) [Playback tests and measurements](docs/local-vr-progress.md) · [Release roadmap](docs/roadmap.md)
 
 ## Project references
 

@@ -141,7 +141,9 @@ The opening-logo trial on Windows build `9125477` accelerated the logo widget’
 
 With the 1 GiB reserve, the run logged no pool allocation failure or access violation through the last frame sample at 1,385 seconds. About eight minutes in, the last logged high-water mark was 5,887.81 MiB in use with 384.13 MiB available. Cumulative decommits reached 14,403.31 MiB by that sample, showing substantial reuse. No further 128 MiB increase over the logged mark appeared in the remaining 15 minutes. A smaller peak increase could have gone unlogged. The copied save was updated during play. Long-session and repeat-visit stability remain open. The local archive `20261211-234109-quality-logo-skip-1gib` contains the run and its checkpoint.
 
-The quality-of-life candidate keeps Default as the initial setting and recommends Balanced. It exposes the tested reserve when the user explicitly selects experimental Quality. The logo generator reproduced the exact headset-tested overlay from the owned dump. Packaging carries the generator and an unchecked preference. The candidate’s new virtual archive path still needs a Windows startup and Continue check.
+The quality-of-life candidate keeps Default as the initial setting and recommends Balanced. The launcher defaults to a 9 m loading panel, with Original available as an override. It exposes the tested reserve when the user explicitly selects experimental Quality. The logo generator reproduced the exact headset-tested overlay from the owned dump. Packaging carries the generator and an unchecked preference. The candidate’s new virtual archive path still needs a Windows startup and Continue check.
+
+Candidate `8bca4a0` passed the Windows launcher suite and finished the 5,776-frame Balanced desktop replay at 1920 × 2160 per eye. GitHub Actions also built, tested, and packaged this revision. The local test stopped after the desktop replay. Its Windows executable was subsequently packaged and checksum-verified, and a separately extracted copy is ready for headset acceptance. [GitHub Actions build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48894801304)
 
 ## Provenance
 
