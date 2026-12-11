@@ -424,14 +424,15 @@ s32 MemoryManager::PoolCommit(VAddr virtual_addr, u64 size, MemoryProt prot, s32
         return ORBIS_KERNEL_ERROR_EINVAL;
     }
 
-    if (pool_budget <= size) {
+    if (size > pool_budget) {
         // If there isn't enough pooled memory to perform the mapping, return ENOMEM
-        LOG_ERROR(Kernel_Vmm, "Not enough pooled memory to perform mapping");
+        LOG_ERROR(Kernel_Vmm,
+                  "Pool commit at {:#x} requested {:#x} bytes with {:#x} pooled bytes available "
+                  "and {:#x} bytes of total direct memory",
+                  mapped_addr, size, pool_budget, total_direct_size);
         return ORBIS_KERNEL_ERROR_ENOMEM;
-    } else {
-        // Track how much pooled memory this commit will take
-        pool_budget -= size;
     }
+    pool_budget -= size;
 
     if (True(prot & MemoryProt::CpuWrite)) {
         // On PS4, read is appended to write mappings.
