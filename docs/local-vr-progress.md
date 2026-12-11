@@ -37,6 +37,12 @@ The Windows build at `ed8b5dc` consumed all 5,776 recorded frames in `20261211-0
 
 At 38.0–38.7 FPS, the reprojection thread spent 82–83% of the two slow gameplay windows waiting on `SubmitEndOfFrameQueue`. In the 52.2 FPS window it spent about 55% there. The median handover followed the queue wake by about 0.04 ms in gameplay. Handover-to-flip was roughly 6 ms in both the slower and faster windows. The trace identifies where the reprojection consumer waits. Timing the production and delivery of the graphics event is needed to tell whether the title submits late, the GPU command processor reaches the end-of-pipe packet late, or the signal itself is delayed.
 
+## End-of-frame signal trace
+
+The Windows build at `d8abed5` completed the 5,776-frame 300% route in `20261211-012810-186-2160px-ps4-pro-300pct-depth-shader-blit-branch-build-cpu-profile-frame-signals-route-replay`. Median gameplay was 44.1 FPS. Two graphics event queues share the `SubmitEndOfFrameQueue` name. The timings below use the reprojection thread's wakes and match them to the enclosing graphics interrupt.
+
+The end-of-frame command entered the graphics queue about 0.12 ms after the preceding end-of-frame interrupt in the slow 35 FPS window. It then waited a median 27.1 ms before the command processor started that list, compared with 19.5 ms at 52 FPS. The command's own processing took about 0.3 ms in both windows, and interrupt-to-wake took about 0.02 ms. The queue interval covers earlier work ahead of the marker. Attribute time within that interval before changing graphics scheduling.
+
 ## Follow-up from the headset trial
 
 - Use `Profile 300 Percent CPU on Desktop.bat` in the local experiments folder to replay the recorded route at 300% with the depth shader enabled. It records Windows CPU time by emulator thread every five seconds in `thread-cpu.csv`. `CorePercent` is relative to one logical processor. Compare it with the slow windows in `frame-timing.txt` to distinguish a busy thread from a wait. The replay from `20261211-001748-470-2160px-ps4-pro-300pct-depth-shader-blit-cpu-profile-route-replay` consumed all 5,776 frames. In the 62–109 s section, the GPU command processor peaked at 34.3% of one logical CPU and the game render thread at 24.2%. No sampled thread showed sustained saturation in those windows. The lowest gameplay window reached 30.1 FPS. Five-second averages cannot resolve short bursts or say where a thread was waiting.
