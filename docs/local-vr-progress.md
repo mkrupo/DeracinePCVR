@@ -84,7 +84,13 @@ The composed output from `3021098` shows the game's position-alignment warning a
 
 Windows build `07119f9` delivered that notification at frame 4821 and replayed all 5,003 samples. The composed frame at 4910 shows the flower description in both eyes. Both large readbacks completed again. This verifies the reading interaction on desktop from the recovered route.
 
-In the earlier timing pass, the 213 ms flip interval ended at frame 4826. The two large readbacks ran later, just before flip 4828, within a separate 191 ms interval. The timing trace places the two stalls and leaves the individual readback costs to be measured.
+In the earlier timing pass, the 213 ms flip interval ended at frame 4826. The large readbacks ran later, just before flip 4828, within a separate 191 ms interval. With the recenter event restored, Windows build `26175c6` completed all 5,003 replay samples and profiled three large readbacks around flip 4828. Total time was 50.0 ms across all three. Preparation and release accounted for 3.1 ms, submission and fence waits for 17.4 ms, and copying data back to guest memory for 29.5 ms. The latter includes any host memory invalidation. The replay also recorded flip intervals of 200 ms at frame 4826 and 239 ms at frame 4832, outside those three readbacks.
+
+## Presentation roadmap
+
+Confirm the star transition against the 2D-VR frame markers, then try placing its image at an explicit stereo distance while holding its angular size constant. An OpenXR quad provides position and size in 3D space. Keep the transition identified separately from the game's item-reading overlay. The distance setting changes where the eyes converge while the headset optics retain their fixed focal distance. Comfort needs a headset check. [OpenXR quad layers](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XrCompositionLayerQuad.html) · [Vergence and accommodation in headsets](https://pmc.ncbi.nlm.nih.gov/articles/PMC11371868/)
+
+An emulator-owned graphics panel can share one settings interface with desktop controls and replay tooling. Presentation sharpening and mirror settings are candidates for live comparison. OpenXR output scale can also become a live setting, with a swapchain recreation when the size changes. The guest render percentage currently comes from the saved `Engine.ini` at startup, and the host MSAA limit is set during Vulkan initialization. A live guest render-scale control would need a title-specific hook and validation of resized scene targets.
 
 ## Provenance
 
