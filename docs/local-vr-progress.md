@@ -47,7 +47,16 @@ The end-of-frame command entered the graphics queue about 0.12 ms after the prec
 
 The Windows build at `1c81f0b` completed the route in `20261211-151202-890-2160px-ps4-pro-300pct-depth-shader-blit-branch-build-cpu-profile-frame-signals-route-replay` at 2880 × 3240 per eye. Median gameplay was 43.5 FPS. In the 36.1 FPS and 49.7 FPS windows, preceding graphics lists spanned 99.2% of the end marker's queue residence. Median queue waits were 26.1 ms and 20.1 ms respectively. The list spans include any time those lists spent blocked. No individual tracked PM4 synchronization class accounted for a meaningful share of those steady windows at the 1 ms trace threshold.
 
-The next profile measures host wall time for graphics pipeline lookup, render-target preparation, resource binding, vertex and index buffer preparation, and depth alias recreation. Its stage timers can overlap. An independent Déraciné fork measured resource binding as its largest instrumented translation step. Its measurements came from a different build and scene. [Performance ledger](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/performance/target-ledger.md#5-target-summary)
+## Draw costs at 300%
+
+Windows build `2b24153` completed all 5,776 recorded frames in `20261211-152015-510-2160px-ps4-pro-300pct-depth-shader-blit-branch-build-cpu-profile-draw-costs-route-replay`. Both windows below used 2880 × 3240 per eye. Times are host wall time per frame. The scopes can overlap.
+
+| Replay window | FPS | Draws per frame | Resource binding | Pipeline lookup | Vertex and index preparation | Depth alias recreation |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 65 s | 36.0 | 1,878 | 13.84 ms | 2.04 ms | 3.76 ms | 3.21 ms |
+| 90 s | 49.0 | 966 | 9.74 ms | 1.12 ms | 2.09 ms | 3.13 ms |
+
+Depth alias recreation occurred about twice per frame and took 3.13–3.50 ms in steady gameplay windows. The s-ilent fork observed lower allocation costs and higher rendered FPS with a bounded image pool in two comparisons that each used the same executable for both runs. Its desktop tests used a different scene and settings. [Performance ledger](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/performance/target-ledger.md#5-target-summary) · [Image reuse validation](https://github.com/s-ilent/DeracinePCVR/blob/534e44d09dd6e9d02a62019c8388023c4d7f4d15/docs/performance/image-reuse-pool-validation.md)
 
 ## Follow-up from the headset trial
 
