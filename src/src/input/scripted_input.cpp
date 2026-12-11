@@ -3,6 +3,7 @@
 
 #include <array>
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -22,6 +23,7 @@
 #include "common/logging/log.h"
 #include "common/singleton.h"
 #include "common/thread.h"
+#include "core/libraries/system/systemservice.h"
 #include "core/vr/vr_runtime.h"
 #include "input/controller.h"
 #include "input/scripted_input.h"
@@ -425,6 +427,15 @@ struct VrRoute {
             if (std::getline(input, header) && header == VrRouteFormat) {
                 active = true;
                 LOG_INFO(Input, "Replaying VR route from {}", read_path);
+                if (const char* frame = std::getenv("SHADPS4_REPLAY_VR_RECENTER_FRAME")) {
+                    const std::string_view value{frame};
+                    const auto end = value.data() + value.size();
+                    const auto result = std::from_chars(value.data(), end, recenter_frame);
+                    if (result.ec != std::errc{} || result.ptr != end || recenter_frame == 0) {
+                        LOG_ERROR(Input, "Invalid VR route recenter frame {}", value);
+                        recenter_frame = 0;
+                    }
+                }
             } else {
                 LOG_ERROR(Input, "Invalid VR route recording {}", read_path);
                 input.close();
@@ -433,6 +444,7 @@ struct VrRoute {
     }
 
     bool active{};
+    u32 recenter_frame{};
     std::mutex mutex;
     std::ofstream output;
     std::ifstream input;
@@ -517,6 +529,14 @@ void OnVrRouteFrame(u32 frame_id) {
     }
     if (devices[0].tracked) {
         vr.UpdateHead(devices[0]);
+    }
+    if (frame_id == route.recenter_frame) {
+        // The poses already use the new origin. Deliver the event the title received live.
+        using namespace Libraries::SystemService;
+        OrbisSystemServiceEvent event{};
+        event.event_type = OrbisSystemServiceEventType::ResetVrPosition;
+        PushSystemServiceEvent(event);
+        LOG_INFO(Input, "Replayed view reset notification at frame {}", frame_id);
     }
     for (int hand = 0; hand < 2; ++hand) {
         vr.UpdateHand(hand, devices[hand + 1]);

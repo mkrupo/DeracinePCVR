@@ -15,3 +15,5 @@ For `wilted-flower`, continue from the cloned save, move to the character holdin
 The timing pass measures consecutive frame intervals at guest handover and desktop flip. Windows relative to the final grip press are 2.0 to 0.5 seconds before, 0.25 seconds before to 0.5 seconds after, and 1 to 3 seconds after. The report lists sample counts, median, 95th percentile, and maximum. To target a different grip event in an existing recording, pass `--grab-frame` to `measure`.
 
 The evidence pass saves both eye images before and after the grab. Check that the flower moves from the character to the player's hand before attributing the measurements to a successful pickup. The image readbacks run in their own pass so they cannot affect the reported frame times. Desktop flip cadence measures the emulator's presentation path. Headset presentation and tracking require a live check.
+
+If a V1 recording includes a recenter confirmed by the live log, use `measure --recenter-frame <frame>` at the frame where the recorded pose changes origin. This delivers the reset notification to the game while preserving the recorded poses and buttons.

@@ -8,6 +8,7 @@ param(
     [string]$ReplayRoute,
     [string]$RecordedFov,
     [int]$ReplayFrames,
+    [int]$RecenterFrame,
     [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
 )
 
@@ -16,6 +17,9 @@ if (Get-Process -Name shadps4 -ErrorAction SilentlyContinue) {
     throw 'Close the running game before starting the replay harness.'
 }
 if ($ReplayRoute -and $ReplayFrames -le 0) { throw 'The replay needs its expected frame count.' }
+if ($RecenterFrame -lt 0 -or $RecenterFrame -gt $ReplayFrames) {
+    throw 'The recenter frame must be inside a replay route.'
+}
 if ($CaptureFrames -and -not $ReplayRoute) { throw 'Image capture requires a desktop replay.' }
 $originalUser = Join-Path $Installation 'pc-vr\user'
 $buildOutput = Join-Path $Build 'build\win-x64'
@@ -65,6 +69,7 @@ $lines += @("game=$Game", 'menu=0', 'resolution=2160',
             'env=SHADPS4_FRAME_STATS=1', 'env=SHADPS4_VR_SCALE=0.75',
             'env=SHADPS4_SHADER_DEPTH_ALIAS=1', 'env=SHADPS4_DEPTH_ALIAS_REUSE=0')
 $controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY_VR_ROUTE',
+                   'SHADPS4_REPLAY_VR_RECENTER_FRAME',
                    'SHADPS4_RECORD_VR_ROUTE', 'SHADPS4_DBG_EYE_SCAN', 'SHADPS4_DBG_EYE_SCAN_FRAMES',
                    'SHADPS4_FRAME_WAIT_TRACE', 'SHADPS4_OPENXR', 'SHADPS4_FLUSH_DRAWS')
 foreach ($variable in $controlledEnv) {
@@ -72,6 +77,7 @@ foreach ($variable in $controlledEnv) {
 }
 if ($ReplayRoute) {
     $lines += @('headset=0', 'wait=0', "env=SHADPS4_REPLAY_VR_ROUTE=$ReplayRoute")
+    if ($RecenterFrame) { $lines += "env=SHADPS4_REPLAY_VR_RECENTER_FRAME=$RecenterFrame" }
     if ($CaptureFrames) {
         $lines += "env=SHADPS4_DBG_EYE_SCAN_FRAMES=$CaptureFrames"
     } else {

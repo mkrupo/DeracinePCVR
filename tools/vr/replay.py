@@ -131,6 +131,8 @@ def launch(args, destination, starting_home, settings, recording=None, frames=No
         count, _ = inspect_route(recording)
         command += ['-ReplayRoute', str(recording / 'vr-route.txt'), '-ReplayFrames', str(count),
                     '-RecordedFov', str(recording / FOV)]
+        if args.recenter_frame is not None:
+            command += ['-RecenterFrame', str(args.recenter_frame)]
     if frames:
         command += ['-CaptureFrames', ','.join(map(str, frames))]
     print(f'Run folder {destination}', flush=True)
@@ -138,6 +140,8 @@ def launch(args, destination, starting_home, settings, recording=None, frames=No
     log = (destination / LOG).read_text(encoding='utf-8-sig', errors='replace')
     if 'base eye: 2880x3240' not in log or 'Unhandled Exception' in log:
         raise ValueError(f'The run did not complete with the expected 300% eye size. See {destination / LOG}.')
+    if args.recenter_frame is not None and f'Replayed view reset notification at frame {args.recenter_frame}\n' not in log:
+        raise ValueError(f'The recorded view reset was missing. See {destination / LOG}.')
     return log
 
 
@@ -161,6 +165,8 @@ def measure(args, recording):
     count, inferred_grab = inspect_route(recording)
     if args.evidence_frames and any(frame < 1 or frame > count for frame in args.evidence_frames):
         raise ValueError(f'Evidence frames must be between 1 and {count}.')
+    if args.recenter_frame is not None and not 1 <= args.recenter_frame <= count:
+        raise ValueError(f'The recenter frame must be between 1 and {count}.')
     if args.evidence_only:
         capture_evidence(args, recording, args.evidence_frames)
         return
@@ -202,6 +208,8 @@ def main():
                               help='Capture these frames on a separate replay after the timing pass.')
     replay.add_argument('--evidence-only', action='store_true',
                         help='Capture evidence frames without a separate timing pass.')
+    replay.add_argument('--recenter-frame', type=int,
+                        help='Replay the game notification for a view reset recorded in the poses.')
     record = commands.add_parser('record-and-measure')
     record.add_argument('name', choices=['wilted-flower'])
     record.add_argument('--starting-save-route', required=True)
@@ -229,6 +237,7 @@ def main():
         args.grab_frame = None
         args.evidence_frames = None
         args.evidence_only = False
+        args.recenter_frame = None
     else:
         recording = select_route(args.lab, args.name)
     with render_profile(args.installation, args.game):
