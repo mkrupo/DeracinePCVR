@@ -125,6 +125,8 @@ An emulator-owned graphics panel can share one settings interface with desktop c
 
 The launcher now offers Default, Balanced at 200%, and Quality at 300% for CUSA11919 01.00. The two presets use PS4 Pro mode for the session, 75% OpenXR output scale, shader depth blits, and the 6 m panel. Depth image reuse remains separately opt-in. The emulator redirects the guest's `Engine.ini` lookup to a temporary copy that preserves other settings in ASCII or UTF-8 input files. Default follows the existing settings. Test the Windows candidate on both desktop profiles and verify one installation from its package before a stable release.
 
+Windows candidate `6ba425a` passed all 163 launcher checks. Both presets completed the 5,776-frame desktop baseline. Balanced rendered at 1920 × 2160 per eye with a median desktop flip interval of 18.04 ms and a 95th percentile of 24.79 ms. Quality rendered at 2880 × 3240 per eye with 22.77 and 30.45 ms respectively, over the same 2,888 second-half frames. The packaged ZIP matched its SHA-256 sidecar and contained the source-matched executable. A headset check of the packaged candidate is pending.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
