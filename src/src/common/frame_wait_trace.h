@@ -13,8 +13,8 @@ namespace Common::FrameWaitTrace {
 
 using Clock = std::chrono::steady_clock;
 
-// SHADPS4_FRAME_WAIT_TRACE=1 measures long waits. Mode 2 traces graphics signals and their consumer.
-enum class Mode { Off, Waits, Signals };
+// In addition to the basic frame timeline, modes 1 and 2 trace waits and signals respectively.
+enum class Mode { Off, Waits, Signals, Frames };
 
 inline Mode TraceMode() {
     static const Mode mode = [] {
@@ -23,7 +23,10 @@ inline Mode TraceMode() {
         if (value == "1") {
             return Mode::Waits;
         }
-        return value == "2" ? Mode::Signals : Mode::Off;
+        if (value == "2") {
+            return Mode::Signals;
+        }
+        return value == "frames" ? Mode::Frames : Mode::Off;
     }();
     return mode;
 }

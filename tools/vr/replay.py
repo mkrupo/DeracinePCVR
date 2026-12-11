@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Replay a named local VR recording, optionally profiling the final flower grab."""
+
+import argparse
+from contextlib import contextmanager
+from datetime import datetime
+import json
+import math
+import os
+from pathlib import Path
+import re
+import statistics
+import subprocess
+
+
+TRACE = re.compile(r'VR frame trace: frame=(\d+) stage=(handover|flip) t_us=(\d+)')
+LOG = Path('pc-vr/user/log/shad_log.txt')
+FOV = Path('pc-vr/user/vr_headset_fov.json')
+ENGINE = Path('gameproject/saved/config/ps4/engine.ini')
+PROFILE = b'[SystemSettings]\r\nr.ScreenPercentage=300\r\n'
+PHASES_US = {'before': (-2_000_000, -500_000),
+             'grab': (-250_000, 500_000),
+             'after': (1_000_000, 3_000_000)}
+
+
+def route_samples(path):
+    with path.open(encoding='ascii') as stream:
+        if stream.readline().strip() != 'SHADPS4_VR_ROUTE_V1':
+            raise ValueError(f'Unexpected VR route header in {path}.')
+        for frame, line in enumerate(stream, 1):
+            fields = line.split()
+            if len(fields) != 47 or fields[0] != str(frame):
+                raise ValueError(f'Incomplete sample at frame {frame} in {path}.')
+            yield frame, tuple(bool(int(fields[i]) & 2) for i in (29, 45))
+
+
+def inspect_route(recording):
+    if not (recording / 'initial-home').is_dir() or not (recording / 'settings.txt').is_file():
+        raise ValueError(f'The recording needs its starting save and settings in {recording}.')
+    previous = (False, False)
+    last_frame = 0
+    last_grab = None
+    for frame, grips in route_samples(recording / 'vr-route.txt'):
+        for hand, pressed in enumerate(grips):
+            if pressed and not previous[hand]:
+                last_grab = frame
+        previous = grips
+        last_frame = frame
+    if not last_frame:
+        raise ValueError(f'The recording has no frames in {recording}.')
+    return last_frame, last_grab
+
+
+def read_routes(lab):
+    path = lab / 'vr-routes.json'
+    return json.loads(path.read_text(encoding='utf-8-sig')) if path.is_file() else {}
+
+
+def select_route(lab, name):
+    try:
+        path = (lab / read_routes(lab)[name]).resolve()
+    except KeyError:
+        raise ValueError(f'No recording named {name!r} in {lab / "vr-routes.json"}.') from None
+    if not path.is_dir():
+        raise ValueError(f'The recording {name!r} is missing at {path}.')
+    return path
+
+
+def frame_times(log):
+    times = {'handover': {}, 'flip': {}}
+    for line in log.splitlines():
+        match = TRACE.search(line)
+        if match:
+            frame, stage, timestamp = match.groups()
+            key = int(frame)
+            if key in times[stage]:
+                raise ValueError(f'Duplicate {stage} timestamp for frame {key}.')
+            times[stage][key] = int(timestamp)
+    return times
+
+
+def summarize(times, grab):
+    report = {}
+    for stage, samples in times.items():
+        if grab not in samples:
+            raise ValueError(f'Missing {stage} timestamp for grab input frame {grab}.')
+        zero = samples[grab]
+        if min(samples.values()) > zero - 2_000_000 or max(samples.values()) < zero + 3_000_000:
+            raise ValueError(f'Insufficient {stage} samples on either side of the grab.')
+        report[stage] = {}
+        for phase, (begin, end) in PHASES_US.items():
+            deltas = sorted((timestamp - samples[frame - 1]) / 1000
+                            for frame, timestamp in samples.items()
+                            if frame - 1 in samples and begin <= timestamp - zero < end)
+            if len(deltas) < 3 or deltas[0] <= 0:
+                raise ValueError(f'Incomplete {stage} timings for the {phase} phase.')
+            report[stage][phase] = {
+                'frames': len(deltas),
+                'median_ms': round(statistics.median(deltas), 3),
+                'p95_ms': round(deltas[math.ceil(0.95 * len(deltas)) - 1], 3),
+                'max_ms': round(deltas[-1], 3),
+            }
+    return report
+
+
+@contextmanager
+def render_profile(installation, game):
+    original = installation / 'games/CUSA11919'
+    for relative in ('eboot.bin', 'gameproject/content/paks/gameproject-ps4.pak'):
+        if not (game / relative).is_file() or (game / relative).samefile(original / relative):
+            raise ValueError('Provide an independent copy of the CUSA11919 base game.')
+    ini = game / ENGINE
+    ini.parent.mkdir(parents=True, exist_ok=True)
+    with ini.open('xb') as file:
+        file.write(PROFILE)
+    try:
+        yield
+    finally:
+        if ini.is_file() and ini.read_bytes() == PROFILE:
+            ini.unlink()
+
+
+def launch(args, destination, starting_home, settings, recording=None, frames=None):
+    powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    command = [str(powershell), '-NoProfile', '-ExecutionPolicy', 'Bypass',
+               '-File', str(Path(__file__).with_suffix('.ps1')),
+               '-Installation', str(args.installation), '-Build', str(args.build),
+               '-Game', str(args.game / 'eboot.bin'), '-Run', str(destination),
+               '-StartingHome', str(starting_home), '-Settings', str(settings)]
+    if recording:
+        count, _ = inspect_route(recording)
+        command += ['-ReplayRoute', str(recording / 'vr-route.txt'), '-ReplayFrames', str(count),
+                    '-RecordedFov', str(recording / FOV)]
+    if frames:
+        command += ['-CaptureFrames', ','.join(map(str, frames))]
+    print(f'Run folder {destination}', flush=True)
+    subprocess.run(command, check=True)
+    log = (destination / LOG).read_text(encoding='utf-8-sig', errors='replace')
+    if 'base eye: 2880x3240' not in log or 'Unhandled Exception' in log:
+        raise ValueError(f'The run did not complete with the expected 300% eye size. See {destination / LOG}.')
+    return log
+
+
+def new_run(lab, label):
+    captures = lab / 'performance-captures'
+    captures.mkdir(parents=True, exist_ok=True)
+    return captures / f'{datetime.now():%Y%m%d-%H%M%S-%f}-{label}'
+
+
+def measure(args, recording):
+    count, inferred_grab = inspect_route(recording)
+    destination = new_run(args.lab, f'{args.name}-timing')
+    log = launch(args, destination, recording / 'initial-home', recording / 'settings.txt', recording)
+    if args.name != 'wilted-flower' and args.grab_frame is None:
+        return
+    grab = args.grab_frame or inferred_grab
+    if grab is None or not 1 < grab < count:
+        raise ValueError('The recording has no usable grab input. Specify its frame with --grab-frame.')
+    times = frame_times(log)
+    report = summarize(times, grab)
+    handovers = times['handover']
+    frames = [min(handovers, key=lambda frame: abs(handovers[frame] - handovers[grab] - offset))
+              for offset in (-800_000, 800_000, 1_800_000)]
+    report_path = destination / 'interaction-timing.json'
+    report_path.write_text(json.dumps({'grab_input_frame': grab, 'stages': report,
+                                      'evidence_frames': frames}, indent=2) + '\n', encoding='utf-8')
+    print(f'Saved interaction timings in {report_path}', flush=True)
+    evidence = new_run(args.lab, f'{args.name}-evidence')
+    launch(args, evidence, recording / 'initial-home', recording / 'settings.txt', recording, frames)
+    images = evidence / 'pc-vr/user/eye_scan'
+    if not all((images / f'{frame:06}-replay-{eye}.png').is_file()
+               for frame in frames for eye in ('L', 'R')):
+        raise ValueError(f'Expected both eyes for frames {frames}. See {images}.')
+    print(f'Saved desktop pickup evidence in {images}', flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--lab', type=Path, required=True, help='Local experiment directory.')
+    parser.add_argument('--installation', type=Path, help='Working installation read as input.')
+    parser.add_argument('--build', type=Path, help='Separate checkout with a Windows build and manifest.')
+    parser.add_argument('--game', type=Path, help='Separate copy of the base game.')
+    commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('list', help='List named route inputs and their frame counts.')
+    replay = commands.add_parser('measure')
+    replay.add_argument('name')
+    replay.add_argument('--grab-frame', type=int)
+    record = commands.add_parser('record-and-measure')
+    record.add_argument('name', choices=['wilted-flower'])
+    record.add_argument('--starting-save-route', required=True)
+    args = parser.parse_args()
+    args.lab = args.lab.resolve()
+    if args.command == 'list':
+        for name in read_routes(args.lab):
+            folder = select_route(args.lab, name)
+            count, _ = inspect_route(folder)
+            print(f'{name}    {count} frames    {folder}')
+        return
+    if os.name != 'nt' or not all((args.installation, args.build, args.game)):
+        parser.error('Recording and replay require Windows Python, --installation, --build and --game.')
+    args.installation = args.installation.resolve()
+    args.game = args.game.resolve()
+    args.build = args.build.resolve()
+    recording = None
+    if args.command == 'record-and-measure':
+        routes = read_routes(args.lab)
+        if args.name in routes:
+            raise ValueError(f'{args.name!r} already exists. Use measure to replay it.')
+        start = select_route(args.lab, args.starting_save_route)
+        args.grab_frame = None
+    else:
+        recording = select_route(args.lab, args.name)
+    with render_profile(args.installation, args.game):
+        if recording is None:
+            recording = new_run(args.lab, f'{args.name}-route-record')
+            launch(args, recording, start / 'initial-home', start / 'settings.txt')
+            _, grab = inspect_route(recording)
+            if grab is None:
+                raise ValueError(f'No grip press was recorded in {recording}.')
+            routes[args.name] = recording.relative_to(args.lab).as_posix()
+            staged = args.lab / 'vr-routes.json.tmp'
+            staged.write_text(json.dumps(routes, indent=2) + '\n', encoding='utf-8')
+            staged.replace(args.lab / 'vr-routes.json')
+        measure(args, recording)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        raise SystemExit(str(error)) from error

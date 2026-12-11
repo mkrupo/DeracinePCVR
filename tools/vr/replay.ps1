@@ -1,0 +1,120 @@
+param(
+    [Parameter(Mandatory = $true)][string]$Installation,
+    [Parameter(Mandatory = $true)][string]$Build,
+    [Parameter(Mandatory = $true)][string]$Game,
+    [Parameter(Mandatory = $true)][string]$Run,
+    [Parameter(Mandatory = $true)][string]$StartingHome,
+    [Parameter(Mandatory = $true)][string]$Settings,
+    [string]$ReplayRoute,
+    [string]$RecordedFov,
+    [int]$ReplayFrames,
+    [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
+)
+
+$ErrorActionPreference = 'Stop'
+if (Get-Process -Name shadps4 -ErrorAction SilentlyContinue) {
+    throw 'Close the running game before starting the replay harness.'
+}
+if ($ReplayRoute -and $ReplayFrames -le 0) { throw 'The replay needs its expected frame count.' }
+if ($CaptureFrames -and -not $ReplayRoute) { throw 'Image capture requires a desktop replay.' }
+$originalUser = Join-Path $Installation 'pc-vr\user'
+$buildOutput = Join-Path $Build 'build\win-x64'
+$emulator = Join-Path $buildOutput 'shadPS4.exe'
+$manifestFile = Join-Path $buildOutput 'build-info.json'
+$manifest = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json
+$revision = & git -C $Build rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $manifest.source_sha -ne $revision -or
+    (Get-FileHash -LiteralPath $emulator -Algorithm SHA256).Hash -ne $manifest.exe_sha256) {
+    throw 'The executable must match the Windows build checkout and its manifest.'
+}
+if (-not (Test-Path -LiteralPath $StartingHome -PathType Container)) {
+    throw 'The starting save directory is missing.'
+}
+$runVr = Join-Path $Run 'pc-vr'
+$userDir = Join-Path $runVr 'user'
+New-Item -ItemType Directory -Path $Run | Out-Null
+New-Item -ItemType Directory -Path $userDir | Out-Null
+Copy-Item -LiteralPath $emulator, $manifestFile, (Join-Path $Build 'pc-vr\launch.ps1') -Destination $runVr
+foreach ($entry in 'config.json', 'keys.json', 'users.json', 'sys_modules', 'fonts',
+                   'input_config', 'patches', 'custom_modules', 'custom_configs', 'vr_headset_fov.json') {
+    $item = Join-Path $originalUser $entry
+    if (Test-Path -LiteralPath $item) {
+        Copy-Item -LiteralPath $item -Recurse -Destination $userDir
+    }
+}
+Copy-Item -LiteralPath $StartingHome -Recurse -Destination (Join-Path $userDir 'home')
+if (-not $ReplayRoute) {
+    Copy-Item -LiteralPath (Join-Path $userDir 'home') -Recurse -Destination (Join-Path $Run 'initial-home')
+}
+if ($RecordedFov -and (Test-Path -LiteralPath $RecordedFov -PathType Leaf)) {
+    Copy-Item -LiteralPath $RecordedFov -Destination (Join-Path $userDir 'vr_headset_fov.json') -Force
+}
+$config = Join-Path $userDir 'config.json'
+$json = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
+$json.General.neo_mode = $true
+[IO.File]::WriteAllText($config, ($json | ConvertTo-Json -Depth 20), [Text.UTF8Encoding]::new($false))
+
+$profile = Join-Path $Run 'settings.txt'
+$lines = @(Get-Content -LiteralPath $Settings | Where-Object {
+    $_ -notmatch '^\s*(game|headset|menu|resolution|wait|log_filter)\s*=' -and $_ -notmatch '^\s*env\s*='
+})
+$lines += @("game=$Game", 'menu=0', 'resolution=2160',
+            'log_filter=*:Warning Core.Vr:Info Config:Info Render.Vulkan:Info Input:Info',
+            'env=SHADPS4_FRAME_STATS=1', 'env=SHADPS4_VR_SCALE=0.75',
+            'env=SHADPS4_SHADER_DEPTH_ALIAS=1', 'env=SHADPS4_DEPTH_ALIAS_REUSE=0')
+$controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY_VR_ROUTE',
+                   'SHADPS4_RECORD_VR_ROUTE', 'SHADPS4_DBG_EYE_SCAN', 'SHADPS4_DBG_EYE_SCAN_FRAMES',
+                   'SHADPS4_FRAME_WAIT_TRACE', 'SHADPS4_OPENXR', 'SHADPS4_FLUSH_DRAWS')
+foreach ($variable in $controlledEnv) {
+    Remove-Item -LiteralPath "Env:$variable" -ErrorAction SilentlyContinue
+}
+if ($ReplayRoute) {
+    $lines += @('headset=0', 'wait=0', "env=SHADPS4_REPLAY_VR_ROUTE=$ReplayRoute")
+    if ($CaptureFrames) {
+        $lines += "env=SHADPS4_DBG_EYE_SCAN_FRAMES=$CaptureFrames"
+    } else {
+        $lines += 'env=SHADPS4_FRAME_WAIT_TRACE=frames'
+    }
+} else {
+    $lines += @('headset=1', "env=SHADPS4_RECORD_VR_ROUTE=$(Join-Path $Run 'vr-route.txt')")
+}
+$lines | Set-Content -LiteralPath $profile -Encoding UTF8
+
+$launcher = Join-Path $runVr 'launch.ps1'
+$powershell = Join-Path $PSHOME 'powershell.exe'
+$log = Join-Path $userDir 'log\shad_log.txt'
+if (-not $ReplayRoute) {
+    Write-Host 'Recording from a copy of the starting save. Close the game window when finished.'
+    & $powershell -NoProfile -ExecutionPolicy Bypass -File $launcher -SettingsFile $profile -NoMenu
+    exit $LASTEXITCODE
+}
+
+$launchArgs = @{
+    FilePath = $powershell
+    WorkingDirectory = $runVr
+    NoNewWindow = $true
+    PassThru = $true
+    ArgumentList = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" -SettingsFile "{1}" -NoMenu' -f $launcher, $profile
+}
+$session = Start-Process @launchArgs
+$deadline = (Get-Date).AddSeconds([math]::Max(180, $ReplayFrames / 15 + 60))
+$finished = $false
+while (-not $session.HasExited -and (Get-Date) -lt $deadline) {
+    if (Test-Path -LiteralPath $log) {
+        $finished = Select-String -LiteralPath $log -Pattern "VR route replay finished before frame $($ReplayFrames + 1)$" -Quiet
+        if ($finished -or (Select-String -LiteralPath $log -Pattern 'Invalid VR route|Could not read VR route|Unhandled Exception' -Quiet)) {
+            break
+        }
+    }
+    Start-Sleep -Seconds 1
+}
+$trialExe = Join-Path $runVr 'shadPS4.exe'
+$gameProcess = Get-Process -Name shadps4 -ErrorAction SilentlyContinue |
+    Where-Object Path -eq $trialExe | Select-Object -First 1
+if ($gameProcess -and -not $gameProcess.HasExited) {
+    if ($gameProcess.CloseMainWindow()) { [void]$gameProcess.WaitForExit(15000) }
+    if (-not $gameProcess.HasExited) { throw 'Close the desktop replay window to finish.' }
+    if ($gameProcess.ExitCode -ne 0) { throw "The replay emulator exited with $($gameProcess.ExitCode). See $log." }
+}
+if (-not $finished) { throw "The replay stopped before frame $ReplayFrames. See $log." }
+Write-Host "Desktop replay completed. Log $log"

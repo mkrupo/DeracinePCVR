@@ -32,6 +32,7 @@
 #include <array>
 #include <atomic>
 #include <cctype>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <csetjmp>
@@ -672,7 +673,7 @@ static u32 LookAtPair(std::string_view what, const std::array<Tiles, 2>& tiles,
 
 /// `pictures`: the left eye, the right eye and, where there is one, the picture handed to the
 /// headset's app with both eyes side by side.
-static void Look(const std::vector<ScreenshotReadback>& pictures, u32 frame_id) {
+static void Look(const std::vector<ScreenshotReadback>& pictures, u32 frame_id, bool requested) {
     using Clock = std::chrono::steady_clock;
     static const auto first = Clock::now();
     static u32 saved = 0;
@@ -688,7 +689,19 @@ static void Look(const std::vector<ScreenshotReadback>& pictures, u32 frame_id) 
         if (!ConvertReadbackToRgba8(pictures[eye], eyes[eye])) {
             return;
         }
-        eye_tiles[eye] = Measure(eyes[eye], pictures[eye].width, pictures[eye].height);
+        if (!requested) {
+            eye_tiles[eye] = Measure(eyes[eye], pictures[eye].width, pictures[eye].height);
+        }
+    }
+    const auto dir = Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "eye_scan";
+    if (requested) {
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        for (u32 eye = 0; eye < 2; ++eye) {
+            WritePng(dir / fmt::format("{:06}-replay-{}.png", frame_id, eye == 0 ? "L" : "R"),
+                     eyes[eye], pictures[eye].width, pictures[eye].height);
+        }
+        return;
     }
     std::vector<u8> copy;
     std::array<std::vector<u8>, 2> halves;
@@ -715,7 +728,6 @@ static void Look(const std::vector<ScreenshotReadback>& pictures, u32 frame_id) 
         told += LookAtPair("as handed to the headset", copy_tiles, copy_before, found);
     }
     finds += told;
-    const auto dir = Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "eye_scan";
     const auto save = [&](std::string_view kind) {
         std::error_code ec;
         std::filesystem::create_directories(dir, ec);
@@ -1348,8 +1360,29 @@ HmdFrames Presenter::PrepareHmdFrame(const Libraries::VideoOut::HmdFrame& hmd_fr
         const char* value = std::getenv("SHADPS4_DBG_EYE_SCAN");
         return value != nullptr ? static_cast<u32>(std::max(0, std::atoi(value))) : 0u;
     }();
+    // Explicit frame captures are used on a separate replay from the frame timing pass.
+    static const auto capture_frames = [] {
+        std::vector<u32> frames;
+        const char* value = std::getenv("SHADPS4_DBG_EYE_SCAN_FRAMES");
+        if (value) {
+            std::string_view remaining{value};
+            while (!remaining.empty()) {
+                const auto token = remaining.substr(0, remaining.find(','));
+                u32 frame{};
+                const auto end = token.data() + token.size();
+                const auto result = std::from_chars(token.data(), end, frame);
+                if (result.ec == std::errc{} && result.ptr == end && frame != 0) {
+                    frames.push_back(frame);
+                }
+                remaining.remove_prefix(std::min(remaining.size(), token.size() + 1));
+            }
+        }
+        return frames;
+    }();
+    const bool capture_frame = std::ranges::find(capture_frames, frame_id) != capture_frames.end();
     std::shared_ptr<std::vector<ScreenshotReadback>> eye_scan;
-    if (eye_scan_every > 0 && frame_id % eye_scan_every == 0 && !EyeScan::busy.exchange(true)) {
+    if (capture_frame ||
+        (eye_scan_every > 0 && frame_id % eye_scan_every == 0 && !EyeScan::busy.exchange(true))) {
         eye_scan = std::make_shared<std::vector<ScreenshotReadback>>();
         eye_scan->reserve(2);
     }
@@ -1504,7 +1537,7 @@ HmdFrames Presenter::PrepareHmdFrame(const Libraries::VideoOut::HmdFrame& hmd_fr
         if (has_overlay) {
             pp_pass.RenderOverlay(cmdbuf, overlay_regions_for(*frame), *frame);
         }
-        if (exported && eye_scan) {
+        if (exported && eye_scan && !capture_frame) {
             // What the headset's app gets, as the eye copy left it (in the general layout).
             const auto copy_barrier = [&](vk::PipelineStageFlags2 src_stage,
                                           vk::AccessFlags2 src_access,
@@ -1561,9 +1594,11 @@ HmdFrames Presenter::PrepareHmdFrame(const Libraries::VideoOut::HmdFrame& hmd_fr
     }
     DebugState.game_resolution = {eye_width * 2, eye_height};
     if (eye_scan) {
-        draw_scheduler.DeferPriorityOperation([eye_scan, frame_id]() {
-            EyeScan::Look(*eye_scan, frame_id);
-            EyeScan::busy = false;
+        draw_scheduler.DeferPriorityOperation([eye_scan, frame_id, capture_frame]() {
+            EyeScan::Look(*eye_scan, frame_id, capture_frame);
+            if (!capture_frame) {
+                EyeScan::busy = false;
+            }
         });
     }
 
