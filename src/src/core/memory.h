@@ -347,6 +347,9 @@ private:
     u64 total_flexible_size{};
     u64 flexible_usage{};
     u64 pool_budget{};
+    u64 pool_capacity{};
+    u64 pool_logged_peak{};
+    u64 pool_decommitted{};
     s32 sdk_version{};
     Vulkan::Rasterizer* rasterizer{};
 

@@ -276,6 +276,7 @@ PAddr MemoryManager::PoolExpand(PAddr search_start, PAddr search_end, u64 size, 
 
     // Track how much dmem was allocated for pools.
     pool_budget += size;
+    pool_capacity += size;
 
     return mapping_start;
 }
@@ -444,9 +445,21 @@ s32 MemoryManager::PoolCommit(VAddr virtual_addr, u64 size, MemoryProt prot, s32
                   "Pool commit at {:#x} requested {:#x} bytes with {:#x} pooled bytes available "
                   "and {:#x} bytes of total direct memory",
                   mapped_addr, size, pool_budget, total_direct_size);
+        if (EmulatorSettings.GetRenderProfilePoolReserveInMBytes() != 0) {
+            LOG_ERROR(Kernel_Vmm, "Pool at failure: {:#x} bytes in use, {:#x} bytes returned",
+                      pool_capacity - pool_budget, pool_decommitted);
+        }
         return ORBIS_KERNEL_ERROR_ENOMEM;
     }
     pool_budget -= size;
+    const auto pool_used = pool_capacity - pool_budget;
+    if (EmulatorSettings.GetRenderProfilePoolReserveInMBytes() != 0 &&
+        pool_used >= pool_logged_peak + 128_MB) {
+        pool_logged_peak = pool_used;
+        LOG_WARNING(Kernel_Vmm,
+                    "Pool high water: {:#x} bytes in use, {:#x} free, {:#x} returned",
+                    pool_used, pool_budget, pool_decommitted);
+    }
 
     if (True(prot & MemoryProt::CpuWrite)) {
         // On PS4, read is appended to write mappings.
@@ -866,6 +879,7 @@ s32 MemoryManager::PoolDecommit(VAddr virtual_addr, u64 size) {
         if (vma_base.type == VMAType::Pooled) {
             // Track how much pooled memory is decommitted
             pool_budget += size_in_vma;
+            pool_decommitted += size_in_vma;
 
             // Re-pool the direct memory used by this mapping
             u64 size_to_free = size_in_vma;

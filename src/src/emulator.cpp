@@ -337,9 +337,16 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
         mount_temp_dir);
     EmulatorSettings.SetNeoForRenderProfile(render_percentage != 0);
     const char* pool_override = std::getenv("SHADPS4_DERACINE_QUALITY_POOL_RESERVE");
-    const bool reserve_quality_pool =
-        render_percentage == 300 && pool_override && std::string_view{pool_override} == "1";
-    EmulatorSettings.SetRenderProfilePoolReserveInMBytes(reserve_quality_pool ? 256 : 0);
+    int pool_reserve_mib = 0;
+    if (render_percentage == 300 && pool_override) {
+        const std::string_view reserve{pool_override};
+        if (reserve == "1" || reserve == "256") {
+            pool_reserve_mib = 256;
+        } else if (reserve == "1024") {
+            pool_reserve_mib = 1024;
+        }
+    }
+    EmulatorSettings.SetRenderProfilePoolReserveInMBytes(pool_reserve_mib);
 
     LOG_INFO(Loader, "Starting shadps4 emulator v{} ", Common::g_version);
     LOG_INFO(Loader, "Revision {}", Common::g_scm_rev);
