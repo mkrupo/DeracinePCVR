@@ -67,6 +67,11 @@ u32 PrepareDeracineRenderProfile(std::string_view serial, std::string_view versi
                                  const std::filesystem::path& existing_ini,
                                  const std::filesystem::path& temp_folder);
 
+/// Exposes an opt-in, locally prepared logo archive to the game's package loader.
+void PrepareDeracineLogoOverlay(std::string_view serial, std::string_view version,
+                                const std::filesystem::path& user_folder);
+const std::filesystem::path& DeracineLogoOverlay(std::string_view guest_directory);
+
 /// Called when the title's executable is in memory, before any of it runs: the sizes the title
 /// draws at, and the memory it sets aside for that, are written into it where they are larger,
 /// and its physics are made to take each step with the time step its bodies were moved for

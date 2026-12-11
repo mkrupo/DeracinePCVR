@@ -335,6 +335,8 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     const u32 render_percentage = Core::KnownTitle::PrepareDeracineRenderProfile(
         id, app_version, mnt->GetHostPath("/app0/gameproject/saved/config/ps4/engine.ini"),
         mount_temp_dir);
+    Core::KnownTitle::PrepareDeracineLogoOverlay(
+        id, app_version, Common::FS::GetUserPath(Common::FS::PathType::UserDir));
     EmulatorSettings.SetNeoForRenderProfile(render_percentage != 0);
     const char* pool_override = std::getenv("SHADPS4_DERACINE_QUALITY_POOL_RESERVE");
     int pool_reserve_mib = 0;

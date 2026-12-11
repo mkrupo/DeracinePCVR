@@ -222,10 +222,16 @@ Check "Render profile does not apply to the update" (Get-RenderProfile "CUSA1191
 Check "Render profile does not apply to another edition" (Get-RenderProfile "CUSA10860" "01.00") "default"
 $settings["graphics"] = "unknown"
 Check "Unknown profile falls back to existing settings" (Get-RenderProfile "CUSA11919" "01.00") "default"
+$env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = $null
 Set-RenderProfile "balanced"
 Check "Balanced uses 200 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "200"
+Check "Balanced leaves the pool reserve disabled" ([bool]$env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE) $false
 Set-RenderProfile "quality"
 Check "Quality uses 300 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
+Check "Quality uses the tested 1 GiB pool reserve" $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE "1024"
+$env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "256"
+Set-RenderProfile "quality"
+Check "Quality respects an existing reserve override" $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE "256"
 $script:settings = [ordered]@{}
 $script:menuAction = "choose"
 function Show-Form($form) {
@@ -297,6 +303,7 @@ function Show-Form($form) {
     Check "Menu offers Default, Balanced and Quality" $graphics.Items.Count 3
     Check "Menu initially selects Default graphics" $graphics.SelectedIndex 0
     Check "Preset menu has Graphics Options" $form.Controls["openGraphicsOptions"].Text "Graphics Options..."
+    Check "Menu hides logo option without a local overlay" ($null -eq $form.Controls["skipIntro"]) $true
     foreach ($control in $form.Controls) {
         Check "Preset menu bounds contain $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
     }
@@ -342,6 +349,36 @@ Set-GraphicsOverrides
 Check "Output scale overrides Quality's presentation scale" $env:SHADPS4_VR_SCALE "1.0"
 Check "Original loading depth overrides the 6 m preset" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "0"
 Check "Presentation options retain Quality's game render scale" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
+
+Check "No overlay is available in an empty user folder" (Test-LogoOverlay $base) $false
+$overlayFolder = Join-Path $base "logo-overlay"
+[void][System.IO.Directory]::CreateDirectory($overlayFolder)
+Set-Content (Join-Path $overlayFolder "gameproject-ps4_999_P.pak") "invalid test overlay"
+Check "An incorrect overlay does not enable the logo option" (Test-LogoOverlay $base) $false
+
+$script:logoMenuCancel = $false
+function Show-Form($form) {
+    $script:menuForm = $form
+    $skip = $form.Controls["skipIntro"]
+    Check "Logo option is visible with local support" ($null -ne $skip) $true
+    Check "Logo option fits the launcher window" $form.ClientRectangle.Contains($skip.Bounds) $true
+    if ($script:logoMenuCancel) {
+        Check "Logo option restores the saved selection" $skip.Checked $true
+        $skip.Checked = $false
+        return [System.Windows.Forms.DialogResult]::Cancel
+    }
+    Check "Logo option is unchecked by default" $skip.Checked $false
+    $skip.Checked = $true
+    return [System.Windows.Forms.DialogResult]::OK
+}
+Check "Logo option can be enabled before Play" (Show-Menu $true $true) $true
+$script:menuForm.Dispose()
+Check "Play saves the logo option" (Setting "skip_intro") "1"
+$script:logoMenuCancel = $true
+Check "Closing the launcher cancels the logo choice" (Show-Menu $true $true) $false
+$script:menuForm.Dispose()
+Read-Settings
+Check "Cancel preserves the original logo choice" (Setting "skip_intro") "1"
 
 [System.IO.Directory]::Delete($base, $true)
 "failed: $failed"

@@ -5,6 +5,7 @@ games/*
 # Emulator user data, logs and saves
 pc-vr/user/log/
 pc-vr/user/sys_modules/
+/pc-vr/user/logo-overlay/
 pc-vr/user/home/
 pc-vr/user/cache/
 pc-vr/user/crash_dumps/

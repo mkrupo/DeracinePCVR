@@ -73,7 +73,7 @@ if ($DiagnosticLog) { $json.Log.sync = $true }
 
 $profile = Join-Path $Run 'settings.txt'
 $lines = @(Get-Content -LiteralPath $Settings | Where-Object {
-    $_ -notmatch '^\s*(game|graphics|headset|menu|resolution|wait|log_filter|vr_scale|loading_panel_distance)\s*=' -and $_ -notmatch '^\s*env\s*='
+    $_ -notmatch '^\s*(game|graphics|headset|menu|resolution|wait|log_filter|vr_scale|loading_panel_distance|skip_intro)\s*=' -and $_ -notmatch '^\s*env\s*='
 })
 $logFilter = '*:Warning Core.Vr:Info Config:Info Render.Vulkan:Info Input:Info'
 if ($CaptureFrames -or $DiagnosticLog) { $logFilter += ' Lib.Hmd:Info' }
@@ -81,13 +81,15 @@ if ($GraphicsProfile -ne 'default') { $logFilter += ' Core:Info' }
 $lines += @("game=$Game", "graphics=$GraphicsProfile", 'menu=0', 'resolution=2160',
             "log_filter=$logFilter",
             'env=SHADPS4_FRAME_STATS=1', 'env=SHADPS4_VR_SCALE=0.75',
+            'env=SHADPS4_DERACINE_QUALITY_POOL_RESERVE=0',
             'env=SHADPS4_SHADER_DEPTH_ALIAS=1', "env=SHADPS4_DEPTH_ALIAS_REUSE=$DepthAliasReuse")
 $controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY_VR_ROUTE',
                    'SHADPS4_REPLAY_VR_RECENTER_FRAME',
                    'SHADPS4_RECORD_VR_ROUTE', 'SHADPS4_DBG_EYE_SCAN', 'SHADPS4_DBG_EYE_SCAN_FRAMES',
                    'SHADPS4_FRAME_WAIT_TRACE', 'SHADPS4_OPENXR', 'SHADPS4_FLUSH_DRAWS',
                    'SHADPS4_DBG_CALL_TIMES',
-                   'SHADPS4_XR_2D_PANEL_DISTANCE_M', 'SHADPS4_DERACINE_RENDER_SCALE')
+                   'SHADPS4_XR_2D_PANEL_DISTANCE_M', 'SHADPS4_DERACINE_RENDER_SCALE',
+                   'SHADPS4_DERACINE_SKIP_OPENING_LOGOS', 'SHADPS4_DERACINE_QUALITY_POOL_RESERVE')
 foreach ($variable in $controlledEnv) {
     Remove-Item -LiteralPath "Env:$variable" -ErrorAction SilentlyContinue
 }

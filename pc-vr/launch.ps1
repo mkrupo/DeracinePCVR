@@ -65,7 +65,20 @@ function Set-RenderProfile([string]$profile) {
     $env:SHADPS4_VR_SCALE = "0.75"
     $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
     $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "6"
+    if ($profile -eq "quality" -and -not $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE) {
+        $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "1024"
+    }
 }
+
+function Test-LogoOverlay([string]$userFolder) {
+    $pak = Join-Path $userFolder "logo-overlay\gameproject-ps4_999_P.pak"
+    if (-not (Test-Path -LiteralPath $pak -PathType Leaf)) { return $false }
+    try {
+        $hash = (Get-FileHash -LiteralPath $pak -Algorithm SHA256 -ErrorAction Stop).Hash
+        return $hash -eq "576ee578774c1c27dba2591b443d87761596e58b968b690b607d7927fe542b02"
+    } catch { return $false }
+}
+
 function Set-GraphicsOverrides {
     $scale = Setting "vr_scale"
     if ($scale -in @("0.75", "1.0")) { $env:SHADPS4_VR_SCALE = $scale }
@@ -737,11 +750,12 @@ function Show-GraphicsOptions([hashtable]$pending) {
     } finally { $form.Dispose() }
 }
 
-function Show-Menu([bool]$supportsRenderProfiles = $false) {
+function Show-Menu([bool]$supportsRenderProfiles = $false, [bool]$supportsLogoSkip = $false) {
 
     $form = New-Object System.Windows.Forms.Form
     $form.Text = "Deracine PC VR"
     $height = if ($supportsRenderProfiles) { 462 } else { 404 }
+    if ($supportsLogoSkip) { $height += 34 }
     $form.ClientSize = New-Object System.Drawing.Size(560, $height)
     $form.StartPosition = "CenterScreen"
     $form.FormBorderStyle = "FixedDialog"
@@ -769,7 +783,7 @@ function Show-Menu([bool]$supportsRenderProfiles = $false) {
         $graphics.Name = "graphics"
         $graphics.DropDownStyle = "DropDownList"
         $profiles = @("default", "balanced", "quality")
-        $graphics.Items.AddRange(@("Default (existing settings)", "Balanced (200%, recommended)", "Quality (300%)"))
+        $graphics.Items.AddRange(@("Default (existing settings)", "Balanced (200%, recommended)", "Quality (300%, experimental)"))
         $graphics.SelectedIndex = [array]::IndexOf($profiles, (Get-RenderProfile "CUSA11919" "01.00"))
         $graphics.SetBounds(16, $y + 22, 248, 26)
         $form.Controls.Add($graphics)
@@ -882,6 +896,16 @@ function Show-Menu([bool]$supportsRenderProfiles = $false) {
     $form.Controls.Add($desktopCrop)
     $y += 40
 
+    if ($supportsLogoSkip) {
+        $skipIntro = New-Object System.Windows.Forms.CheckBox
+        $skipIntro.Name = "skipIntro"
+        $skipIntro.Text = "Skip opening logos"
+        $skipIntro.Checked = (Setting "skip_intro" "0") -eq "1"
+        $skipIntro.SetBounds(16, $y - 2, 440, 26)
+        $form.Controls.Add($skipIntro)
+        $y += 34
+    }
+
     $again = New-Object System.Windows.Forms.CheckBox
     $again.Text = "Show this window at every start"
     $again.Checked = (Setting "menu" "1") -ne "0"
@@ -907,6 +931,7 @@ function Show-Menu([bool]$supportsRenderProfiles = $false) {
         Save-Setting "graphics" ($profiles[$graphics.SelectedIndex])
         foreach ($key in $graphicsOverrides.Keys) { Save-Setting $key $graphicsOverrides[$key] }
     }
+    if ($supportsLogoSkip) { Save-Setting "skip_intro" ([int]$skipIntro.Checked) }
     Save-Setting "fps" ($caps[$fps.SelectedIndex])
     if ($language.SelectedIndex -ne $languageBefore) {
         Save-Setting "language" ($(if ($language.SelectedIndex -le 0) { "windows" } else { $gameLanguages[$language.SelectedIndex - 1] }))
@@ -957,9 +982,10 @@ if ($gameFolder.Length + 1 + $longestInside -gt 259) {
     exit 1
 }
 
+$supportsRenderProfiles = $info["TITLE_ID"] -eq "CUSA11919" -and $info["APP_VER"] -eq "01.00"
+$supportsLogoSkip = $supportsRenderProfiles -and (Test-LogoOverlay (Join-Path $here "user"))
 if (-not $NoMenu -and (Setting "menu" "1") -ne "0") {
-    $supportsRenderProfiles = $info["TITLE_ID"] -eq "CUSA11919" -and $info["APP_VER"] -eq "01.00"
-    if (-not (Show-Menu $supportsRenderProfiles)) { exit 0 }
+    if (-not (Show-Menu $supportsRenderProfiles $supportsLogoSkip)) { exit 0 }
 }
 $renderProfile = Get-RenderProfile $info["TITLE_ID"] $info["APP_VER"]
 
@@ -1028,6 +1054,9 @@ foreach ($pair in $extraEnv) {
 }
 Set-RenderProfile $renderProfile
 Set-GraphicsOverrides
+$env:SHADPS4_DERACINE_SKIP_OPENING_LOGOS = if ($supportsLogoSkip -and (Setting "skip_intro" "0") -eq "1") {
+    "1"
+} else { $null }
 
 # Synchronize graphics settings into user/config.json
 $cfgPath = Join-Path $here "user\config.json"

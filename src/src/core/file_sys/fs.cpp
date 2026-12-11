@@ -256,6 +256,16 @@ void MntPoints::IterateDirectory(std::string_view guest_directory,
             }
         }
     }
+
+    const auto& logo_overlay = KnownTitle::DeracineLogoOverlay(
+        RemoveTrailingSlashes(std::string{guest_directory}));
+    if (!logo_overlay.empty()) {
+        const auto name = logo_overlay.filename();
+        if (!std::filesystem::exists(base_path / name) &&
+            !std::filesystem::exists(patch_path / name) && !std::filesystem::exists(mod_path / name)) {
+            callback(logo_overlay, true);
+        }
+    }
 }
 
 int HandleTable::CreateHandle() {

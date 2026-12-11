@@ -41,6 +41,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 std::filesystem::path deracine_render_ini;
+std::filesystem::path deracine_logo_pak;
+constexpr std::string_view DeracineLogoPakName = "gameproject-ps4_999_P.pak";
 
 // Astro Bot Rescue Mission, CUSA12392. Where things are in each build of it that is known from
 // inside, and how a build is told from the others, is in known_title_builds.h; what follows is
@@ -1536,7 +1538,47 @@ u32 PrepareDeracineRenderProfile(std::string_view serial, std::string_view versi
     return scale == "300" ? 300 : 200;
 }
 
+void PrepareDeracineLogoOverlay(std::string_view serial, std::string_view version,
+                                const std::filesystem::path& user_folder) {
+    deracine_logo_pak.clear();
+    const char* enabled = std::getenv("SHADPS4_DERACINE_SKIP_OPENING_LOGOS");
+    if (!enabled || std::string_view{enabled} != "1" ||
+        !SupportsDeracineRenderProfile(serial, version)) {
+        return;
+    }
+    const auto pak = user_folder / "logo-overlay" / DeracineLogoPakName;
+    std::error_code error;
+    if (std::filesystem::is_regular_file(pak, error)) {
+        deracine_logo_pak = pak;
+        LOG_INFO(Core, "Déraciné opening logo overlay enabled");
+    } else {
+        LOG_WARNING(Core, "The local Déraciné opening logo overlay could not be opened");
+    }
+}
+
+const std::filesystem::path& DeracineLogoOverlay(std::string_view guest_directory) {
+    static const std::filesystem::path empty;
+    if (!deracine_logo_pak.empty()) {
+        const auto directory = Common::ToLower(guest_directory);
+        if (directory == "/app0/gameproject/content/paks" ||
+            directory == "/hostapp/gameproject/content/paks") {
+            return deracine_logo_pak;
+        }
+    }
+    return empty;
+}
+
 std::filesystem::path SceneFile(std::string_view guest_path, std::filesystem::path host_path) {
+    if (!deracine_logo_pak.empty() && Common::ToLower(guest_path).ends_with("_999_p.pak")) {
+        const auto separator = guest_path.rfind('/');
+        if (separator != std::string_view::npos &&
+            Common::ToLower(guest_path.substr(separator + 1)) == "gameproject-ps4_999_p.pak") {
+            const auto& overlay = DeracineLogoOverlay(guest_path.substr(0, separator));
+            if (!overlay.empty()) {
+                return overlay;
+            }
+        }
+    }
     if (!deracine_render_ini.empty() && guest_path.size() >= 40) {
         const auto path = Common::ToLower(guest_path);
         if (path == "/app0/gameproject/saved/config/ps4/engine.ini" ||

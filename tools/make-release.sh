@@ -55,6 +55,7 @@ files = (
     "THIRD-PARTY-NOTICES.md",
     "games/PUT YOUR GAME HERE.txt",
     "pc-vr/launch.ps1",
+    "tools/vr/make-logo-overlay.py",
     "pc-vr/settings.txt",
     "pc-vr/pkgtool/LICENSE.txt",
     "pc-vr/pkgtool/LibOrbisPkg.dll",
