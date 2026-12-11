@@ -1,5 +1,7 @@
 # Guía Maestra de Traspaso y Optimización (shadPS4 v0.21.0 — Déraciné PCVR)
 
+> **Documento histórico de Stefan para la beta v0.21.0.** Conserva las notas técnicas y el contexto de la versión original. Para trabajar en `vr-improvements`, sigue las instrucciones de contribución y compilación del fork. [AGENTS.md](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/AGENTS.md) · [Compilación en Windows](docs/windows-build.md)
+
 > **Fecha de actualización**: 9 de noviembre de 2026  
 > **Rama activa de trabajo (Optimización)**: `optimizacion-rendimiento-v0.21.0`  
 > **Rama de respaldo intocable (Golden Build)**: `actualizacion-v0.21.0` (commit `1d2f3936`)  
