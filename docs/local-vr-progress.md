@@ -180,6 +180,8 @@ The finer signal trace (`a0f11dd`) measured 204.41 ms in translation within a 47
 
 An isolated early-return change for register definitions already present in the current IR block (`ae51a4e`) completed both passes. Across 240 matching compilations, SSA preparation and rewriting took 139.11 ms versus 138.66 ms, and translation took 378.71 ms versus 371.88 ms. The candidate's longest frame-only stall was 477.18 ms. The Windows scalar-register machine code still reserves 3,800 bytes of stack before testing for a local definition. The experiment stays separate. A follow-up can put the predecessor search in a separate function and check that local reads bypass its prologue before benchmarking again.
 
+The follow-up (`a614736`) put the predecessor search in a separate function. The Windows object code showed that the local scalar-register read bypassed the function with the 3,800-byte stack frame. Both Balanced desktop passes completed. Across 240 matched shader compilations, SSA time was 144.28 ms versus 138.66 ms in the archived `a0f11dd` reference. The frame-only stall was 545.07 ms versus 471.33 ms. The tests showed no measured gain. Profile Vulkan graphics pipeline creation next, which took 128.75–159.60 ms in the two traced stalls.
+
 ## Launcher presentation follow-up
 
 Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality, labels Default's automatic sizing, and describes 100% as the current game eye render size. A field-of-view list replaces the slider. The Desktop mirror page offers Off while in VR. The renderer skips the desktop pass when a local headset frame is available and falls back to stereo otherwise.
