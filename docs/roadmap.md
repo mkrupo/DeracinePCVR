@@ -15,7 +15,9 @@
 
 `v0.1.0` at `e5ed5c3` is the published quality-of-life release. GitHub Actions built the Windows ZIP, ran the launcher checks, and verified the checksum and build attestation before publishing. Balanced at 200% is the recommended preset, and Quality at 300% is experimental. Use this release as the comparison point for future changes. [Release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.0) · [Verified build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48903554734)
 
-Prepare the next update around the clarified scale controls, field-of-view list, and optional desktop mirror. Candidate `c0706b7` passed the Windows launcher suite and Balanced desktop route. The extracted candidate delivered headset frames with the mirror off. Verify save and reload from the extracted candidate before publishing. [Candidate checks](local-vr-progress.md#launcher-presentation-follow-up)
+## Next release
+
+`v0.1.1` is the proposed launcher update. It covers the clarified headset output scale, field-of-view dropdown, and optional desktop mirror. Candidate `c0706b7` passed the Windows launcher suite and Balanced desktop route. The extracted candidate delivered headset frames with the mirror off. Verify Continue, a checkpoint save, and reload on the extracted candidate. A push to `vr-improvements` builds a Windows artifact for review. A version-tag push publishes the verified ZIP. [Candidate checks](local-vr-progress.md#launcher-presentation-follow-up) · [Release workflow](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/.github/workflows/build-windows.yml)
 
 ## Performance experiments
 
@@ -25,6 +27,8 @@ Depth image reuse remains opt-in. The Balanced desktop baseline finished in both
 2. **Attribute item-inspection stalls.** Use `wilted-flower-read-check` to inspect flips 4826, 4828, and 4832. The trace places the large readbacks at 4828 and a separate Vulkan timeline wait around 4832. The slow intervals showed no matching pipeline-creation burst. Trace wait callers and semaphore ticks in `vk_master_semaphore.cpp` and `vk_scheduler.cpp`. Use the same readback settings and preserve synchronization. Compare timing with diagnostics off.
 3. **Measure Quality guest pool stability.** Revisit the same outdoor areas at Quality with a cloned save. Record committed and returned pool bytes over repeated transitions with the same 1 GiB reserve as the live launcher. Verify a save and reload after the route. Add an explicit reserve option if using the replay harness, which currently disables it.
 4. **Profile steady close-up draw costs.** Split existing `BindResources` measurements into buffer, texture, and DMA time before optimizing the largest cost. Verify changes with matching eyes and profiling disabled. Revisit native 120 FPS once the measured heavy scenes sustain reliable delivery at 60.
+
+A useful first target is a repeatable reduction of around 50 ms in the roughly half-second Balanced hitch. Compare the same replay window, p95 frame time, and counts above 50 ms. Use the item-inspection route to track close-up stalls. The Windows runner can build and run those comparisons from copied saves. Use a short headset check when an experiment changes what players see or how they interact.
 
 ## Other planned features
 
