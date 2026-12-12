@@ -2,7 +2,7 @@ name: Build Windows PCVR
 
 on:
   push:
-    branches: [main, master, optimizacion-graficos, actualizacion-v0.21.0, optimizacion-rendimiento-v0.21.0, vr-improvements, 'release/v*']
+    branches: [main, master, optimizacion-graficos, actualizacion-v0.21.0, optimizacion-rendimiento-v0.21.0, vr-improvements]
     tags: ['v*']
     paths:
       - 'src/**'
@@ -68,8 +68,8 @@ jobs:
         shell: bash
         run: |
           version="$GITHUB_SHA"
-          if [[ "$GITHUB_REF_TYPE" == tag || "$GITHUB_REF_NAME" == release/v* ]]; then
-            version="${GITHUB_REF_NAME#release/}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="$GITHUB_REF_NAME"
             if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
               echo "Expected a version tag such as v0.1.0 or v0.1.0-rc.1."
               exit 1
@@ -79,7 +79,7 @@ jobs:
           echo "archive=DeracinePCVR-$version-Windows-x64.zip" >> "$GITHUB_OUTPUT"
 
       - name: Attest the release ZIP
-        if: github.repository == 'mkrupo/DeracinePCVR' && (github.ref_type == 'tag' || startsWith(github.ref_name, 'release/v'))
+        if: github.repository == 'mkrupo/DeracinePCVR' && github.ref_type == 'tag'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: build/release/${{ steps.package.outputs.archive }}
@@ -96,7 +96,7 @@ jobs:
   publish:
     name: Publish the verified Windows release
     needs: windows-sdl
-    if: github.repository == 'mkrupo/DeracinePCVR' && github.event_name == 'push' && (github.ref_type == 'tag' || startsWith(github.ref_name, 'release/v'))
+    if: github.repository == 'mkrupo/DeracinePCVR' && github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -123,17 +123,7 @@ jobs:
           sha256sum --check --strict "$PCVR_ARCHIVE.sha256"
           gh attestation verify "$PCVR_ARCHIVE" --repo "$GITHUB_REPOSITORY" \
             --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
-          tag="${GITHUB_REF_NAME#release/}"
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)
-            if [[ -z "$tag_sha" ]]; then
-              gh api "repos/$GITHUB_REPOSITORY/git/refs" --method POST --silent \
-                -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
-            elif [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
-              echo "The existing tag targets a different commit."
-              exit 1
-            fi
-          fi
+          tag="$GITHUB_REF_NAME"
           options=()
           if [[ "$tag" == *-rc.* ]]; then
             options+=(--prerelease)

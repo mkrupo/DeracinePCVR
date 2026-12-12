@@ -1,4 +1,4 @@
-# Starts Déraciné in the emulator for a VR headset connected to this PC (OpenXR)
+﻿# Starts Déraciné in the emulator for a VR headset connected to this PC (OpenXR)
 # Desktop, or anything else with an OpenXR runtime), and tells what is going on while it runs.
 # Started by "Play Deracine VR.bat"; settings are in settings.txt
 # main ones can be chosen in a small window before the game starts.
@@ -676,275 +676,275 @@ function Get-MissingRuntime([string]$system = "", [string]$beside = "") {
 }
 
 # --- the window -------------------------------------------------------------------------------
-function Show-GraphicsOptions([hashtable]$pending) {
+function New-LauncherDialog([string]$title, [int]$width, [int]$height) {
     $form = New-Object System.Windows.Forms.Form
-    $form.Name = "graphicsOptions"
-    $form.Text = "Graphics Options"
-    $form.ClientSize = New-Object System.Drawing.Size(490, 276)
+    $form.Text = $title
+    $form.ClientSize = New-Object System.Drawing.Size($width, $height)
     $form.StartPosition = "CenterScreen"
     $form.FormBorderStyle = "FixedDialog"
     $form.MaximizeBox = $false
     $form.MinimizeBox = $false
     $form.TopMost = $true
     $form.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    return $form
+}
 
+function Add-OptionText($page, [string]$text, [int]$y, [int]$width, [int]$height) {
+    $label = New-Object System.Windows.Forms.Label
+    $label.Text = $text
+    $label.SetBounds(18, $y, $width, $height)
+    $page.Controls.Add($label)
+}
+
+function Get-PendingValue([hashtable]$pending, [string]$key, [string]$fallback = "") {
+    if ($pending.ContainsKey($key)) { return $pending[$key] }
+    return Setting $key $fallback
+}
+
+function Add-OptionChoice($page, [hashtable]$pending, [hashtable]$option, [int]$y) {
+    $value = Get-PendingValue $pending $option.Key $option.Default
+    Add-OptionText $page $option.Label ($y + 3) 216 22
+    Add-OptionText $page $option.Help ($y + 28) 516 32
+    $choice = New-Object System.Windows.Forms.ComboBox
+    $choice.Name = $option.Key
+    $choice.AccessibleName = $option.Label
+    $choice.AccessibleDescription = $option.Help
+    $choice.DropDownStyle = "DropDownList"
+    $choice.Items.AddRange($option.Names)
+    $values = $option["Values"]
+    $index = [array]::IndexOf($values, $value)
+    if ($index -lt 0) {
+        $values += $value
+        $index = $choice.Items.Add("Custom ($value)")
+    }
+    $choice.Tag = $values
+    $choice.SelectedIndex = $index
+    $choice.SetBounds(242, $y, 288, 26)
+    $page.Controls.Add($choice)
+    return $choice
+}
+
+function Add-OptionToggle($page, [hashtable]$pending, [string]$key, [string]$text,
+                          [string]$fallback, [int]$y) {
+    $box = New-Object System.Windows.Forms.CheckBox
+    $box.Name = $key
+    $box.Text = $text
+    $box.Checked = (Get-PendingValue $pending $key $fallback) -eq "1"
+    $box.SetBounds(18, $y, 512, 26)
+    $page.Controls.Add($box)
+    return $box
+}
+
+function Get-OptionValue($control) {
+    if ($control -is [System.Windows.Forms.ComboBox]) {
+        return $control.Tag[$control.SelectedIndex]
+    }
+    if ($control -is [System.Windows.Forms.TrackBar]) { return [string]($control.Value * 5) }
+    return [string][int]$control.Checked
+}
+
+function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false) {
+    $form = New-LauncherDialog "Déraciné Options" 594 424
+    $form.Name = "options"
+    $tabs = New-Object System.Windows.Forms.TabControl
+    $tabs.SetBounds(18, 16, 558, 346)
+    $pages = @{}
+    foreach ($section in @("Graphics", "Headset", "Game", "Desktop")) {
+        $page = New-Object System.Windows.Forms.TabPage
+        $page.Text = $section
+        $page.UseVisualStyleBackColor = $true
+        $tabs.TabPages.Add($page)
+        $pages[$section] = $page
+    }
+    $form.Controls.Add($tabs)
+
+    $controls = @{}
     $options = @(
         @{ Key = "vr_scale"; Label = "Headset output scale"; Values = @("", "0.75", "1.0");
-           Names = @("Use preset", "75%", "100%") },
-        @{ Key = "sharpen"; Label = "Headset sharpening"; Values = @("", "0", "0.2", "0.4", "0.6");
-           Names = @("Default (0.4)", "Off", "Low (0.2)", "Medium (0.4)", "High (0.6)") },
+           Names = @("Use preset", "75%", "100%"); Help = "Higher output can improve clarity and takes more GPU time." },
+        @{ Key = "sharpen"; Label = "Headset sharpening"; Values = @("", "0", "0.2", "0.35", "0.4", "0.6");
+           Names = @("Emulator default (0.4)", "Off", "Low (0.2)", "Standard (0.35)", "Medium (0.4)", "High (0.6)");
+           Help = "Increase for crisper details. Lower it if edges develop halos." },
         @{ Key = "msaa"; Label = "Game MSAA limit"; Values = @("", "1", "2", "4", "8");
-           Names = @("Auto", "1 (off)", "2 samples", "4 samples", "8 samples") },
+           Names = @("Game chooses", "Off", "2 samples", "4 samples", "8 samples");
+           Help = "Higher limits can smooth geometry edges where the game uses MSAA." },
         @{ Key = "antialias"; Label = "Headset edge smoothing"; Values = @("", "0", "1");
-           Names = @("Default (on)", "Off", "On") },
+           Names = @("Emulator default (on)", "Off", "On"); Help = "Smooths jagged edges in the image sent to the headset." },
         @{ Key = "loading_panel_distance"; Label = "Loading screen depth"; Values = @("", "0", "3", "6", "9");
-           Names = @("Default (9 meters)", "Original", "3 meters", "6 meters", "9 meters") }
+           Names = @("Default (9 meters)", "Original", "3 meters", "6 meters", "9 meters");
+           Help = "Sets the apparent distance of flat loading images." }
     )
-    $choices = @{}
-    $y = 16
+    $y = 12
     foreach ($option in $options) {
-        $key = $option.Key
-        $value = if ($pending.ContainsKey($key)) { $pending[$key] } else { Setting $key }
-        $label = New-Object System.Windows.Forms.Label
-        $label.Text = $option.Label
-        $label.SetBounds(16, $y + 3, 206, 22)
-        $form.Controls.Add($label)
-        $choice = New-Object System.Windows.Forms.ComboBox
-        $choice.Name = $key
-        $choice.DropDownStyle = "DropDownList"
-        $choice.Items.AddRange($option.Names)
-        $index = [array]::IndexOf($option.Values, $value)
-        if ($index -lt 0) {
-            $option.Values += $value
-            $index = $choice.Items.Add("Custom ($value)")
-        }
-        $choice.SelectedIndex = $index
-        $choice.SetBounds(224, $y, 250, 26)
-        $form.Controls.Add($choice)
-        $choices[$key] = $choice
-        $y += 36
+        $controls[$option.Key] = Add-OptionChoice $pages.Graphics $pending $option $y
+        $y += 61
     }
-    $note = New-Object System.Windows.Forms.Label
-    $note.Text = "Play saves these choices and applies them when the game starts."
-    $note.SetBounds(16, $y, 458, 24)
-    $form.Controls.Add($note)
 
-    $apply = New-Object System.Windows.Forms.Button
-    $apply.Text = "Apply"
-    $apply.DialogResult = [System.Windows.Forms.DialogResult]::OK
-    $apply.SetBounds(286, 230, 90, 30)
-    $form.Controls.Add($apply)
-    $form.AcceptButton = $apply
+    $capValues = @($caps | ForEach-Object { [string]$_ })
+    $capNames = @($caps | ForEach-Object { if ($_ -eq 60) { "60 FPS (recommended)" } else { "$_ FPS" } })
+    $controls.fps = Add-OptionChoice $pages.Headset $pending @{
+        Key = "fps"; Label = "Frame-rate cap"; Default = "60"; Values = $capValues; Names = $capNames
+        Help = "Start at 60 FPS. For an Index, pair it with 120 Hz in SteamVR."
+    } 12
+
+    Add-OptionText $pages.Headset "Field of view" 84 218 22
+    $fov = New-Object System.Windows.Forms.TrackBar
+    $fov.Name = "fov"
+    $fov.AccessibleName = "Field of view"
+    $fov.Minimum = 14
+    $fov.Maximum = 20
+    $fov.LargeChange = 1
+    $fov.SetBounds(14, 108, 310, 38)
+    $stored = 100
+    if (-not [int]::TryParse((Get-PendingValue $pending "fov" "100"), [ref]$stored)) { $stored = 100 }
+    $fov.Value = [math]::Max(14, [math]::Min(20, [int]($stored / 5)))
+    $pages.Headset.Controls.Add($fov)
+    $fovText = New-Object System.Windows.Forms.Label
+    $fovText.SetBounds(338, 114, 190, 25)
+    $pages.Headset.Controls.Add($fovText)
+    $updateFov = { $fovText.Text = "$($fov.Value * 5)%" }
+    $fov.Add_ValueChanged($updateFov)
+    & $updateFov
+    Add-OptionText $pages.Headset "A narrower view may look sharper and adds a dark border." 160 516 32
+    $controls.fov = $fov
+
+    $windowsLanguage = Get-LanguageName ([System.Globalization.CultureInfo]::CurrentUICulture.Name)
+    $controls.language = Add-OptionChoice $pages.Game $pending @{
+        Key = "language"; Label = "Game language"; Default = "windows"; Values = @("windows") + $gameLanguages
+        Names = @("Windows ($windowsLanguage)") + @($gameLanguages | ForEach-Object { Get-LanguageName $_ })
+        Help = "Uses your Windows language by default."
+    } 12
+    if ($supportsLogoSkip) {
+        $controls.skip_intro = Add-OptionToggle $pages.Game $pending "skip_intro" "Skip opening logos" "0" 84
+    }
+    $menuY = if ($supportsLogoSkip) { 118 } else { 84 }
+    $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
+
+    $view = Add-OptionChoice $pages.Desktop $pending @{
+        Key = "desktop_view"; Label = "Desktop mirror"; Default = (Get-DesktopView)
+        Values = @("stereo", "spectator", "combined"); Names = @("Both eyes", "Single eye (spectator)", "Combined eyes (spectator)")
+        Help = "Choose what the desktop window shows while you play."
+    } 12
+    $crop = Add-OptionToggle $pages.Desktop $pending "desktop_crop" "Crop top and bottom to fill the window" "0" 84
+    $crop.Enabled = $view.SelectedIndex -ne 0
+    $view.Add_SelectedIndexChanged({ $crop.Enabled = $view.SelectedIndex -ne 0 })
+    $controls.desktop_view = $view
+    $controls.desktop_crop = $crop
+
+    Add-OptionText $form "Play saves your choices." 384 300 24
+    $done = New-Object System.Windows.Forms.Button
+    $done.Text = "Done"
+    $done.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $done.SetBounds(394, 378, 86, 32)
+    $form.Controls.Add($done)
+    $form.AcceptButton = $done
     $cancel = New-Object System.Windows.Forms.Button
     $cancel.Text = "Cancel"
     $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-    $cancel.SetBounds(384, 230, 90, 30)
+    $cancel.SetBounds(490, 378, 86, 32)
     $form.Controls.Add($cancel)
     $form.CancelButton = $cancel
 
+    $before = @{}
+    foreach ($key in $controls.Keys) { $before[$key] = Get-OptionValue $controls[$key] }
     try {
         if ((Show-Form $form) -ne [System.Windows.Forms.DialogResult]::OK) { return }
-        foreach ($option in $options) {
-            $key = $option.Key
-            $value = $option.Values[$choices[$key].SelectedIndex]
-            if ($value -ne (Setting $key)) { $pending[$key] = $value }
-            else { $pending.Remove($key) }
+        foreach ($key in $controls.Keys) {
+            $value = Get-OptionValue $controls[$key]
+            if ($value -ne $before[$key]) { $pending[$key] = $value }
         }
     } finally { $form.Dispose() }
 }
 
 function Show-Menu([bool]$supportsRenderProfiles = $false, [bool]$supportsLogoSkip = $false) {
+    $artPath = Join-Path $root "docs\screenshots\deracine_vr_gameplay.jpg"
+    $image = $null
+    if ([System.IO.File]::Exists($artPath)) {
+        try { $image = [System.Drawing.Image]::FromFile($artPath) } catch {}
+    }
+    $width = if ($null -ne $image) { 596 } else { 324 }
+    $height = if ($supportsRenderProfiles -or $null -ne $image) { 238 } else { 140 }
+    $form = New-LauncherDialog "Déraciné PC VR" $width $height
+    $form.Name = "playMenu"
+    $form.KeyPreview = $true
+    $form.Add_KeyDown({
+        if ($_.KeyCode -eq [System.Windows.Forms.Keys]::Escape) {
+            $form.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+        }
+    })
 
-    $form = New-Object System.Windows.Forms.Form
-    $form.Text = "Deracine PC VR"
-    $height = if ($supportsRenderProfiles) { 462 } else { 404 }
-    if ($supportsLogoSkip) { $height += 34 }
-    $form.ClientSize = New-Object System.Drawing.Size(560, $height)
-    $form.StartPosition = "CenterScreen"
-    $form.FormBorderStyle = "FixedDialog"
-    $form.MaximizeBox = $false
-    $form.MinimizeBox = $false
-    $form.TopMost = $true
-    $form.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
-
-    $y = 14
     $title = New-Object System.Windows.Forms.Label
-    $title.Text = "Deracine - PC VR"
-    $title.Font = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
-    $title.SetBounds(16, $y, 520, 26)
+    $title.Text = "Déraciné"
+    $title.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 23)
+    $title.SetBounds(24, 20, 286, 46)
     $form.Controls.Add($title)
-    $y += 40
+    if ($null -ne $image) {
+        $art = New-Object System.Windows.Forms.PictureBox
+        $art.Image = $image
+        $art.SizeMode = "Zoom"
+        $art.SetBounds(324, 24, 248, 140)
+        $form.Controls.Add($art)
+    }
 
-    $graphicsOverrides = @{}
     if ($supportsRenderProfiles) {
         $label = New-Object System.Windows.Forms.Label
-        $label.Text = "Game render scale"
-        $label.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
-        $label.SetBounds(16, $y, 250, 20)
+        $label.Text = "Graphics preset"
+        $label.SetBounds(24, 77, 286, 22)
         $form.Controls.Add($label)
         $graphics = New-Object System.Windows.Forms.ComboBox
         $graphics.Name = "graphics"
+        $graphics.AccessibleName = "Graphics preset"
         $graphics.DropDownStyle = "DropDownList"
         $profiles = @("default", "balanced", "quality")
-        $graphics.Items.AddRange(@("Default (existing settings)", "Balanced (200%, recommended)", "Quality (300%, experimental)"))
+        $graphics.Items.AddRange(@("Default", "Balanced (200%, recommended)", "Quality (300%, experimental)"))
         $graphics.SelectedIndex = [array]::IndexOf($profiles, (Get-RenderProfile "CUSA11919" "01.00"))
-        $graphics.SetBounds(16, $y + 22, 248, 26)
+        $graphics.SetBounds(24, 102, 274, 27)
         $form.Controls.Add($graphics)
-        $options = New-Object System.Windows.Forms.Button
-        $options.Name = "openGraphicsOptions"
-        $options.Text = "Graphics Options..."
-        $options.SetBounds(284, $y + 20, 190, 30)
-        $options.Add_Click({ Show-GraphicsOptions $graphicsOverrides })
-        $form.Controls.Add($options)
-        $y += 58
+        $detail = New-Object System.Windows.Forms.Label
+        $detail.Name = "presetDetail"
+        $detail.SetBounds(24, 137, 274, 40)
+        $form.Controls.Add($detail)
+        $descriptions = @("Keeps your existing render settings.", "Sharper detail with steadier motion.", "Finer detail with more load in busy scenes.")
+        $updateDetail = { $detail.Text = $descriptions[$graphics.SelectedIndex] }
+        $graphics.Add_SelectedIndexChanged($updateDetail)
+        & $updateDetail
     }
 
-    # Frame rate.
-    $label = New-Object System.Windows.Forms.Label
-    $label.Text = "Frames a second, at most"
-    $label.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
-    $label.SetBounds(16, $y, 250, 20)
-    $form.Controls.Add($label)
-    $label = New-Object System.Windows.Forms.Label
-    $label.Text = "Language of the game"
-    $label.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
-    $label.SetBounds(284, $y, 260, 20)
-    $form.Controls.Add($label)
-    $y += 24
-    $language = New-Object System.Windows.Forms.ComboBox
-    $language.Name = "language"
-    $language.DropDownStyle = "DropDownList"
-    [void]$language.Items.Add("As Windows: " + (Get-LanguageName ([System.Globalization.CultureInfo]::CurrentUICulture.Name)))
-    foreach ($tag in $gameLanguages) { [void]$language.Items.Add((Get-LanguageName $tag)) }
-    # (A language written into the settings that is not in the list stays what it is unless
-    # another is chosen here.)
-    $languageBefore = [array]::IndexOf($gameLanguages, (Setting "language" "windows")) + 1
-    $language.SelectedIndex = $languageBefore
-    $language.SetBounds(284, $y, 260, 26)
-    $form.Controls.Add($language)
-    $fps = New-Object System.Windows.Forms.ComboBox
-    $fps.Name = "fps"
-    $fps.DropDownStyle = "DropDownList"
-    foreach ($cap in $caps) {
-        $text = "$cap"
-        if ($cap -eq 60) { $text = "60 (the console's own)" }
-        [void]$fps.Items.Add($text)
-    }
-    $fps.SetBounds(16, $y, 200, 26)
-    $current = 0
-    [void][int]::TryParse((Setting "fps" "60"), [ref]$current)
-    $index = [array]::IndexOf($caps, $current)
-    if ($index -lt 0) { $index = [array]::IndexOf($caps, 60) }
-    $fps.SelectedIndex = $index
-    $form.Controls.Add($fps)
-    $y += 32
-    $fpsText = New-Object System.Windows.Forms.Label
-    $fpsText.Text = "A frame lasts a whole number of the headset's refreshes: at 120 Hz, 120, 60, 40 or 30 frames a second; at 90 Hz, 90, 45 or 30; at 80 Hz, 80 or 40. Choose 120 Hz for 60 frames a second. Set it in SteamVR Video settings for an Index, or Virtual Desktop Streaming settings for a Quest."
-    $fpsText.SetBounds(16, $y, 530, 84)
-    $form.Controls.Add($fpsText)
-    $y += 88
-
-    # Field of view.
-    $label = New-Object System.Windows.Forms.Label
-    $label.Text = "Field of view"
-    $label.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
-    $label.SetBounds(16, $y, 520, 20)
-    $form.Controls.Add($label)
-    $y += 22
-    $fov = New-Object System.Windows.Forms.TrackBar
-    $fov.Minimum = 14
-    $fov.Maximum = 20
-    $fov.TickFrequency = 1
-    $fov.LargeChange = 1
-    $fov.SetBounds(12, $y, 300, 40)
-    $fov.Value = [math]::Max(14, [math]::Min(20, [int]([int](Setting "fov" "100") / 5)))
-    $form.Controls.Add($fov)
-    $fovText = New-Object System.Windows.Forms.Label
-    $fovText.SetBounds(316, $y + 4, 230, 40)
-    $form.Controls.Add($fovText)
-    $ofPsvr = (Setting "fov_of" "headset") -eq "psvr"
-    $updateFov = {
-        $percent = $fov.Value * 5
-        if ($percent -eq 100) {
-            $fovText.Text = $(if ($ofPsvr) { "100%: PlayStation VR's own" } else { "100%: all that the headset shows" })
-        } else {
-            $fovText.Text = "$percent% of it: sharper, with a dark border"
-        }
-    }
-    $fov.Add_ValueChanged($updateFov)
-    & $updateFov
-    $y += 46
-
-    $label = New-Object System.Windows.Forms.Label
-    $label.Text = "Desktop view"
-    $label.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
-    $label.SetBounds(16, $y, 520, 20)
-    $form.Controls.Add($label)
-    $y += 22
-    $desktopView = New-Object System.Windows.Forms.ComboBox
-    $desktopView.Name = "desktopView"
-    $desktopView.DropDownStyle = "DropDownList"
-    $desktopModes = @("stereo", "spectator", "combined")
-    $desktopView.Items.AddRange(@("Stereo (both eyes)", "Single eye (spectator)", "Combined eyes (spectator)"))
-    $desktopView.SelectedIndex = [array]::IndexOf($desktopModes, (Get-DesktopView))
-    $desktopView.SetBounds(16, $y, 248, 26)
-    $form.Controls.Add($desktopView)
-    $desktopCrop = New-Object System.Windows.Forms.CheckBox
-    $desktopCrop.Name = "desktopCrop"
-    $desktopCrop.Text = "Crop top/bottom to fill"
-    $desktopCrop.Checked = (Setting "desktop_crop" "0") -eq "1"
-    $desktopCrop.SetBounds(284, $y, 250, 26)
-    $desktopCrop.Enabled = $desktopView.SelectedIndex -ne 0
-    $desktopView.Add_SelectedIndexChanged({ $desktopCrop.Enabled = $desktopView.SelectedIndex -ne 0 })
-    $form.Controls.Add($desktopCrop)
-    $y += 40
-
-    if ($supportsLogoSkip) {
-        $skipIntro = New-Object System.Windows.Forms.CheckBox
-        $skipIntro.Name = "skipIntro"
-        $skipIntro.Text = "Skip opening logos"
-        $skipIntro.Checked = (Setting "skip_intro" "0") -eq "1"
-        $skipIntro.SetBounds(16, $y - 2, 440, 26)
-        $form.Controls.Add($skipIntro)
-        $y += 34
-    }
-
-    $again = New-Object System.Windows.Forms.CheckBox
-    $again.Text = "Show this window at every start"
-    $again.Checked = (Setting "menu" "1") -ne "0"
-    $again.SetBounds(16, $y, 300, 24)
-    $form.Controls.Add($again)
+    $pending = @{}
+    $options = New-Object System.Windows.Forms.Button
+    $options.Name = "openOptions"
+    $options.Text = "Options"
+    $options.SetBounds(24, $height - 51, 104, 32)
+    $options.Add_Click({ Show-Options $pending $supportsLogoSkip })
+    $form.Controls.Add($options)
 
     $play = New-Object System.Windows.Forms.Button
+    $play.Name = "play"
     $play.Text = "Play"
-    $play.SetBounds(360, $y - 2, 88, 30)
+    $play.SetBounds($width - 136, $height - 54, 112, 38)
+    if (-not [System.Windows.Forms.SystemInformation]::HighContrast) {
+        $form.BackColor = [System.Drawing.Color]::FromArgb(248, 246, 241)
+        $options.UseVisualStyleBackColor = $true
+        $play.UseVisualStyleBackColor = $false
+        $play.FlatStyle = "Flat"
+        $play.BackColor = [System.Drawing.Color]::FromArgb(44, 75, 62)
+        $play.ForeColor = [System.Drawing.Color]::White
+    }
     $play.DialogResult = [System.Windows.Forms.DialogResult]::OK
     $form.Controls.Add($play)
     $form.AcceptButton = $play
-    $quit = New-Object System.Windows.Forms.Button
-    $quit.Text = "Quit"
-    $quit.SetBounds(456, $y - 2, 88, 30)
-    $quit.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-    $form.Controls.Add($quit)
-    $form.CancelButton = $quit
+    $form.ActiveControl = $play
 
-    $result = Show-Form $form
-    if ($result -ne [System.Windows.Forms.DialogResult]::OK) { return $false }
-    if ($supportsRenderProfiles) {
-        Save-Setting "graphics" ($profiles[$graphics.SelectedIndex])
-        foreach ($key in $graphicsOverrides.Keys) { Save-Setting $key $graphicsOverrides[$key] }
+    try {
+        if ((Show-Form $form) -ne [System.Windows.Forms.DialogResult]::OK) { return $false }
+        if ($supportsRenderProfiles) { Save-Setting "graphics" ($profiles[$graphics.SelectedIndex]) }
+        foreach ($key in $pending.Keys) { Save-Setting $key $pending[$key] }
+        Read-Settings
+        return $true
+    } finally {
+        $form.Dispose()
+        if ($null -ne $image) { $image.Dispose() }
     }
-    if ($supportsLogoSkip) { Save-Setting "skip_intro" ([int]$skipIntro.Checked) }
-    Save-Setting "fps" ($caps[$fps.SelectedIndex])
-    if ($language.SelectedIndex -ne $languageBefore) {
-        Save-Setting "language" ($(if ($language.SelectedIndex -le 0) { "windows" } else { $gameLanguages[$language.SelectedIndex - 1] }))
-    }
-    Save-Setting "fov" ($fov.Value * 5)
-    Save-Setting "menu" ($(if ($again.Checked) { "1" } else { "0" }))
-    Save-Setting "desktop_view" ($desktopModes[$desktopView.SelectedIndex])
-    Save-Setting "desktop_crop" ($(if ($desktopCrop.Checked) { "1" } else { "0" }))
-    Read-Settings
-    return $true
 }
 
 $emulator = Join-Path $here "shadps4.exe"

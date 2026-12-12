@@ -143,7 +143,11 @@ With the 1 GiB reserve, the run logged no pool allocation failure or access viol
 
 The quality-of-life candidate keeps Default as the initial setting and recommends Balanced. The launcher defaults to a 9 m loading panel, with Original available as an override. It exposes the tested reserve when the user explicitly selects experimental Quality. The logo generator reproduced the exact headset-tested overlay from the owned dump. Packaging carries the generator and an unchecked preference. The candidate’s new virtual archive path still needs a Windows startup and Continue check.
 
-Candidate `8bca4a0` passed the Windows launcher suite and finished the 5,776-frame Balanced desktop replay at 1920 × 2160 per eye. GitHub Actions also built, tested, and packaged this revision. The local test stopped after the desktop replay. Its Windows executable was subsequently packaged and checksum-verified, and a separately extracted copy is ready for headset acceptance. [GitHub Actions build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48894801304)
+Candidate `8bca4a0` passed the Windows launcher suite and finished the 5,776-frame Balanced desktop replay at 1920 × 2160 per eye. GitHub Actions also built, tested, and packaged this revision. The local test stopped after the desktop replay. Its Windows executable was subsequently packaged and checksum-verified. [GitHub Actions build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48894801304)
+
+The extracted `8bca4a0` candidate ran at Balanced for about 23 minutes on the Index. The log shows the opening-logo overlay enabled, 9 m loading panels, and a 120 Hz headset. The copied save was updated. Median game delivery was 53.0 FPS across 135 focused samples, each reporting 100% head tracking. The tester reported occasional out-of-bounds warnings. The log has no matching warning or exception, so a reproduction with a timestamp and the exact message is still needed. The run is archived locally under `20261212-0054-qol-balanced-headset`.
+
+Build `fb5db25` passed the GitHub Windows build and launcher checks. The release branch did not start a publishing workflow. The first stable release will include the redesigned launcher and use the explicit version tag to trigger the hosted build and attestation. [GitHub Actions build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48897990842)
 
 ## Provenance
 

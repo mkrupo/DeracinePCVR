@@ -1,6 +1,7 @@
 ﻿# Loads the functions of the PC launcher (pc-vr/launch.ps1), not its main flow, and tries the
 # ones that look for the game on folder layouts made up for the purpose in build/launcher-test.
 #   powershell -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
+$ErrorActionPreference = "Stop"
 $top = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $launcher = Join-Path $top "pc-vr\launch.ps1"
 Add-Type -AssemblyName System.Windows.Forms
@@ -232,88 +233,7 @@ Check "Quality uses the tested 1 GiB pool reserve" $env:SHADPS4_DERACINE_QUALITY
 $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "256"
 Set-RenderProfile "quality"
 Check "Quality respects an existing reserve override" $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE "256"
-$script:settings = [ordered]@{}
-$script:menuAction = "choose"
-function Show-Form($form) {
-    $script:menuForm = $form
-    $view = $form.Controls["desktopView"]
-    $crop = $form.Controls["desktopCrop"]
-    $language = $form.Controls["language"]
-    foreach ($control in $form.Controls) {
-        Check "Menu bounds contain $($control.Text) $($control.Name)" $form.ClientRectangle.Contains($control.Bounds) $true
-    }
-    Check "Menu offers three desktop modes" $view.Items.Count 3
-    Check "Menu offers Windows' language and the game's 28" $language.Items.Count 29
-    foreach ($control in $form.Controls) {
-        if ($control -ne $language -and $control.Bounds.IntersectsWith($language.Bounds)) {
-            Check "Language list overlaps $($control.Text) $($control.Name)" $true $false
-        }
-    }
-    Check "Desktop view and crop controls do not overlap" $view.Bounds.IntersectsWith($crop.Bounds) $false
-    $fps = $form.Controls["fps"]
-    if ($script:menuAction -eq "choose") {
-        Check "Menu defaults to 60 frames a second" $caps[$fps.SelectedIndex] 60
-        $fps.SelectedIndex = [array]::IndexOf($caps, 80)
-        Check "Menu defaults to Windows' language" $language.SelectedIndex 0
-        $language.SelectedIndex = 1 + [array]::IndexOf($gameLanguages, "fr-FR")
-        Check "Menu defaults to stereo" $view.SelectedIndex 0
-        Check "Menu defaults to uncropped image" $crop.Checked $false
-        Check "Stereo disables crop control" $crop.Enabled $false
-        $view.SelectedIndex = 1
-        Check "Single eye enables crop control" $crop.Enabled $true
-        $view.SelectedIndex = 2
-        Check "Combined eyes enable crop control" $crop.Enabled $true
-        $crop.Checked = $true
-        return [System.Windows.Forms.DialogResult]::OK
-    }
-    Check "Menu restores French" $language.SelectedIndex (1 + [array]::IndexOf($gameLanguages, "fr-FR"))
-    Check "Menu restores 80 frames a second" $caps[$fps.SelectedIndex] 80
-    if ($script:menuAction -eq "restore") { $language.SelectedIndex = 0 }
-    Check "Menu restores combined eyes" $view.SelectedIndex 2
-    Check "Menu restores crop" $crop.Checked $true
-    $view.SelectedIndex = 0
-    Check "Switching to stereo disables crop" $crop.Enabled $false
-    $crop.Checked = $false
-    if ($script:menuAction -eq "cancel") { return [System.Windows.Forms.DialogResult]::Cancel }
-    return [System.Windows.Forms.DialogResult]::OK
-}
-Read-Settings
-Check "Menu accepts combined eyes" (Show-Menu) $true
-$script:menuForm.Dispose()
-Check "Menu saves combined eyes" (Setting "desktop_view") "combined"
-Check "Menu saves French" (Setting "language") "fr-FR"
-Check "Menu saves crop" (Setting "desktop_crop") "1"
-Check "Menu saves 80 frames a second" (Setting "fps") "80"
-$script:menuAction = "cancel"
-Check "Menu cancellation does not start game" (Show-Menu) $false
-$script:menuForm.Dispose()
-Read-Settings
-Check "Cancel preserves combined eyes" (Get-DesktopView) "combined"
-Check "Cancel preserves crop" (Setting "desktop_crop") "1"
-$script:menuAction = "restore"
-Check "Menu accepts stereo again" (Show-Menu) $true
-$script:menuForm.Dispose()
-Check "Menu saves stereo again" (Get-DesktopView) "stereo"
-Check "Menu saves Windows' language again" (Setting "language") "windows"
-Check "Menu saves uncropped image again" (Setting "desktop_crop") "0"
-
-function Show-Form($form) {
-    $script:menuForm = $form
-    $graphics = $form.Controls["graphics"]
-    Check "Menu offers Default, Balanced and Quality" $graphics.Items.Count 3
-    Check "Menu initially selects Default graphics" $graphics.SelectedIndex 0
-    Check "Preset menu has Graphics Options" $form.Controls["openGraphicsOptions"].Text "Graphics Options..."
-    Check "Menu hides logo option without a local overlay" ($null -eq $form.Controls["skipIntro"]) $true
-    foreach ($control in $form.Controls) {
-        Check "Preset menu bounds contain $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
-    }
-    $graphics.SelectedIndex = 2
-    return [System.Windows.Forms.DialogResult]::OK
-}
-Check "Menu accepts Quality graphics" (Show-Menu $true) $true
-$script:menuForm.Dispose()
-Check "Menu saves the graphics selection" (Setting "graphics") "quality"
-
+$root = $top
 $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $null
 Set-RenderProfile "default"
 Set-GraphicsOverrides
@@ -327,72 +247,144 @@ Set-RenderProfile "quality"
 Set-GraphicsOverrides
 Check "Quality loading depth defaults to 9 m" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "9"
 
-$script:settings["sharpen"] = "0.35"
-$script:applyGraphics = $true
-function Show-Form($form) {
-    Check "Graphics Options opens its own dialog" $form.Name "graphicsOptions"
-    foreach ($control in $form.Controls) {
-        Check "Graphics dialog bounds contain $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
-    }
-    Check "The loading-depth menu shows the 9 m default" $form.Controls["loading_panel_distance"].Items[0] "Default (9 meters)"
-    $sharpen = $form.Controls["sharpen"]
-    Check "Graphics Options preserves existing custom sharpening" $sharpen.SelectedItem "Custom (0.35)"
-    $scale = $form.Controls["vr_scale"]
-    if ($script:applyGraphics) {
-        Check "Graphics Options starts from the preset scale" $scale.SelectedItem "Use preset"
-        $scale.SelectedIndex = 2
-        $form.Controls["loading_panel_distance"].SelectedIndex = 1
-        return [System.Windows.Forms.DialogResult]::OK
-    }
-    Check "Graphics Options restores pending output scale" $scale.SelectedItem "100%"
-    $scale.SelectedIndex = 1
-    return [System.Windows.Forms.DialogResult]::Cancel
-}
-$pending = @{}
-$beforeGraphics = Get-Content $SettingsFile -Raw
-Show-GraphicsOptions $pending
-Check "Apply stages the selected output scale" $pending["vr_scale"] "1.0"
-Check "Applying unrelated settings retains manual sharpening" $pending.ContainsKey("sharpen") $false
-Check "Apply does not write settings before Play" (Get-Content $SettingsFile -Raw) $beforeGraphics
-$script:applyGraphics = $false
-Show-GraphicsOptions $pending
-Check "Graphics Cancel preserves staged output scale" $pending["vr_scale"] "1.0"
-foreach ($key in $pending.Keys) { $script:settings[$key] = $pending[$key] }
-Set-RenderProfile "quality"
-Set-GraphicsOverrides
-Check "Output scale overrides Quality's presentation scale" $env:SHADPS4_VR_SCALE "1.0"
-Check "Original loading depth overrides the 9 m default" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "0"
-Check "Presentation options retain Quality's game render scale" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
-
 Check "No overlay is available in an empty user folder" (Test-LogoOverlay $base) $false
 $overlayFolder = Join-Path $base "logo-overlay"
 [void][System.IO.Directory]::CreateDirectory($overlayFolder)
 Set-Content (Join-Path $overlayFolder "gameproject-ps4_999_P.pak") "invalid test overlay"
 Check "An incorrect overlay does not enable the logo option" (Test-LogoOverlay $base) $false
 
-$script:logoMenuCancel = $false
+$script:settings = [ordered]@{}
+Save-Setting "sharpen" "0.37"
+Read-Settings
+$script:action = "configure"
+$script:visitOptions = $false
+$script:cancelPlay = $false
+
 function Show-Form($form) {
-    $script:menuForm = $form
-    $skip = $form.Controls["skipIntro"]
-    Check "Logo option is visible with local support" ($null -ne $skip) $true
-    Check "Logo option fits the launcher window" $form.ClientRectangle.Contains($skip.Bounds) $true
-    if ($script:logoMenuCancel) {
-        Check "Logo option restores the saved selection" $skip.Checked $true
-        $skip.Checked = $false
-        return [System.Windows.Forms.DialogResult]::Cancel
+    foreach ($control in $form.Controls) {
+        Check "$($form.Name) fits $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
     }
-    Check "Logo option is unchecked by default" $skip.Checked $false
-    $skip.Checked = $true
+    if ($form.Name -eq "playMenu") {
+        $graphics = $form.Controls["graphics"]
+        Check "Play offers Default, Balanced and Quality" $graphics.Items.Count 3
+        Check "Play uses Default for a fresh settings file" $graphics.SelectedIndex 0
+        Check "Play exposes settings through Options" $form.Controls["openOptions"].Text "Options"
+        Check "Play is the keyboard default" $form.AcceptButton.Name "play"
+        Check "The startup screen keeps the frame-rate cap in Options" ($null -eq $form.Controls["fps"]) $true
+        Check "The startup screen keeps the logo checkbox in Options" ($null -eq $form.Controls["skip_intro"]) $true
+        if ($script:visitOptions) {
+            Show-Options $pending $supportsLogoSkip
+            $graphics.SelectedIndex = 2
+            Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "Finer detail with more load in busy scenes."
+        }
+        if ($script:cancelPlay) { return [System.Windows.Forms.DialogResult]::Cancel }
+        return [System.Windows.Forms.DialogResult]::OK
+    }
+
+    Check "Options opens its own dialog" $form.Name "options"
+    $tabs = $form.Controls | Where-Object { $_ -is [System.Windows.Forms.TabControl] }
+    Check "Options groups controls by task" (($tabs.TabPages | ForEach-Object Text) -join ", ") "Graphics, Headset, Game, Desktop"
+    foreach ($page in $tabs.TabPages) {
+        foreach ($control in $page.Controls) {
+            Check "$($page.Text) fits $($control.Name) $($control.Text)" ($control.Right -lt $tabs.Width -and $control.Bottom -lt ($tabs.Height - 24)) $true
+        }
+    }
+
+    $view = $form.Controls.Find("desktop_view", $true)[0]
+    $crop = $form.Controls.Find("desktop_crop", $true)[0]
+    $language = $form.Controls.Find("language", $true)[0]
+    $fps = $form.Controls.Find("fps", $true)[0]
+    $scale = $form.Controls.Find("vr_scale", $true)[0]
+    $depth = $form.Controls.Find("loading_panel_distance", $true)[0]
+    $fov = $form.Controls.Find("fov", $true)[0]
+    $skip = @($form.Controls.Find("skip_intro", $true))
+    Check "Options offers three desktop modes" $view.Items.Count 3
+    Check "Options offers Windows language and the game's 28" $language.Items.Count 29
+    Check "Options names the 9 m default" $depth.Items[0] "Default (9 meters)"
+    Check "Options retains custom sharpening" $form.Controls.Find("sharpen", $true)[0].SelectedItem "Custom (0.37)"
+    if ($script:action -eq "configure") {
+        Check "Options starts at 60 FPS" $fps.SelectedItem "60 FPS (recommended)"
+        Check "Options starts with Windows language" $language.SelectedIndex 0
+        Check "Options starts from the preset output scale" $scale.SelectedItem "Use preset"
+        Check "Both eyes disables desktop crop" $crop.Enabled $false
+        $view.SelectedIndex = 1
+        Check "Single eye enables desktop crop" $crop.Enabled $true
+        $view.SelectedIndex = 2
+        Check "Combined eyes enables desktop crop" $crop.Enabled $true
+        $crop.Checked = $true
+        $language.SelectedIndex = 1 + [array]::IndexOf($gameLanguages, "fr-FR")
+        $fps.SelectedIndex = [array]::IndexOf($caps, 80)
+        $scale.SelectedIndex = 2
+        $depth.SelectedIndex = 1
+        $fov.Value = 18
+        if ($skip.Length -gt 0) {
+            Check "Logo skip starts unchecked" $skip[0].Checked $false
+            $skip[0].Checked = $true
+        }
+        return [System.Windows.Forms.DialogResult]::OK
+    }
+
+    Check "Options restores existing output scale" $scale.SelectedItem "100%"
+    Check "Options restores 80 FPS" $fps.SelectedItem "80 FPS"
+    Check "Options restores French" $language.SelectedIndex (1 + [array]::IndexOf($gameLanguages, "fr-FR"))
+    Check "Options restores combined eyes" $view.SelectedIndex 2
+    Check "Options restores desktop crop" $crop.Checked $true
+    Check "Options restores 90 percent field of view" $fov.Value 18
+    $scale.SelectedIndex = 1
+    $language.SelectedIndex = 0
+    $view.SelectedIndex = 0
+    Check "Switching back to both eyes disables crop" $crop.Enabled $false
+    $crop.Checked = $false
+    if ($skip.Length -gt 0) {
+        Check "Options restores enabled logo skip" $skip[0].Checked $true
+        $skip[0].Checked = $false
+    }
+    if ($script:action -eq "cancel") { return [System.Windows.Forms.DialogResult]::Cancel }
     return [System.Windows.Forms.DialogResult]::OK
 }
-Check "Logo option can be enabled before Play" (Show-Menu $true $true) $true
-$script:menuForm.Dispose()
-Check "Play saves the logo option" (Setting "skip_intro") "1"
-$script:logoMenuCancel = $true
-Check "Closing the launcher cancels the logo choice" (Show-Menu $true $true) $false
-$script:menuForm.Dispose()
-Read-Settings
-Check "Cancel preserves the original logo choice" (Setting "skip_intro") "1"
+
+$beforeOptions = Get-Content $SettingsFile -Raw
+$pending = @{}
+Show-Options $pending
+Check "Done stages the output scale" $pending["vr_scale"] "1.0"
+Check "Done stages playback cap" $pending["fps"] "80"
+Check "Done retains unrelated manual sharpening" $pending.ContainsKey("sharpen") $false
+Check "Logo skip is absent without local support" $pending.ContainsKey("skip_intro") $false
+Check "Done keeps the settings file untouched before Play" (Get-Content $SettingsFile -Raw) $beforeOptions
+
+$script:action = "cancel"
+Show-Options $pending
+Check "Options Cancel preserves staged output scale" $pending["vr_scale"] "1.0"
+Check "Options Cancel preserves staged mirror mode" $pending["desktop_view"] "combined"
+
+$script:action = "configure"
+$script:visitOptions = $true
+$script:cancelPlay = $true
+Check "Closing Play starts no game" (Show-Menu $true $true) $false
+Check "Closing Play discards all staged changes" (Get-Content $SettingsFile -Raw) $beforeOptions
+
+$script:cancelPlay = $false
+Check "Play starts with the staged options" (Show-Menu $true $true) $true
+Check "Play saves Quality" (Setting "graphics") "quality"
+Check "Play saves the logo setting" (Setting "skip_intro") "1"
+Check "Play saves French" (Setting "language") "fr-FR"
+Check "Play saves 80 FPS" (Setting "fps") "80"
+Check "Play saves 90 percent field of view" (Setting "fov") "90"
+Check "Play saves combined eyes" (Get-DesktopView) "combined"
+Check "Play saves desktop crop" (Setting "desktop_crop") "1"
+
+Set-RenderProfile "quality"
+Set-GraphicsOverrides
+Check "Options overrides the Quality output scale" $env:SHADPS4_VR_SCALE "1.0"
+Check "Original loading depth overrides the 9 m default" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "0"
+Check "Presentation options retain Quality's game render scale" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
+
+$script:action = "restore"
+$pending = @{}
+Show-Options $pending $true
+Check "Options can restore Windows language" $pending["language"] "windows"
+Check "Options can disable crop again" $pending["desktop_crop"] "0"
+Check "Options can disable logo skip again" $pending["skip_intro"] "0"
 
 [System.IO.Directory]::Delete($base, $true)
 "failed: $failed"

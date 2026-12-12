@@ -31,7 +31,7 @@ bash tools/make-release.sh "$(git rev-parse HEAD)"
 
 The packager checks that `build-info.json` matches both the executable and the checkout, then uses the tracked launcher and defaults to create the ZIP and its checksum under `build/release/`. Extract the ZIP to a new folder for testing. Use your own game dump and local copies of any needed system modules.
 
-Windows CI installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds. Pushing a version tag or its corresponding `release/v...` branch builds and attests the versioned ZIP. The publishing job verifies the checksum and attestation before attaching the two files to the release. A release branch creates the matching tag at the built commit. Versions ending in `-rc.N` publish as prereleases. [Windows CI workflow](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/.github/workflows/build-windows.yml)
+Windows CI installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds. Push an explicit version tag to build and attest the versioned ZIP. The publishing job verifies the checksum and attestation before attaching the two files to the release. Versions ending in `-rc.N` publish as prereleases. [Windows CI workflow](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/.github/workflows/build-windows.yml)
 
 Run the existing launcher test from Windows PowerShell for a check using synthetic data.
 
@@ -39,7 +39,7 @@ Run the existing launcher test from Windows PowerShell for a check using synthet
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
 ```
 
-The inherited executable was removed from the source branch after a clean Windows build and desktop replay. For a release, verify launch, Continue, save and quit, and reload from a separately extracted copy of the exact ZIP you intend to publish. The fork owner can switch the GitHub default branch after reviewing that candidate.
+The inherited executable was removed from the source branch after a clean Windows build and desktop replay. For launcher changes, verify the **Play** screen and the **Graphics**, **Headset**, **Game**, and **Desktop** pages. The launcher checks cover control bounds, setting restoration, and cancellation before Play. For a release, verify launch, Continue, save and quit, and reload from a separately extracted copy of the exact ZIP you intend to publish. The fork owner can switch the GitHub default branch after reviewing that candidate.
 
 ## Optional opening-logo skip
 
@@ -49,7 +49,7 @@ For CUSA11919 01.00, generate the local overlay from your extracted dump. Run th
 py -3 .\tools\vr\make-logo-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll" --user .\pc-vr\user
 ```
 
-The generator checks the original widget assets and writes the overlay to `pc-vr/user/logo-overlay/`. The launcher shows **Skip opening logos** when it finds the expected file. It starts unchecked, and clicking **Play** saves your choice. The archive is exposed to the game only for a launch with the checkbox enabled. Game assets, the generated overlay, and the Oodle DLL stay local. [Generator](../tools/vr/make-logo-overlay.py)
+The generator checks the original widget assets and writes the overlay to `pc-vr/user/logo-overlay/`. Open **Options → Game** after adding the overlay. **Skip opening logos** starts unchecked. Choose **Done** to return to the launcher and **Play** to save your choice. The archive is exposed to the game only for a launch with the checkbox enabled. Game assets, the generated overlay, and the Oodle DLL stay local. [Generator](../tools/vr/make-logo-overlay.py)
 
 ## Recovering from a stale pipeline cache
 
