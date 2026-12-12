@@ -178,6 +178,12 @@ The finer signal trace (`a0f11dd`) measured 204.41 ms in translation within a 47
 
 An isolated early-return change for register definitions already present in the current IR block (`ae51a4e`) completed both passes. Across 240 matching compilations, SSA preparation and rewriting took 139.11 ms versus 138.66 ms, and translation took 378.71 ms versus 371.88 ms. The candidate's longest frame-only stall was 477.18 ms. The Windows scalar-register machine code still reserves 3,800 bytes of stack before testing for a local definition. The experiment stays separate. A follow-up can put the predecessor search in a separate function and check that local reads bypass its prologue before benchmarking again.
 
+## Launcher presentation follow-up
+
+Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality, labels Default's automatic sizing, and describes 100% as the current game eye render size. A field-of-view list replaces the slider. The Desktop mirror page offers Off while in VR. The renderer skips the desktop pass when a local headset frame is available and falls back to stereo otherwise.
+
+The source-matched Windows build passed 381 launcher checks and the 5,776-frame CUSA11919 01.00 Balanced desktop replay. The C++ spectator-view checks covered the mirror policy and fallback geometry. The local `v0.1.1-rc.1` ZIP and extracted executable matched their checksums. The headset check uses the extracted candidate and a copied save. Measure any performance benefit from mirror off separately.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)

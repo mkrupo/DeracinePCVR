@@ -15,6 +15,8 @@
 
 `v0.1.0` at `e5ed5c3` is the published quality-of-life release. GitHub Actions built the Windows ZIP, ran the launcher checks, and verified the checksum and build attestation before publishing. Balanced at 200% is the recommended preset, and Quality at 300% is experimental. Use this release as the comparison point for future changes. [Release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.0) · [Verified build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48903554734)
 
+Prepare the next update around the clarified scale controls, field-of-view list, and optional desktop mirror. Candidate `c0706b7` passed the Windows launcher suite and Balanced desktop route. Verify headset delivery, the mirror option, and a save and reload from the extracted candidate before publishing. [Candidate checks](local-vr-progress.md#launcher-presentation-follow-up)
+
 ## Performance experiments
 
 Depth image reuse remains opt-in. The Balanced desktop baseline finished in both run orders. Reuse lowered the median by less than 0.5 ms, and the longest stall persisted. Before promoting reuse, verify a benefit on `wilted-flower-read-check` (grip frame 4755, recenter frame 4821), compare matching images in a separate capture, and check headset presentation. [Measurements](local-vr-progress.md#post-release-performance-measurements)
