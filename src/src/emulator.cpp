@@ -48,6 +48,8 @@
 #include "emulator.h"
 #include "video_core/cache_storage.h"
 #include "video_core/renderdoc.h"
+#include "video_core/renderer_vulkan/vk_presenter.h"
+#include "video_core/renderer_vulkan/vk_rasterizer.h"
 
 #ifdef _WIN32
 #include <WinSock2.h>
@@ -60,6 +62,7 @@
 #include <core/file_format/npbind.h>
 
 Frontend::WindowSDL* g_window = nullptr;
+extern std::unique_ptr<Vulkan::Presenter> presenter;
 
 namespace Core {
 
@@ -593,6 +596,9 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
         window->WaitEvent();
     }
 
+    if (presenter) {
+        presenter->GetRasterizer().GetPipelineCache().SaveDriverCacheOnQuit();
+    }
 #ifdef ENABLE_OPENXR_HOST
     Core::Vr::OpenXrHost::Instance().Shutdown();
 #endif

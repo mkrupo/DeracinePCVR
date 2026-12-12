@@ -2,17 +2,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <future>
 #include <ranges>
 #include <tuple>
 
+#include "common/elf_info.h"
 #include "common/frame_wait_trace.h"
 #include "common/hash.h"
 #include "common/io_file.h"
 #include "common/path_util.h"
+#include "common/scm_rev.h"
 #include "core/debug_state.h"
 #include "core/emulator_settings.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
@@ -39,6 +43,63 @@ using Shader::Output;
 using Shader::Stage;
 
 constexpr static auto SpirvVersion1_6 = 0x00010600U;
+
+constexpr size_t DriverCacheHeaderSize = 32;
+constexpr size_t MaxDriverCacheBytes = 64 * 1024 * 1024;
+static_assert(sizeof(VkPipelineCacheHeaderVersionOne) == DriverCacheHeaderSize);
+static_assert(std::endian::native == std::endian::little);
+
+static std::filesystem::path DriverCachePath(const Instance& instance) {
+    using namespace Common::FS;
+    const char* enabled = std::getenv("SHADPS4_VK_DRIVER_CACHE");
+    if (!enabled || std::string_view{enabled} != "1") {
+        return {};
+    }
+    const auto& title = Common::ElfInfo::Instance();
+    if (title.GameSerial() != "CUSA11919" || title.AppVer() != "01.00") {
+        return {};
+    }
+    const auto device = instance.GetPhysicalDevice().getProperties();
+    return GetUserPath(PathType::UserDir) /
+           fmt::format("vk-driver-cache-CUSA11919-01.00-{}-{:x}-{:x}-{:x}.bin",
+                       Common::g_scm_rev, device.vendorID, device.deviceID, device.driverVersion);
+}
+
+static std::vector<u8> ReadDriverCache(const Instance& instance,
+                                       const std::filesystem::path& path) {
+    using namespace Common::FS;
+    if (path.empty()) {
+        return {};
+    }
+    std::error_code error;
+    if (!std::filesystem::exists(path, error) && !error) {
+        LOG_INFO(Render_Vulkan, "No saved Vulkan driver cache, starting empty");
+        return {};
+    }
+    const IOFile file{path, FileAccessMode::Read};
+    const u64 size = file.IsOpen() ? file.GetSize() : 0;
+    if (size <= DriverCacheHeaderSize || size > MaxDriverCacheBytes) {
+        LOG_WARNING(Render_Vulkan, "Vulkan driver cache seed is missing or has an invalid size");
+        return {};
+    }
+
+    std::vector<u8> data(static_cast<size_t>(size));
+    if (file.Read(data) != data.size()) {
+        LOG_WARNING(Render_Vulkan, "Could not read the Vulkan driver cache seed");
+        return {};
+    }
+    VkPipelineCacheHeaderVersionOne header{};
+    std::memcpy(&header, data.data(), sizeof(header));
+    const auto device = instance.GetPhysicalDevice().getProperties();
+    if (header.headerSize != DriverCacheHeaderSize ||
+        header.headerVersion != VK_PIPELINE_CACHE_HEADER_VERSION_ONE ||
+        header.vendorID != device.vendorID || header.deviceID != device.deviceID ||
+        !std::ranges::equal(header.pipelineCacheUUID, device.pipelineCacheUUID)) {
+        LOG_WARNING(Render_Vulkan, "Vulkan driver cache seed does not match the device");
+        return {};
+    }
+    return data;
+}
 
 constexpr static std::array DescriptorHeapSizes = {
     vk::DescriptorPoolSize{vk::DescriptorType::eUniformBuffer, 512},
@@ -260,7 +321,8 @@ const Shader::RuntimeInfo& PipelineCache::BuildRuntimeInfo(Stage stage, LogicalS
 PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
                              AmdGpu::Liverpool* liverpool_)
     : instance{instance_}, scheduler{scheduler_}, liverpool{liverpool_},
-      desc_heap{instance, scheduler.GetMasterSemaphore(), DescriptorHeapSizes} {
+      desc_heap{instance, scheduler.GetMasterSemaphore(), DescriptorHeapSizes},
+      driver_cache_path{DriverCachePath(instance)} {
     const auto& vk12_props = instance.GetVk12Properties();
     profile = Shader::Profile{
         // When binding a UBO, we calculate its size considering the offset in the larger buffer
@@ -330,7 +392,21 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
                     "Forcing buffer #0 F32 loads as U32 bitcast on {} (IEEE-bit preserving)",
                     instance_.GetModelName());
     }
-    auto [cache_result, cache] = instance.GetDevice().createPipelineCacheUnique({});
+    const auto driver_cache = ReadDriverCache(instance, driver_cache_path);
+    auto [cache_result, cache] = instance.GetDevice().createPipelineCacheUnique({
+        .initialDataSize = driver_cache.size(),
+        .pInitialData = driver_cache.data(),
+    });
+    if (!driver_cache.empty()) {
+        if (cache_result == vk::Result::eSuccess) {
+            LOG_INFO(Render_Vulkan, "Vulkan driver cache seeded with {} bytes", driver_cache.size());
+        } else {
+            LOG_WARNING(Render_Vulkan, "Vulkan driver cache seed rejected, using an empty cache");
+            auto fallback = instance.GetDevice().createPipelineCacheUnique({});
+            cache_result = fallback.result;
+            cache = std::move(fallback.value);
+        }
+    }
     ASSERT_MSG(cache_result == vk::Result::eSuccess, "Failed to create pipeline cache: {}",
                vk::to_string(cache_result));
     pipeline_cache = std::move(cache);
@@ -339,6 +415,74 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
 }
 
 PipelineCache::~PipelineCache() = default;
+
+std::vector<u8> PipelineCache::SnapshotDriverCache() const {
+    if (!IsPipelineCacheDirty()) {
+        return {};
+    }
+    const auto device = instance.GetDevice();
+    size_t size = 0;
+    if (device.getPipelineCacheData(*pipeline_cache, &size, nullptr) != vk::Result::eSuccess ||
+        size <= DriverCacheHeaderSize || size > MaxDriverCacheBytes) {
+        LOG_WARNING(Render_Vulkan, "Vulkan driver cache snapshot has an unexpected size of {}", size);
+        return {};
+    }
+    std::vector<u8> data(size);
+    if (device.getPipelineCacheData(*pipeline_cache, &size, data.data()) != vk::Result::eSuccess) {
+        LOG_WARNING(Render_Vulkan, "Vulkan driver cache snapshot failed");
+        return {};
+    }
+    data.resize(size);
+    return data;
+}
+
+void PipelineCache::SaveDriverCacheOnQuit() {
+    using namespace Common::FS;
+    if (driver_cache_path.empty()) {
+        return;
+    }
+    // Take the snapshot on the thread that creates guest graphics and compute pipelines.
+    std::promise<std::vector<u8>> snapshot;
+    auto result = snapshot.get_future();
+    liverpool->EnqueueCommand([this, snapshot = std::move(snapshot)]() mutable {
+        snapshot.set_value(SnapshotDriverCache());
+    });
+    if (result.wait_for(std::chrono::seconds{3}) != std::future_status::ready) {
+        LOG_WARNING(Render_Vulkan, "Timed out taking the Vulkan driver cache snapshot");
+        return;
+    }
+    const auto data = result.get();
+    if (data.empty()) {
+        return;
+    }
+
+    // A private staging directory prevents concurrent sessions from sharing the temporary file.
+    const auto staging = driver_cache_path.parent_path() /
+                         fmt::format(".vkc-{}", std::chrono::steady_clock::now().time_since_epoch().count());
+    std::error_code error;
+    if (!std::filesystem::create_directory(staging, error)) {
+        LOG_WARNING(Render_Vulkan, "Could not stage the Vulkan driver cache snapshot: {}",
+                    error ? error.message() : "staging directory exists");
+        return;
+    }
+    const auto temporary = staging / "cache.bin";
+    bool written = false;
+    {
+        const IOFile file{temporary, FileAccessMode::Create};
+        written = file.IsOpen() && file.Write(data) == data.size() && file.Flush() && file.Commit();
+    }
+    if (written) {
+        std::filesystem::rename(temporary, driver_cache_path, error);
+        written = !error;
+    }
+    std::filesystem::remove(temporary, error);
+    std::filesystem::remove(staging, error);
+    if (!written) {
+        LOG_WARNING(Render_Vulkan, "Could not save the Vulkan driver cache snapshot");
+        return;
+    }
+    LOG_INFO(Render_Vulkan, "Vulkan driver cache saved {} bytes", data.size());
+}
 
 const GraphicsPipeline* PipelineCache::GetGraphicsPipeline() {
     const FrameStats::CallTimer timer{FrameStats::Call::LookupGraphicsPipeline};

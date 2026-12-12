@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <filesystem>
 #include <variant>
 #include <tsl/robin_map.h>
 #include "shader_recompiler/profile.h"
@@ -89,6 +90,7 @@ public:
 
     void WarmUp();
     void Sync();
+    void SaveDriverCacheOnQuit();
 
     bool LoadComputePipeline(Serialization::Archive& ar);
     bool LoadGraphicsPipeline(Serialization::Archive& ar);
@@ -123,6 +125,7 @@ public:
     }
 
 private:
+    std::vector<u8> SnapshotDriverCache() const;
     bool RefreshGraphicsKey();
     bool RefreshGraphicsStages();
     bool RefreshComputeKey();
@@ -152,6 +155,7 @@ private:
     Scheduler& scheduler;
     AmdGpu::Liverpool* liverpool;
     DescriptorHeap desc_heap;
+    const std::filesystem::path driver_cache_path;
     vk::UniquePipelineCache pipeline_cache;
     vk::UniquePipelineLayout pipeline_layout;
     Shader::Profile profile{};
