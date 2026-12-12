@@ -41,7 +41,7 @@ Open **Options → Graphics** to tune what you see. **Headset** contains the fra
 | **Headset edge smoothing** | Smooths jagged edges in the presented image. Leave it at the preset or existing setting for your first run. |
 | **Loading screen depth** | Adjusts how far away loading images appear. The default is **9 m**. Choose **Original** to use the game's original presentation. |
 
-On CUSA11919 01.00, **Options → Game → Reuse Vulkan driver cache** can reduce hitches in scenes you revisit after relaunching. It starts off. To save the cache after playing, close the desktop window normally. The cache is local to this emulator build and graphics driver.
+On CUSA11919 01.00, **Options → Game → Reuse Vulkan driver cache** can reduce hitches in scenes you revisit after relaunching. It starts off. Chapters share the cache, which saves when you close the desktop window normally. The Index test wrote about 11 MB. The cache grows with use, up to 64 MiB per file for each emulator build and graphics driver. If a snapshot exceeds that limit, the emulator keeps the last usable file. [Cache measurements](docs/local-vr-progress.md#vulkan-driver-pipeline-cache-experiment)
 
 ## What changed in this fork
 
