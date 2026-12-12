@@ -170,6 +170,8 @@ Six archived baseline runs logged the same 79 graphics pipeline hashes and 140 s
 
 The first reuse pair and the earlier Balanced archive logged the same 102 graphics pipeline hashes within four frames on each side of their longest flip interval. The longest interval itself contained 75 of those builds with reuse off and 78 with reuse on. This gives the timed trace a recurring batch to investigate in either reuse mode.
 
+The Windows runner built `922cdc8` and completed the same 5,776-frame CUSA11919 01.00 Balanced route twice at 1920 × 2160 per eye with depth reuse disabled. The signal trace measured a 525.22 ms flip gap at frame 3368. Within that gap, 140 shader module spans accounted for 252.59 ms and 79 graphics pipeline constructors for 172.88 ms, for 425.47 ms combined. Patch lookup used 3.94 ms within the shader spans. The frame-only control still had a 480.37 ms gap at frame 3354. Its second-half median and p95 were 17.57 and 23.99 ms, compared with 18.03 and 25.01 ms in the signal trace. Prioritize shader translation, SPIR-V emission, and pipeline creation over patch lookup when profiling the next build.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
