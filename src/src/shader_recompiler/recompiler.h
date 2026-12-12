@@ -27,8 +27,19 @@ struct Pools {
     }
 };
 
+struct TranslationTrace {
+    s64 decode_end;
+    s64 cfg_end;
+    s64 structured_ir_end;
+    s64 ssa_end;
+    s64 early_passes_end;
+    s64 user_data_end;
+    s64 resource_tracking_end;
+    s64 ir_passes_end;
+};
+
 [[nodiscard]] IR::Program TranslateProgram(const std::span<const u32>& code, Pools& pools,
                                            Info& info, RuntimeInfo& runtime_info,
-                                           const Profile& profile);
+                                           const Profile& profile, TranslationTrace* trace = nullptr);
 
 } // namespace Shader

@@ -706,8 +706,10 @@ vk::ShaderModule PipelineCache::CompileModule(Shader::Info& info, Shader::Runtim
     const auto compile_begin = timestamp();
     DumpShader(code, info.pgm_hash, info.stage, perm_idx, "bin");
 
+    Shader::TranslationTrace translation{};
     const auto translate_begin = timestamp();
-    const auto ir_program = Shader::TranslateProgram(code, pools, info, runtime_info, profile);
+    const auto ir_program = Shader::TranslateProgram(code, pools, info, runtime_info, profile,
+                                                     trace_compile ? &translation : nullptr);
     const auto translate_end = timestamp();
     auto spv = Shader::Backend::SPIRV::EmitSPIRV(profile, runtime_info, ir_program, binding);
     const auto spirv_end = timestamp();
@@ -758,9 +760,13 @@ vk::ShaderModule PipelineCache::CompileModule(Shader::Info& info, Shader::Runtim
         LOG_INFO(Render_Vulkan,
                  "VR signal trace: stage=shader_module shader_stage={} hash={:#x} perm={} "
                  "begin_us={} end_us={} patch_us={} translate_begin_us={} translate_end_us={} "
-                 "spirv_end_us={} module_begin_us={} module_end_us={}",
+                 "spirv_end_us={} module_begin_us={} module_end_us={} "
+                 "translation_checkpoints_us={},{},{},{},{},{},{},{}",
                  info.stage, info.pgm_hash, perm_idx, compile_begin, compile_end, patch_us,
-                 translate_begin, translate_end, spirv_end, module_begin, module_end);
+                 translate_begin, translate_end, spirv_end, module_begin, module_end,
+                 translation.decode_end, translation.cfg_end, translation.structured_ir_end,
+                 translation.ssa_end, translation.early_passes_end, translation.user_data_end,
+                 translation.resource_tracking_end, translation.ir_passes_end);
     }
     return module;
 }

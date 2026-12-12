@@ -25,6 +25,10 @@ SHADER_MODULE = re.compile(r'VR signal trace: stage=shader_module shader_stage=(
                            r'perm=\d+ begin_us=(\d+) end_us=(\d+) patch_us=(\d+)')
 SHADER_PHASES = re.compile(r' translate_begin_us=(\d+) translate_end_us=(\d+) spirv_end_us=(\d+) '
                            r'module_begin_us=(\d+) module_end_us=(\d+)')
+TRANSLATION_TRACE = re.compile(r' translation_checkpoints_us=((?:\d+,){7}\d+)')
+TRANSLATION_PHASES = ('Instruction decoding', 'Control flow graph and pools', 'Structured shader IR',
+                      'SSA preparation and rewrite', 'Early IR passes', 'User data flattening',
+                      'Resource tracking', 'Final IR passes')
 LOG = Path('pc-vr/user/log/shad_log.txt')
 FOV = Path('pc-vr/user/vr_headset_fov.json')
 ENGINE = Path('gameproject/saved/config/ps4/engine.ini')
@@ -152,14 +156,20 @@ def analyze_compile_trace(log, start_frame, end_frame):
             stage, *values = match.groups()
             begin, end, patch_us = map(int, values)
             phases = SHADER_PHASES.match(line, match.end())
-            shaders.append((stage, begin, end, patch_us,
-                            tuple(map(int, phases.groups())) if phases else ()))
+            boundaries = tuple(map(int, phases.groups())) if phases else ()
+            if phases and (translation := TRANSLATION_TRACE.match(line, phases.end())):
+                boundaries += tuple(map(int, translation[1].split(',')))
+            shaders.append((stage, begin, end, patch_us, boundaries))
     if not builds and not shaders:
         raise ValueError('This log has no compile spans. Use the instrumented build with --trace-signals.')
 
     attributed = {'shader': [], 'pipeline': []}
-    phase_spans = {'Shader translation': [], 'SPIR-V emission': [], 'Vulkan shader module creation': [],
-                   'Vulkan graphics pipeline creation': []}
+    phase_spans = {}
+
+    def collect_phase(name, begin, end):
+        if begin < stop and end > start:
+            phase_spans.setdefault(name, []).append((max(begin, start), min(end, stop)))
+
     matched_builds = []
     skipped = 0
     patch_total = 0
@@ -178,21 +188,25 @@ def analyze_compile_trace(log, start_frame, end_frame):
         if kind == 'pipeline':
             matched_builds.append((begin, end))
         if phases:
-            translate_begin, translate_end, spirv_end, module_begin, module_end = phases
-            if not begin <= translate_begin <= translate_end <= spirv_end <= module_begin <= module_end <= end:
+            translate_begin, translate_end, spirv_end, module_begin, module_end, *translation = phases
+            outer = (begin, translate_begin, translate_end, spirv_end, module_begin, module_end, end)
+            if outer != tuple(sorted(outer)):
                 raise ValueError(f'Invalid shader phase timestamps within the span at {begin} us.')
-            for name, left, right in (('Shader translation', translate_begin, translate_end),
-                                      ('SPIR-V emission', translate_end, spirv_end),
-                                      ('Vulkan shader module creation', module_begin, module_end)):
-                if left < stop and right > start:
-                    phase_spans[name].append((max(left, start), min(right, stop)))
+            collect_phase('Shader translation', translate_begin, translate_end)
+            collect_phase('SPIR-V emission', translate_end, spirv_end)
+            collect_phase('Vulkan shader module creation', module_begin, module_end)
+            checkpoints = [translate_begin, *translation, translate_end]
+            if checkpoints != sorted(checkpoints):
+                raise ValueError(f'Invalid translation checkpoints within the span at {begin} us.')
+            for name, left, right in zip(TRANSLATION_PHASES, checkpoints, translation):
+                collect_phase(name, left, right)
         if kind == 'shader' and start <= begin and end <= stop:
             patch_total += min(patch_us, end - begin)
             patch_samples += 1
 
     for begin, end in pipeline_creates:
-        if begin < stop and end > start and any(left <= begin <= end <= right for left, right in matched_builds):
-            phase_spans['Vulkan graphics pipeline creation'].append((max(begin, start), min(end, stop)))
+        if any(left <= begin <= end <= right for left, right in matched_builds):
+            collect_phase('Vulkan graphics pipeline creation', begin, end)
 
     total = covered_us(attributed['shader'] + attributed['pipeline'])
     print(f'Largest flip gap in frames {start_frame}-{end_frame}: {gaps[frame] / 1000:.2f} ms at frame {frame}')
