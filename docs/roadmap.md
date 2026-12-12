@@ -13,11 +13,9 @@
 
 ## Stable baseline
 
-`v0.1.0` at `e5ed5c3` is the published quality-of-life release. GitHub Actions built the Windows ZIP, ran the launcher checks, and verified the checksum and build attestation before publishing. Balanced at 200% is the recommended preset, and Quality at 300% is experimental. Use this release as the comparison point for future changes. [Release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.0) · [Verified build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48903554734)
+`v0.1.1` at `cd607f4` is the published launcher update. GitHub Actions ran the Windows launcher checks and verified the ZIP checksum and build attestation before publishing. The update clarifies headset output scale, adds a field-of-view dropdown, and lets players turn the desktop mirror off in VR. The extracted candidate completed the Balanced desktop route and delivered headset frames with the mirror off. A checkpoint save and reload on the final ZIP still need a live check. Balanced at 200% remains the recommended preset, and Quality at 300% remains experimental. [Release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.1) · [Verified build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48996838233) · [Candidate checks](local-vr-progress.md#launcher-presentation-follow-up)
 
-## Next release
-
-`v0.1.1` is the proposed launcher update. It covers the clarified headset output scale, field-of-view dropdown, and optional desktop mirror. Candidate `c0706b7` passed the Windows launcher suite and Balanced desktop route. The extracted candidate delivered headset frames with the mirror off. Verify Continue, a checkpoint save, and reload on the extracted candidate. A push to `vr-improvements` builds a Windows artifact for review. A version-tag push publishes the verified ZIP. [Candidate checks](local-vr-progress.md#launcher-presentation-follow-up) · [Release workflow](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/.github/workflows/build-windows.yml)
+`v0.1.0` at `e5ed5c3` is the first quality-of-life release and the baseline for the earlier performance experiments. [Release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.0)
 
 ## Performance experiments
 
