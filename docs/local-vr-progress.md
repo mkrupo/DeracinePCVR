@@ -107,6 +107,8 @@ Windows build `07119f9` delivered that notification at frame 4821 and replayed a
 
 In the earlier timing pass, the 213 ms flip interval ended at frame 4826. The large readbacks ran later, just before flip 4828, within a separate 191 ms interval. With the recenter event restored, Windows build `26175c6` completed all 5,003 replay samples and profiled three large readbacks around flip 4828. Total time was 50.0 ms across all three. Preparation and release accounted for 3.1 ms, submission and fence waits for 17.4 ms, and copying data back to guest memory for 29.5 ms. The latter includes any host memory invalidation. The replay also recorded flip intervals of 200 ms at frame 4826 and 239 ms at frame 4832, outside those three readbacks.
 
+In both archived signal traces for this route, the GPU command processor spent 41–46 ms waiting on a Vulkan timeline in flip interval 4826 and 58–61 ms waiting in interval 4832. Those waits lasted about a quarter of each interval. The GPU graphics coroutine was active for 184–185 ms and 220–226 ms respectively, including the waits. The current trace cannot identify which submissions the timeline waits were for or account for the rest of the coroutine time.
+
 ## Presentation roadmap
 
 The startup replay `20261211-164446-582960-baseline-loading-evidence` captured the stars at frame 1500 between 2D-VR calls. Its actual eye texture shows a horizontal offset of about 32 pixels across the two 2880-pixel-wide source views. The captured 2D image therefore carries a depth cue before the host presents it.
@@ -195,6 +197,16 @@ Experimental Windows build `867151b` ran the 5,776-frame CUSA11919 01.00 Balance
 The seeded pass spent 14.40 ms creating graphics pipelines inside the longest stall. Its shader translation still took 202.09 ms in that interval. The test stores its cache in the replay folders and snapshots the driver data on a specific replay frame.
 
 The frame-only repeat (`63d6c74`) used the same route, driver cache and renderer with signal tracing off. The longest interval near frames 3300–3450 fell from 530.18 ms with an empty cache to 338.70 ms with the seed. Both runs completed the route. Across frames 2889–5776, median frame time stayed near 18 ms, the 95th percentile stayed near 25 ms and both runs had seven intervals over 50 ms.
+
+The opt-in play build `ad3f8d9` saves the Vulkan driver cache when the desktop window closes. It scopes the file to CUSA11919 01.00, the source revision, and the GPU and driver. Startup checks the compatibility header. All three Balanced desktop passes completed with the emulator's serialized pipeline preload disabled. Each pass saved 8,197,183 bytes on window close. The run with a deliberately altered header started with an empty cache and replaced the incompatible file.
+
+| Cache at startup | Longest stall near frames 3300–3450 | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Missing | 514.84 ms | 17.68 ms | 24.54 ms |
+| Reused from previous launch | 346.38 ms | 17.95 ms | 24.96 ms |
+| Rejected header | 480.98 ms | 17.66 ms | 25.04 ms |
+
+Headset presentation and longer play sessions still need verification for this opt-in build.
 
 ## Launcher presentation follow-up
 
