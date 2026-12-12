@@ -92,6 +92,11 @@ function Set-GraphicsOverrides {
         $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "9"
     }
 }
+function Set-VulkanDriverCache([bool]$supported) {
+    $env:SHADPS4_VK_DRIVER_CACHE = if ($supported -and (Setting "vk_driver_cache" "0") -eq "1") {
+        "1"
+    } else { $null }
+}
 # Writes key=value into the settings file: in place of the line that sets it, or at the end.
 function Save-Setting([string]$key, [string]$value) {
     $lines = @()
@@ -746,7 +751,8 @@ function Get-OptionValue($control) {
     return [string][int]$control.Checked
 }
 
-function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false, [string]$profile = "default") {
+function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
+                      [string]$profile = "default", [bool]$supportsDriverCache = $false) {
     $form = New-LauncherDialog "Déraciné Options" 594 424
     $form.Name = "options"
     $tabs = New-Object System.Windows.Forms.TabControl
@@ -813,6 +819,14 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false, [st
     }
     $menuY = if ($supportsLogoSkip) { 118 } else { 84 }
     $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
+    if ($supportsDriverCache) {
+        $cacheY = $menuY + 34
+        $controls.vk_driver_cache = Add-OptionToggle $pages.Game $pending "vk_driver_cache" `
+            "Reuse Vulkan driver cache" "0" $cacheY
+        $cacheHelp = "Can reduce graphics hitches when you revisit a scene after relaunching."
+        $controls.vk_driver_cache.AccessibleDescription = $cacheHelp
+        Add-OptionText $pages.Game $cacheHelp ($cacheY + 28) 516 32
+    }
 
     $view = Add-OptionChoice $pages["Desktop mirror"] $pending @{
         Key = "desktop_view"; Label = "View mode"; Default = (Get-DesktopView)
@@ -913,7 +927,7 @@ function Show-Menu([bool]$supportsRenderProfiles = $false, [bool]$supportsLogoSk
     $options.SetBounds(24, $height - 51, 104, 32)
     $options.Add_Click({
         $profile = if ($supportsRenderProfiles) { $profiles[$graphics.SelectedIndex] } else { "default" }
-        Show-Options $pending $supportsLogoSkip $profile
+        Show-Options $pending $supportsLogoSkip $profile $supportsRenderProfiles
     })
     $form.Controls.Add($options)
 
@@ -1056,6 +1070,7 @@ foreach ($pair in $extraEnv) {
 }
 Set-RenderProfile $renderProfile
 Set-GraphicsOverrides
+Set-VulkanDriverCache $supportsRenderProfiles
 $env:SHADPS4_DERACINE_SKIP_OPENING_LOGOS = if ($supportsLogoSkip -and (Setting "skip_intro" "0") -eq "1") {
     "1"
 } else { $null }

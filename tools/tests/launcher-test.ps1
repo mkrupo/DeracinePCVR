@@ -252,6 +252,8 @@ $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $null
 Set-RenderProfile "quality"
 Set-GraphicsOverrides
 Check "Quality loading depth defaults to 9 m" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "9"
+Set-VulkanDriverCache $true
+Check "Vulkan driver cache defaults to off" ([bool]$env:SHADPS4_VK_DRIVER_CACHE) $false
 
 Check "No overlay is available in an empty user folder" (Test-LogoOverlay $base) $false
 $overlayFolder = Join-Path $base "logo-overlay"
@@ -281,7 +283,7 @@ function Show-Form($form) {
         if ($script:visitOptions) {
             $graphics.SelectedIndex = 2
             Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "Finer detail with more load in busy scenes."
-            Show-Options $pending $supportsLogoSkip "quality"
+            Show-Options $pending $supportsLogoSkip "quality" $supportsRenderProfiles
         }
         if ($script:cancelPlay) { return [System.Windows.Forms.DialogResult]::Cancel }
         return [System.Windows.Forms.DialogResult]::OK
@@ -304,6 +306,8 @@ function Show-Form($form) {
     $depth = $form.Controls.Find("loading_panel_distance", $true)[0]
     $fov = $form.Controls.Find("fov", $true)[0]
     $skip = @($form.Controls.Find("skip_intro", $true))
+    $driverCache = @($form.Controls.Find("vk_driver_cache", $true))
+    Check "The supported game exposes the driver cache option" ($driverCache.Length -eq 1) $supportsDriverCache
     Check "Options offers four desktop modes" $view.Items.Count 4
     Check "Options names the off mode" $view.Items[3] "Off while in VR"
     $autoScale = if ($profile -eq "default") { "Automatic (game or configured size)" } else { "Preset (75%)" }
@@ -335,6 +339,10 @@ function Show-Form($form) {
             Check "Logo skip starts unchecked" $skip[0].Checked $false
             $skip[0].Checked = $true
         }
+        if ($driverCache.Length -gt 0) {
+            Check "Vulkan driver cache starts unchecked" $driverCache[0].Checked $false
+            $driverCache[0].Checked = $true
+        }
         return [System.Windows.Forms.DialogResult]::OK
     }
 
@@ -352,6 +360,10 @@ function Show-Form($form) {
     if ($skip.Length -gt 0) {
         Check "Options restores enabled logo skip" $skip[0].Checked $true
         $skip[0].Checked = $false
+    }
+    if ($driverCache.Length -gt 0) {
+        Check "Options restores the enabled driver cache" $driverCache[0].Checked $true
+        $driverCache[0].Checked = $false
     }
     if ($script:action -eq "cancel") { return [System.Windows.Forms.DialogResult]::Cancel }
     return [System.Windows.Forms.DialogResult]::OK
@@ -381,6 +393,7 @@ $script:cancelPlay = $false
 Check "Play starts with the staged options" (Show-Menu $true $true) $true
 Check "Play saves Quality" (Setting "graphics") "quality"
 Check "Play saves the logo setting" (Setting "skip_intro") "1"
+Check "Play saves the driver cache setting" (Setting "vk_driver_cache") "1"
 Check "Play saves French" (Setting "language") "fr-FR"
 Check "Play saves 80 FPS" (Setting "fps") "80"
 Check "Play saves 90 percent field of view" (Setting "fov") "90"
@@ -392,13 +405,18 @@ Set-GraphicsOverrides
 Check "Options overrides the Quality output scale" $env:SHADPS4_VR_SCALE "1.0"
 Check "Original loading depth overrides the 9 m default" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "0"
 Check "Presentation options retain Quality's game render scale" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
+Set-VulkanDriverCache $true
+Check "The launcher enables the Vulkan driver cache when requested" $env:SHADPS4_VK_DRIVER_CACHE "1"
+Set-VulkanDriverCache $false
+Check "The launcher disables the cache for other game builds" ([bool]$env:SHADPS4_VK_DRIVER_CACHE) $false
 
 $script:action = "restore"
 $pending = @{}
-Show-Options $pending $true
+Show-Options $pending $true "default" $true
 Check "Options can restore Windows language" $pending["language"] "windows"
 Check "Options can disable crop again" $pending["desktop_crop"] "0"
 Check "Options can disable logo skip again" $pending["skip_intro"] "0"
+Check "Options can disable the driver cache again" $pending["vk_driver_cache"] "0"
 
 [System.IO.Directory]::Delete($base, $true)
 "failed: $failed"

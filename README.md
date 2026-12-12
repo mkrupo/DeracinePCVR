@@ -41,6 +41,8 @@ Open **Options → Graphics** to tune what you see. **Headset** contains the fra
 | **Headset edge smoothing** | Smooths jagged edges in the presented image. Leave it at the preset or existing setting for your first run. |
 | **Loading screen depth** | Adjusts how far away loading images appear. The default is **9 m**. Choose **Original** to use the game's original presentation. |
 
+On CUSA11919 01.00, **Options → Game → Reuse Vulkan driver cache** can reduce hitches in scenes you revisit after relaunching. It starts off. To save the cache after playing, close the desktop window normally. The cache is local to this emulator build and graphics driver.
+
 ## What changed in this fork
 
 - **Cleaner graphics.** Preserving the game’s anisotropic filtering requests resolved the red tint seen in the tested menus and surfaces.
