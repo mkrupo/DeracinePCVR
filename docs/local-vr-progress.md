@@ -155,7 +155,16 @@ The revised launcher at `1565a0e` passed all 356 Windows checks. The suite verif
 
 The Balanced desktop archive from `8bca4a0` contains 2,888 second-half flip intervals with a median of 18.008 ms and a p95 of 24.875 ms. Nine exceed 50 ms. The longest interval is 519.604 ms at frame 3364.
 
-The first ordered reuse comparison used the same `8bca4a0` Windows binary and CUSA11919 01.00 at Balanced (200%, 1920 × 2160 per eye). Both runs completed the 5,776-frame baseline replay. The enabled run logged a reuse hit on a 3840 × 2160 depth image. Across the same 2,888 second-half flip intervals, reuse off had a 17.42 ms median, 23.44 ms p95, and nine intervals above 50 ms. Reuse on had a 17.12 ms median, 23.13 ms p95, and ten intervals above 50 ms. The longest stall remained near half a second (480.42 ms off and 470.43 ms on). Keep reuse opt-in while the reverse order is pending. The comparison can now run both orders in one invocation. Dispatch and reporting passed fixture checks using the archived logs.
+All four ordered reuse runs used the same `8bca4a0` Windows executable, confirmed by its SHA-256, with CUSA11919 01.00 at Balanced (200%, 1920 × 2160 per eye). Each finished the 5,776-frame baseline replay. Both enabled runs logged a reuse hit on a 3840 × 2160 depth image. The report uses 2,888 matched second-half flip intervals per run.
+
+| Run order | Reuse | Median | p95 | Intervals above 50 ms | Longest |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Off first | Off | 17.42 ms | 23.44 ms | 9 | 480.42 ms |
+| Off first | On | 17.12 ms | 23.13 ms | 10 | 470.43 ms |
+| On first | On | 17.15 ms | 23.09 ms | 12 | 491.85 ms |
+| On first | Off | 17.59 ms | 23.34 ms | 10 | 476.50 ms |
+
+Reuse lowered the median and p95 in both orders by less than 0.5 ms. It increased the count of intervals above 50 ms in both orders. The longest stall remained close to half a second. Reuse stays opt-in while work shifts to the stall. The comparison command can run both orders in one invocation.
 
 Six archived baseline runs logged the same 79 graphics pipeline hashes and 140 shader compilation starts around a 510–570 ms hitch near frames 3300–3450. Existing pipeline timings sum to 156.8–226.8 ms in those intervals and exclude shader module compilation. The new signal trace adds monotonic shader and pipeline timestamps and measures patch lookup inside the shader span. The analyzer matches spans to the existing graphics lists and counts overlapping time once. Compile timing excerpts and synthetic analysis tests passed locally. A new Windows trace is needed to attribute the hitch.
 
