@@ -45,3 +45,24 @@ python tools/vr/replay.py --lab D:\lab analyze-compile-trace D:\lab\capture\pc-v
 ```
 
 The report selects the longest flip gap around frames 3300–3450. It matches shader modules and graphics pipeline constructors on the GPU command processor to their enclosing graphics lists. Spans are clipped to the selected gap, and covered time counts overlaps once. The patch lookup timing is part of shader compilation. The remaining gap includes other work and waits. Repeat the timing pass with frame-only logging before comparing performance.
+
+## Queue desktop experiments from WSL
+
+Start the runner once in a signed-in Windows desktop session. It reads desktop jobs from the experiment directory on the shared drive and executes them sequentially. Leave the window open between jobs. Press Ctrl+C while it is idle to stop it.
+
+```powershell
+python tools/vr/desktop-jobs.py --lab D:\lab serve --installation D:\game-install --game D:\lab\game-copy\CUSA11919
+```
+
+Submit jobs and check their status from WSL using the same experiment directory. Supply the name of a clean `windows-build-*` checkout directly under that directory and its full Git SHA. Add `--build-first` when the checkout needs a Windows build. The replay verifies the Windows build manifest and executable before starting.
+
+```bash
+lab=/mnt/d/lab
+checkout=windows-build-compile-trace
+revision=$(git -C "$lab/$checkout" rev-parse HEAD)
+python3 -B tools/vr/desktop-jobs.py --lab "$lab" submit balanced-pipeline-hitch \
+  --build "$checkout" --revision "$revision" --build-first
+python3 -B tools/vr/desktop-jobs.py --lab "$lab" status
+```
+
+The runner supports the Balanced baseline, both depth-reuse orders, and the pipeline trace followed by its frame-only control. It waits for a running game to close. Replays use the separate game copy and clone the named route's starting save. Job logs and results are in `desktop-jobs/` under the experiment directory. If Windows closes the runner during a job, inspect its `.running` request and log before submitting a fresh job. Recordings and headset checks still use the headset in person.
