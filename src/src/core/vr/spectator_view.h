@@ -12,13 +12,20 @@
 
 namespace Core::Vr {
 
-enum class DesktopView { Stereo, Spectator, Combined };
+enum class DesktopView { Stereo, Spectator, Combined, Off };
 
 inline DesktopView ParseDesktopView(std::string_view value) {
     if (value == "combined") {
         return DesktopView::Combined;
     }
+    if (value == "off") {
+        return DesktopView::Off;
+    }
     return value == "spectator" ? DesktopView::Spectator : DesktopView::Stereo;
+}
+
+inline bool ShouldDrawDesktopMirror(DesktopView view, bool has_headset_frame) {
+    return view != DesktopView::Off || !has_headset_frame;
 }
 
 inline bool ValidSpectatorFov(const Fov& fov) {
@@ -31,7 +38,7 @@ inline bool ValidSpectatorFov(const Fov& fov) {
 }
 
 inline float DesktopViewAspect(DesktopView view, const Fov& fov, float eye_aspect) {
-    if (view == DesktopView::Stereo) {
+    if (view == DesktopView::Stereo || view == DesktopView::Off) {
         return eye_aspect * 2.0f;
     }
     if (view == DesktopView::Spectator || !ValidSpectatorFov(fov)) {

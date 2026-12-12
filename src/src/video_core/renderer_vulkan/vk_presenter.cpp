@@ -1243,7 +1243,8 @@ HmdFrames Presenter::PrepareHmdFrame(const Libraries::VideoOut::HmdFrame& hmd_fr
         const char* value = std::getenv("SHADPS4_VR_DESKTOP_VIEW");
         return Core::Vr::ParseDesktopView(value != nullptr ? value : "");
     }();
-    const bool spectator = desktop_view != Core::Vr::DesktopView::Stereo && !exported;
+    const bool spectator = !exported && (desktop_view == Core::Vr::DesktopView::Spectator ||
+                                         desktop_view == Core::Vr::DesktopView::Combined);
     static const bool desktop_crop = [] {
         const char* value = std::getenv("SHADPS4_VR_DESKTOP_CROP");
         return value != nullptr && std::string_view{value} == "1";
@@ -1293,8 +1294,23 @@ HmdFrames Presenter::PrepareHmdFrame(const Libraries::VideoOut::HmdFrame& hmd_fr
 
     Frame* const local = exported ? nullptr : vr_exporter->AcquireLocal(target_swapchain_width, target_swapchain_height);
     if (!exported) {
-        expected_ratio = crop ? std::nullopt : std::optional{desktop_aspect};
-        frame = GetRenderFrame();
+        const bool draw_mirror = Core::Vr::ShouldDrawDesktopMirror(desktop_view, local != nullptr);
+        if (desktop_view == Core::Vr::DesktopView::Off) {
+            // Report the fallback and the headset-only path once each.
+            static bool logged_fallback = false;
+            static bool logged_off = false;
+            if (draw_mirror && !logged_fallback) {
+                logged_fallback = true;
+                LOG_INFO(Core_Vr, "Desktop mirror fallback is active without a headset frame");
+            } else if (!draw_mirror && !logged_off) {
+                logged_off = true;
+                LOG_INFO(Core_Vr, "Desktop mirror is off for local OpenXR frames");
+            }
+        }
+        if (draw_mirror) {
+            expected_ratio = crop ? std::nullopt : std::optional{desktop_aspect};
+            frame = GetRenderFrame();
+        }
         if (!frame && !local) {
             return {};
         }

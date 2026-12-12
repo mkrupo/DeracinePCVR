@@ -146,6 +146,8 @@ $script:settings = [ordered]@{}
 Check "Desktop defaults to stereo" (Get-DesktopView) "stereo"
 $script:settings = [ordered]@{ desktop_view = "spectator" }
 Check "Spectator setting selects one eye" (Get-DesktopView) "spectator"
+$script:settings = [ordered]@{ desktop_view = "off" }
+Check "Mirror off is a valid saved mode" (Get-DesktopView) "off"
 $script:settings = [ordered]@{ desktop_view = "unknown" }
 Check "Unknown desktop view falls back to stereo" (Get-DesktopView) "stereo"
 $script:settings = [ordered]@{ desktop_view = "combined"; desktop_crop = "1" }
@@ -226,18 +228,22 @@ Check "Unknown profile falls back to existing settings" (Get-RenderProfile "CUSA
 $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = $null
 Set-RenderProfile "balanced"
 Check "Balanced uses 200 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "200"
+Check "Balanced uses 75 percent headset output" $env:SHADPS4_VR_SCALE "0.75"
 Check "Balanced leaves the pool reserve disabled" ([bool]$env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE) $false
 Set-RenderProfile "quality"
 Check "Quality uses 300 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
+Check "Quality uses 75 percent headset output" $env:SHADPS4_VR_SCALE "0.75"
 Check "Quality uses the tested 1 GiB pool reserve" $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE "1024"
 $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "256"
 Set-RenderProfile "quality"
 Check "Quality respects an existing reserve override" $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE "256"
 $root = $top
 $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $null
+$env:SHADPS4_VR_SCALE = $null
 Set-RenderProfile "default"
 Set-GraphicsOverrides
 Check "Default loading depth is 9 m" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "9"
+Check "Default leaves headset output automatic" ([bool]$env:SHADPS4_VR_SCALE) $false
 $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "3"
 Set-RenderProfile "balanced"
 Set-GraphicsOverrides
@@ -273,9 +279,9 @@ function Show-Form($form) {
         Check "The startup screen keeps the frame-rate cap in Options" ($null -eq $form.Controls["fps"]) $true
         Check "The startup screen keeps the logo checkbox in Options" ($null -eq $form.Controls["skip_intro"]) $true
         if ($script:visitOptions) {
-            Show-Options $pending $supportsLogoSkip
             $graphics.SelectedIndex = 2
             Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "Finer detail with more load in busy scenes."
+            Show-Options $pending $supportsLogoSkip "quality"
         }
         if ($script:cancelPlay) { return [System.Windows.Forms.DialogResult]::Cancel }
         return [System.Windows.Forms.DialogResult]::OK
@@ -283,7 +289,7 @@ function Show-Form($form) {
 
     Check "Options opens its own dialog" $form.Name "options"
     $tabs = $form.Controls | Where-Object { $_ -is [System.Windows.Forms.TabControl] }
-    Check "Options groups controls by task" (($tabs.TabPages | ForEach-Object Text) -join ", ") "Graphics, Headset, Game, Desktop"
+    Check "Options groups controls by task" (($tabs.TabPages | ForEach-Object Text) -join ", ") "Graphics, Headset, Game, Desktop mirror"
     foreach ($page in $tabs.TabPages) {
         foreach ($control in $page.Controls) {
             Check "$($page.Text) fits $($control.Name) $($control.Text)" ($control.Right -lt $tabs.Width -and $control.Bottom -lt ($tabs.Height - 24)) $true
@@ -298,17 +304,25 @@ function Show-Form($form) {
     $depth = $form.Controls.Find("loading_panel_distance", $true)[0]
     $fov = $form.Controls.Find("fov", $true)[0]
     $skip = @($form.Controls.Find("skip_intro", $true))
-    Check "Options offers three desktop modes" $view.Items.Count 3
+    Check "Options offers four desktop modes" $view.Items.Count 4
+    Check "Options names the off mode" $view.Items[3] "Off while in VR"
+    $autoScale = if ($profile -eq "default") { "Automatic (game or configured size)" } else { "Preset (75%)" }
+    Check "Options describes the selected preset's automatic output" $scale.Items[0] $autoScale
+    Check "Options explains the full scale reference" $scale.Items[2] "100% of game render size"
+    Check "FOV uses the same control as the other headset options" ($fov -is [System.Windows.Forms.ComboBox]) $true
     Check "Options offers Windows language and the game's 28" $language.Items.Count 29
     Check "Options names the 9 m default" $depth.Items[0] "Default (9 meters)"
     Check "Options retains custom sharpening" $form.Controls.Find("sharpen", $true)[0].SelectedItem "Custom (0.37)"
     if ($script:action -eq "configure") {
         Check "Options starts at 60 FPS" $fps.SelectedItem "60 FPS (recommended)"
         Check "Options starts with Windows language" $language.SelectedIndex 0
-        Check "Options starts from the preset output scale" $scale.SelectedItem "Use preset"
+        Check "Options starts from the preset output scale" $scale.SelectedItem $autoScale
         Check "Both eyes disables desktop crop" $crop.Enabled $false
         $view.SelectedIndex = 1
         Check "Single eye enables desktop crop" $crop.Enabled $true
+        $view.SelectedIndex = 3
+        Check "Off disables desktop crop" $crop.Enabled $false
+        Check "The off mode is staged as off" (Get-OptionValue $view) "off"
         $view.SelectedIndex = 2
         Check "Combined eyes enables desktop crop" $crop.Enabled $true
         $crop.Checked = $true
@@ -316,7 +330,7 @@ function Show-Form($form) {
         $fps.SelectedIndex = [array]::IndexOf($caps, 80)
         $scale.SelectedIndex = 2
         $depth.SelectedIndex = 1
-        $fov.Value = 18
+        $fov.SelectedIndex = [array]::IndexOf($fov.Tag, "90")
         if ($skip.Length -gt 0) {
             Check "Logo skip starts unchecked" $skip[0].Checked $false
             $skip[0].Checked = $true
@@ -324,12 +338,12 @@ function Show-Form($form) {
         return [System.Windows.Forms.DialogResult]::OK
     }
 
-    Check "Options restores existing output scale" $scale.SelectedItem "100%"
+    Check "Options restores existing output scale" $scale.SelectedItem "100% of game render size"
     Check "Options restores 80 FPS" $fps.SelectedItem "80 FPS"
     Check "Options restores French" $language.SelectedIndex (1 + [array]::IndexOf($gameLanguages, "fr-FR"))
     Check "Options restores combined eyes" $view.SelectedIndex 2
     Check "Options restores desktop crop" $crop.Checked $true
-    Check "Options restores 90 percent field of view" $fov.Value 18
+    Check "Options restores 90 percent field of view" $fov.SelectedItem "90%"
     $scale.SelectedIndex = 1
     $language.SelectedIndex = 0
     $view.SelectedIndex = 0

@@ -59,10 +59,14 @@ function Get-RenderProfile([string]$titleId, [string]$version) {
     }
     return "default"
 }
+function Get-PresetOutputScale([string]$profile) {
+    if ($profile -in @("balanced", "quality")) { return "0.75" }
+    return ""
+}
 function Set-RenderProfile([string]$profile) {
     if ($profile -eq "default") { return }
     $env:SHADPS4_DERACINE_RENDER_SCALE = if ($profile -eq "balanced") { "200" } else { "300" }
-    $env:SHADPS4_VR_SCALE = "0.75"
+    $env:SHADPS4_VR_SCALE = Get-PresetOutputScale $profile
     $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
     if ($profile -eq "quality" -and -not $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE) {
         $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "1024"
@@ -153,8 +157,8 @@ function Get-VrInstructions([string]$runtime) {
 }
 
 function Get-DesktopView {
-    if ((Setting "desktop_view" "stereo") -eq "combined") { return "combined" }
-    if ((Setting "desktop_view" "stereo") -eq "spectator") { return "spectator" }
+    $view = (Setting "desktop_view" "stereo").ToLowerInvariant()
+    if ($view -in @("spectator", "combined", "off")) { return $view }
     return "stereo"
 }
 
@@ -739,17 +743,16 @@ function Get-OptionValue($control) {
     if ($control -is [System.Windows.Forms.ComboBox]) {
         return $control.Tag[$control.SelectedIndex]
     }
-    if ($control -is [System.Windows.Forms.TrackBar]) { return [string]($control.Value * 5) }
     return [string][int]$control.Checked
 }
 
-function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false) {
+function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false, [string]$profile = "default") {
     $form = New-LauncherDialog "Déraciné Options" 594 424
     $form.Name = "options"
     $tabs = New-Object System.Windows.Forms.TabControl
     $tabs.SetBounds(18, 16, 558, 346)
     $pages = @{}
-    foreach ($section in @("Graphics", "Headset", "Game", "Desktop")) {
+    foreach ($section in @("Graphics", "Headset", "Game", "Desktop mirror")) {
         $page = New-Object System.Windows.Forms.TabPage
         $page.Text = $section
         $page.UseVisualStyleBackColor = $true
@@ -759,9 +762,13 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false) {
     $form.Controls.Add($tabs)
 
     $controls = @{}
+    $presetScale = Get-PresetOutputScale $profile
+    $scaleChoice = "Automatic (game or configured size)"
+    if ($presetScale) { $scaleChoice = "Preset ($([double]$presetScale * 100)%)" }
     $options = @(
         @{ Key = "vr_scale"; Label = "Headset output scale"; Values = @("", "0.75", "1.0");
-           Names = @("Use preset", "75%", "100%"); Help = "Higher output can improve clarity and takes more GPU time." },
+           Names = @($scaleChoice, "75% of game render size", "100% of game render size");
+           Help = "Scales each dimension of the current game eye image before sending it to the headset." },
         @{ Key = "sharpen"; Label = "Headset sharpening"; Values = @("", "0", "0.2", "0.35", "0.4", "0.6");
            Names = @("Emulator default (0.4)", "Off", "Low (0.2)", "Standard (0.35)", "Medium (0.4)", "High (0.6)");
            Help = "Increase for crisper details. Lower it if edges develop halos." },
@@ -787,26 +794,13 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false) {
         Help = "Start at 60 FPS. For an Index, pair it with 120 Hz in SteamVR."
     } 12
 
-    Add-OptionText $pages.Headset "Field of view" 84 218 22
-    $fov = New-Object System.Windows.Forms.TrackBar
-    $fov.Name = "fov"
-    $fov.AccessibleName = "Field of view"
-    $fov.Minimum = 14
-    $fov.Maximum = 20
-    $fov.LargeChange = 1
-    $fov.SetBounds(14, 108, 310, 38)
-    $stored = 100
-    if (-not [int]::TryParse((Get-PendingValue $pending "fov" "100"), [ref]$stored)) { $stored = 100 }
-    $fov.Value = [math]::Max(14, [math]::Min(20, [int]($stored / 5)))
-    $pages.Headset.Controls.Add($fov)
-    $fovText = New-Object System.Windows.Forms.Label
-    $fovText.SetBounds(338, 114, 190, 25)
-    $pages.Headset.Controls.Add($fovText)
-    $updateFov = { $fovText.Text = "$($fov.Value * 5)%" }
-    $fov.Add_ValueChanged($updateFov)
-    & $updateFov
-    Add-OptionText $pages.Headset "A narrower view may look sharper and adds a dark border." 160 516 32
-    $controls.fov = $fov
+    $fovValues = @(70, 75, 80, 85, 90, 95, 100 | ForEach-Object { [string]$_ })
+    $fovReference = if ((Setting "fov_of" "headset") -eq "psvr") { "the original PSVR view" } else { "your headset's view" }
+    $controls.fov = Add-OptionChoice $pages.Headset $pending @{
+        Key = "fov"; Label = "Field of view"; Default = "100"; Values = $fovValues
+        Names = @($fovValues | ForEach-Object { "$_%" })
+        Help = "100% uses $fovReference. Lower settings add a dark border."
+    } 84
 
     $windowsLanguage = Get-LanguageName ([System.Globalization.CultureInfo]::CurrentUICulture.Name)
     $controls.language = Add-OptionChoice $pages.Game $pending @{
@@ -820,14 +814,16 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false) {
     $menuY = if ($supportsLogoSkip) { 118 } else { 84 }
     $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
 
-    $view = Add-OptionChoice $pages.Desktop $pending @{
-        Key = "desktop_view"; Label = "Desktop mirror"; Default = (Get-DesktopView)
-        Values = @("stereo", "spectator", "combined"); Names = @("Both eyes", "Single eye (spectator)", "Combined eyes (spectator)")
-        Help = "Choose what the desktop window shows while you play."
+    $view = Add-OptionChoice $pages["Desktop mirror"] $pending @{
+        Key = "desktop_view"; Label = "View mode"; Default = (Get-DesktopView)
+        Values = @("stereo", "spectator", "combined", "off")
+        Names = @("Both eyes", "Single eye (spectator)", "Combined eyes (spectator)", "Off while in VR")
+        Help = "Off skips the mirror on headset frames. The desktop window stays open."
     } 12
-    $crop = Add-OptionToggle $pages.Desktop $pending "desktop_crop" "Crop top and bottom to fill the window" "0" 84
-    $crop.Enabled = $view.SelectedIndex -ne 0
-    $view.Add_SelectedIndexChanged({ $crop.Enabled = $view.SelectedIndex -ne 0 })
+    $crop = Add-OptionToggle $pages["Desktop mirror"] $pending "desktop_crop" "Crop top and bottom to fill the window" "0" 84
+    $updateCrop = { $crop.Enabled = (Get-OptionValue $view) -in @("spectator", "combined") }
+    $view.Add_SelectedIndexChanged($updateCrop)
+    & $updateCrop
     $controls.desktop_view = $view
     $controls.desktop_crop = $crop
 
@@ -915,7 +911,10 @@ function Show-Menu([bool]$supportsRenderProfiles = $false, [bool]$supportsLogoSk
     $options.Name = "openOptions"
     $options.Text = "Options"
     $options.SetBounds(24, $height - 51, 104, 32)
-    $options.Add_Click({ Show-Options $pending $supportsLogoSkip })
+    $options.Add_Click({
+        $profile = if ($supportsRenderProfiles) { $profiles[$graphics.SelectedIndex] } else { "default" }
+        Show-Options $pending $supportsLogoSkip $profile
+    })
     $form.Controls.Add($options)
 
     $play = New-Object System.Windows.Forms.Button

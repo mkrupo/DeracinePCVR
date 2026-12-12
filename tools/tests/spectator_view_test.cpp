@@ -44,8 +44,16 @@ int main() {
     ok &= Check(ParseDesktopView("") == DesktopView::Stereo &&
                     ParseDesktopView("unknown") == DesktopView::Stereo &&
                     ParseDesktopView("spectator") == DesktopView::Spectator &&
-                    ParseDesktopView("combined") == DesktopView::Combined,
+                    ParseDesktopView("combined") == DesktopView::Combined &&
+                    ParseDesktopView("off") == DesktopView::Off,
                 "desktop modes");
+    ok &= Check(!ShouldDrawDesktopMirror(DesktopView::Off, true) &&
+                    ShouldDrawDesktopMirror(DesktopView::Off, false),
+                "off skips only frames delivered to a local headset");
+    for (const auto view : {DesktopView::Stereo, DesktopView::Spectator, DesktopView::Combined}) {
+        ok &= Check(ShouldDrawDesktopMirror(view, true) && ShouldDrawDesktopMirror(view, false),
+                    "existing desktop modes stay visible");
+    }
     const Fov simple{2.0f, 1.0f, 1.5f, 1.0f};
     const Fov reversed{1.0f, 2.0f, 1.5f, 1.0f};
     const Fov symmetric{1.0f, 1.0f, 1.0f, 1.0f};
@@ -57,6 +65,8 @@ int main() {
     }
     ok &= Check(Near(DesktopViewAspect(DesktopView::Stereo, simple, 0.9375f), 1.875f),
                 "stereo keeps pixel aspect");
+    ok &= Check(Near(DesktopViewAspect(DesktopView::Off, simple, 0.9375f), 1.875f),
+                "off uses the stereo fallback aspect");
     ok &= Check(Near(DesktopViewAspect(DesktopView::Spectator, simple, 0.9375f), 0.9375f),
                 "default single eye stays unchanged");
     ok &= Check(Near(DesktopViewAspect(DesktopView::Combined, simple, 0.9375f), 1.25f) &&

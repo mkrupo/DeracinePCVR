@@ -27,15 +27,15 @@ The launcher also recognizes CUSA10860, CUSA09051, and CUSA11833. The presets an
 
 | Preset | What you get |
 | --- | --- |
-| **Default** | Uses your existing settings. Select it to keep a configuration you already use. |
-| **Balanced (200%)** | Recommended. The tested game render size is **1920 × 2160 per eye**. |
-| **Quality (300%)** | Experimental. The tested game render size is **2880 × 3240 per eye**. Fine detail is sharper, and heavy scenes can feel less fluid. The launcher reserves an extra 1 GiB of guest memory. Longer sessions still need coverage. |
+| **Default** | Uses your existing game settings and automatic headset output sizing. |
+| **Balanced (200%)** | Recommended. **1920 × 2160** game render size per eye and **1440 × 1632** headset output at the preset scale. |
+| **Quality (300%)** | Experimental. **2880 × 3240** game render size per eye and **2160 × 2432** headset output at the preset scale. Heavy scenes can feel less fluid. Quality reserves an extra 1 GiB of guest memory. |
 
-Open **Options → Graphics** to tune what you see. **Headset** contains the frame-rate cap and field of view, **Game** contains language and startup settings, and **Desktop** controls the mirror window. **Done** takes your choices back to the Play screen. **Play** saves and applies them.
+Open **Options → Graphics** to tune what you see. **Headset** contains the frame-rate cap and field of view, **Game** contains language and startup settings, and **Desktop mirror** controls the window. **Off while in VR** skips the desktop render and presentation for frames handed to the headset. The window stays open and can show fallback frames when a headset frame is unavailable. **Done** returns to the Play screen. **Play** saves and applies your choices.
 
 | Option | What it changes |
 | --- | --- |
-| **Headset output scale** | Sizes the image sent to OpenXR. Balanced and Quality start at **75%** of their game render dimensions. **100%** sends more pixels and can cost more GPU time. |
+| **Headset output scale** | Scales each dimension of the current render before it goes to OpenXR. Balanced and Quality use **Preset (75%)**. **100% of game render size** sends the full rendered eye image, with dimensions rounded for the renderer. **Automatic** can use a larger output size from the existing resolution setting. |
 | **Headset sharpening** | Makes fine details stand out. Try a lower setting if object outlines look too harsh. |
 | **Game MSAA limit** | Caps the multisampling requested by the game. A lower cap can reduce GPU work at the cost of rougher edges where the game uses MSAA. |
 | **Headset edge smoothing** | Smooths jagged edges in the presented image. Leave it at the preset or existing setting for your first run. |
@@ -44,7 +44,7 @@ Open **Options → Graphics** to tune what you see. **Headset** contains the fra
 ## What changed in this fork
 
 - **Cleaner graphics.** Preserving the game’s anisotropic filtering requests resolved the red tint seen in the tested menus and surfaces.
-- **Higher-resolution presets and more control.** The presets apply PS4 Pro render scale at startup through a temporary emulator-side configuration. They use a shader path for depth copies, and the launcher lets you tune headset presentation separately.
+- **Higher-resolution presets and more control.** The presets apply PS4 Pro render scale at startup through a temporary emulator-side configuration. A shader path reduces synchronization waits for two large depth copies in the tested CUSA11919 01.00 route. The headset output size remains independently adjustable. [Performance measurements](docs/local-vr-progress.md#performance-experiments)
 - **Flower inspection fix.** Larger GPU readbacks use dedicated staging memory. The recorded desktop route now completes the wilted-flower pickup and displays its description.
 - **Safer startup.** Stefan’s pipeline-cache preload fix is included. The launcher keeps existing cache files.
 - **Optional opening-logo skip.** Add a local overlay to unlock **Options → Game → Skip opening logos**. It fast-forwards the studio logos while the game completes its startup. [Set up the logo skip](docs/windows-build.md#optional-opening-logo-skip).

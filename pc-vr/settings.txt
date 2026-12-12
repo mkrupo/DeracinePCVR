@@ -33,7 +33,7 @@ aniso=1
 msaa=4
 antialias=0
 
-# Desktop mirror view mode: "stereo" (both eyes side-by-side), "spectator" (single eye), "combined"
+# Desktop mirror: "stereo", "spectator" (single eye), "combined", or "off" for headset frames.
 desktop_view=stereo
 desktop_crop=0
 
