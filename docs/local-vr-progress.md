@@ -184,6 +184,8 @@ Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality
 
 The source-matched Windows build passed 381 launcher checks and the 5,776-frame CUSA11919 01.00 Balanced desktop replay. The C++ spectator-view checks covered the mirror policy and fallback geometry. The local `v0.1.1-rc.1` ZIP and extracted executable matched their checksums. The headset check uses the extracted candidate and a copied save. Measure any performance benefit from mirror off separately.
 
+The extracted candidate connected to the Index through SteamVR, requested 1440 × 1632 output per eye, took the local OpenXR path with the desktop mirror off, and submitted two accepted 9 m loading panels. The headset session was still running when these observations were recorded. Visual confirmation of the mirror behavior and a save and reload are still pending.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
