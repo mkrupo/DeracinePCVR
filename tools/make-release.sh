@@ -79,6 +79,6 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
             bundle.writestr(f"{name}/pc-vr/user/home/1000/{directory}/", b"")
     staged_zip.replace(archive)
 digest = sha256(archive)
-archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+archive.with_suffix(".zip.sha256").write_bytes(f"{digest}  {archive.name}\n".encode("ascii"))
 print(archive)
 EOF
