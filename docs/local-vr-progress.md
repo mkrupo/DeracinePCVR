@@ -113,9 +113,18 @@ Windows build `cae8a84` added the wait's caller and semaphore ticks to the exist
 
 The same build completed the route with frame-only logging. Intervals 4826, 4828, and 4832 were 222.81 ms, 210.74 ms, and 263.91 ms respectively. Both passes used the same executable and left the emulator's serialized pipeline preload disabled. The trace attributed the Vulkan waits, while the other time inside the GPU command processor still needs a breakdown.
 
-Build `88f89d3` traced the request sizes on the same Quality route. In the 211.67 ms interval ending at flip 4826, a 2,848-byte request in `BufferCache::ObtainBuffer` waited 36.26 ms for the 64 MiB shader buffer stream. In the 255.23 ms interval at flip 4832, a 64-byte readback before a guest write took 63.83 ms to submit and wait, and 0.03 ms to copy to guest memory. The wait's target tick was three ticks ahead of the last known GPU tick. The small transfer still had to wait for earlier GPU work. The three oversized copies were again in the separate interval at 4828.
+Build `88f89d3` traced the request sizes on the same Quality route. In the 211.67 ms interval ending at flip 4826, a 2,848-byte request in `BufferCache::ObtainBuffer` waited 36.26 ms for the 64 MiB shader buffer stream. In the 255.23 ms interval at flip 4832, a readback using 64 bytes of staging space before a guest write took 63.83 ms to submit and wait, and 0.03 ms to copy to guest memory. The wait's target tick was three ticks ahead of the last known GPU tick. The small transfer still had to wait for earlier GPU work. The three oversized copies were again in the separate interval at 4828.
 
 Both `88f89d3` passes completed. The frame-only repeat measured 231.57 ms, 205.83 ms, and 257.61 ms at the same three flips.
+
+Build `843b243` compared the 64 and 128 MiB shader stream buffer sizes on the same Quality route. Both frame-only passes completed. At 128 MiB, the frame containing the original wait shortened by 11.09 ms, but the longest interval increased by 9.09 ms. The steady section showed similar frame times. That leaves the additional 64 MiB unproven as a general performance improvement.
+
+| Shader stream capacity | Flip 4826 | Flip 4832 | Frames 4755–4900 p95 | Frames 3000–4700 median / p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 64 MiB | 218.20 ms | 249.88 ms | 54.58 ms | 17.57 / 33.24 ms |
+| 128 MiB | 207.11 ms | 258.97 ms | 47.31 ms | 17.63 / 32.84 ms |
+
+A third run at 128 MiB completed with signal tracing. It logged no waits for the shader buffer stream. Flip 4826 still took 275.88 ms, with 255.63 ms in graphics work on the GPU command processor and no logged timeline wait. Flip 4832 took 271.48 ms and included a 64-byte staging readback with 62.49 ms in submission and waiting. Leave the 128 MiB setting in the experiment. Split the graphics command processing time before changing buffer sizing or readback synchronization.
 
 ## Presentation roadmap
 
