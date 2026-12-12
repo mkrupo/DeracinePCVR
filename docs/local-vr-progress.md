@@ -85,7 +85,9 @@ In `20261211-180710-163199-loading-panel-headset-depth-reuse`, `87e8879` logged 
 
 [Upstream backport review](shadps4-backport-review.md) records the shader NaN and sample-mask candidates.
 
-## Wilted flower pickup and item reading
+## GPU buffer readback fix and validation
+
+The Vulkan buffer cache used a shared 32 MiB download ring for GPU-to-CPU copies. A synchronous readback larger than the ring caused the mapping to return a null pointer, which the emulator tried to use. Commit `be7bec2` allocates dedicated staging memory when a transfer needs it. The fallback applies to any transfer through this buffer-cache path. The early-game flower pickup and inspection gave us a repeatable case to verify the fix.
 
 The headset recording at `01d2300` crashed in a GPU buffer readback after the player picked up the flower and pressed A to read it. The recording preserved 4,823 complete frames, including the A press at frame 4821. The desktop check added 180 frames with the last pose held and A released. The original recording was preserved.
 
@@ -97,7 +99,7 @@ Windows build `3c27a90` replayed all 5,003 samples at 300%, with depth alias reu
 | Grab | 22 | 33.8 / 35.3 | 33.8 / 36.0 |
 | After | 35 | 31.4 / 33.5 | 31.7 / 33.8 |
 
-After A, two GPU readbacks of 37.38 MiB and 35.86 MiB exceeded the old 32 MiB download ring. Both used the dedicated staging allocation from `be7bec2`, and both desktop passes completed. The longest interval between desktop flips around the reading input was 213 ms.
+After A, two GPU readbacks of 37.38 MiB and 35.86 MiB used dedicated staging, and both desktop passes completed. The longest interval between desktop flips around the reading input was 213 ms.
 
 The composed output from `3021098` shows the game's position-alignment warning at frames 4910 and 4980. At frame 4821 the live OpenXR session reset the tracking origin on the first Cross input, which came from the Index A press. The V1 recording contains the changed pose. The desktop replay needs the matching PS4 system notification to test the reading panel under the same conditions.
 

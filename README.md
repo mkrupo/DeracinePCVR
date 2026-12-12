@@ -45,8 +45,7 @@ Open **Options → Graphics** to tune what you see. **Headset** contains the fra
 
 - **Cleaner graphics.** Preserving the game’s anisotropic filtering requests resolved the red tint seen in the tested menus and surfaces.
 - **Higher-resolution presets and more control.** The presets apply PS4 Pro render scale at startup through a temporary emulator-side configuration. A shader path reduces synchronization waits for two large depth copies in the tested CUSA11919 01.00 route. The headset output size remains independently adjustable. [Performance measurements](docs/local-vr-progress.md#performance-experiments)
-- **Flower inspection fix.** Larger GPU readbacks use dedicated staging memory. The recorded desktop route now completes the wilted-flower pickup and displays its description.
-- **Safer startup.** Stefan’s pipeline-cache preload fix is included. The launcher keeps existing cache files.
+- **Stability fixes.** The Vulkan renderer uses dedicated staging memory for GPU-to-CPU buffer transfers that exceed its shared download buffer. The launcher includes Stefan’s pipeline-cache startup fix and keeps existing cache files.
 - **Optional opening-logo skip.** Add a local overlay to unlock **Options → Game → Skip opening logos**. It fast-forwards the studio logos while the game completes its startup. [Set up the logo skip](docs/windows-build.md#optional-opening-logo-skip).
 
 GitHub Actions builds Windows release ZIPs with a source SHA, a checksum, and a build attestation. [Releases](https://github.com/mkrupo/DeracinePCVR/releases) [Playback tests and measurements](docs/local-vr-progress.md) · [Release roadmap](docs/roadmap.md)
