@@ -184,7 +184,7 @@ Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality
 
 The source-matched Windows build passed 381 launcher checks and the 5,776-frame CUSA11919 01.00 Balanced desktop replay. The C++ spectator-view checks covered the mirror policy and fallback geometry. The local `v0.1.1-rc.1` ZIP and extracted executable matched their checksums. The headset check uses the extracted candidate and a copied save. Measure any performance benefit from mirror off separately.
 
-The extracted candidate connected to the Index through SteamVR, requested 1440 × 1632 output per eye, took the local OpenXR path with the desktop mirror off, and submitted two accepted 9 m loading panels. The headset session was still running when these observations were recorded. Visual confirmation of the mirror behavior and a save and reload are still pending.
+The extracted candidate connected to the Index through SteamVR, requested 1440 × 1632 output per eye, took the local OpenXR path with the desktop mirror off, and submitted two accepted 9 m loading panels. The tester observed that the desktop window stayed black. The log also shows the fallback path after the headset stopped receiving game frames. The desktop window provides the normal quit action and a surface for fallback. A save and reload check is still pending.
 
 ## Provenance
 
