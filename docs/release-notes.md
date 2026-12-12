@@ -6,4 +6,4 @@
 
 **Balanced (200%)** is the recommended preset for CUSA11919 01.00. **Quality (300%)** is experimental. See the [v0.1.0 release notes](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.0) for the initial stability fixes and setup options.
 
-Download the Windows ZIP, extract it to a new folder, add your own Déraciné dump, and run `Play Deracine VR.bat`. The accompanying SHA-256 file and GitHub build attestation verify the download and its build provenance. [Setup and controls](https://github.com/mkrupo/DeracinePCVR#quick-start) · [Verification guide](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/docs/windows-build.md)
+Download the Windows ZIP, extract it to a new folder, add your own Déraciné dump, and run `Play Deracine VR.bat`. The accompanying SHA-256 file and GitHub build attestation verify the download and its build provenance. [Setup and controls](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/README.md#quick-start) · [Verification guide](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/docs/windows-build.md)
