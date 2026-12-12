@@ -6,6 +6,7 @@
 #include <boost/container/small_vector.hpp>
 
 #include "common/assert.h"
+#include "common/frame_wait_trace.h"
 #include "shader_recompiler/backend/spirv/emit_spirv_quad_rect.h"
 #include "video_core/renderer_vulkan/liverpool_to_vk.h"
 #include "video_core/renderer_vulkan/vk_graphics_pipeline.h"
@@ -384,8 +385,17 @@ GraphicsPipeline::GraphicsPipeline(
         .layout = *pipeline_layout,
     };
 
+    namespace Trace = Common::FrameWaitTrace;
+    const bool trace_create = Trace::SignalsEnabled();
+    const auto create_begin = trace_create ? Trace::Clock::now() : Trace::Clock::time_point{};
     auto [pipeline_result, pipe] =
         device.createGraphicsPipelineUnique(pipeline_cache, pipeline_info);
+    if (trace_create) {
+        const auto create_end = Trace::Clock::now();
+        LOG_INFO(Render_Vulkan,
+                 "VR signal trace: stage=graphics_vulkan_create begin_us={} end_us={}",
+                 Trace::TimestampUs(create_begin), Trace::TimestampUs(create_end));
+    }
     ASSERT_MSG(pipeline_result == vk::Result::eSuccess, "Failed to create graphics pipeline: {}",
                vk::to_string(pipeline_result));
     pipeline = std::move(pipe);

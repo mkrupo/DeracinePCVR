@@ -44,7 +44,7 @@ python tools/vr/replay.py @replay measure baseline --graphics balanced --trace-s
 python tools/vr/replay.py --lab D:\lab analyze-compile-trace D:\lab\capture\pc-vr\user\log\shad_log.txt
 ```
 
-The report selects the longest flip gap around frames 3300–3450. It matches shader modules and graphics pipeline constructors on the GPU command processor to their enclosing graphics lists. Spans are clipped to the selected gap, and covered time counts overlaps once. The patch lookup timing is part of shader compilation. The remaining gap includes other work and waits. Repeat the timing pass with frame-only logging before comparing performance.
+The report selects the longest flip gap around frames 3300–3450. It matches shader modules and graphics pipeline constructors on the GPU command processor to their enclosing graphics lists. Spans are clipped to the selected gap, and covered time counts overlaps once. New traces show time inside shader translation, SPIR-V emission, shader module creation, and the Vulkan graphics pipeline creation call. These measurements and shader patch lookup are included in their enclosing spans. Older traces still report the enclosing spans. The remaining gap includes other work and waits. Repeat the timing pass with frame-only logging before comparing performance.
 
 ## Queue desktop experiments from WSL
 

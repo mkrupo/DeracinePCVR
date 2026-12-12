@@ -19,8 +19,12 @@ from tempfile import TemporaryDirectory, mkdtemp
 TRACE = re.compile(r'VR frame trace: frame=(\d+) stage=(handover|flip) t_us=(\d+)')
 GRAPHICS_WORK = re.compile(r'VR signal trace: stage=graphics_work queued_us=\d+ begin_us=(\d+) end_us=(\d+)')
 GRAPHICS_BUILD = re.compile(r'VR signal trace: stage=graphics_build begin_us=(\d+) end_us=(\d+)')
+VULKAN_GRAPHICS_CREATE = re.compile(r'VR signal trace: stage=graphics_vulkan_create '
+                                    r'begin_us=(\d+) end_us=(\d+)')
 SHADER_MODULE = re.compile(r'VR signal trace: stage=shader_module shader_stage=(\w+) hash=0x[0-9a-f]+ '
                            r'perm=\d+ begin_us=(\d+) end_us=(\d+) patch_us=(\d+)')
+SHADER_PHASES = re.compile(r' translate_begin_us=(\d+) translate_end_us=(\d+) spirv_end_us=(\d+) '
+                           r'module_begin_us=(\d+) module_end_us=(\d+)')
 LOG = Path('pc-vr/user/log/shad_log.txt')
 FOV = Path('pc-vr/user/vr_headset_fov.json')
 ENGINE = Path('gameproject/saved/config/ps4/engine.ini')
@@ -131,6 +135,7 @@ def analyze_compile_trace(log, start_frame, end_frame):
 
     lists = []
     builds = []
+    pipeline_creates = []
     shaders = []
     for line in log.splitlines():
         if '(shadPS4:GpuCommandProcessor)' not in line:
@@ -141,21 +146,28 @@ def analyze_compile_trace(log, start_frame, end_frame):
                 lists.append((begin, end))
         elif match := GRAPHICS_BUILD.search(line):
             builds.append(tuple(map(int, match.groups())))
+        elif match := VULKAN_GRAPHICS_CREATE.search(line):
+            pipeline_creates.append(tuple(map(int, match.groups())))
         elif match := SHADER_MODULE.search(line):
             stage, *values = match.groups()
             begin, end, patch_us = map(int, values)
-            shaders.append((stage, begin, end, patch_us))
+            phases = SHADER_PHASES.match(line, match.end())
+            shaders.append((stage, begin, end, patch_us,
+                            tuple(map(int, phases.groups())) if phases else ()))
     if not builds and not shaders:
         raise ValueError('This log has no compile spans. Use the instrumented build with --trace-signals.')
 
     attributed = {'shader': [], 'pipeline': []}
+    phase_spans = {'Shader translation': [], 'SPIR-V emission': [], 'Vulkan shader module creation': [],
+                   'Vulkan graphics pipeline creation': []}
+    matched_builds = []
     skipped = 0
     patch_total = 0
     patch_samples = 0
-    spans = [('pipeline', begin, end, 0) for begin, end in builds]
-    spans.extend(('compute' if stage == 'cs' else 'shader', begin, end, patch_us)
-                 for stage, begin, end, patch_us in shaders)
-    for kind, begin, end, patch_us in spans:
+    spans = [('pipeline', begin, end, 0, ()) for begin, end in builds]
+    spans.extend(('compute' if stage == 'cs' else 'shader', begin, end, patch_us, phases)
+                 for stage, begin, end, patch_us, phases in shaders)
+    for kind, begin, end, patch_us, phases in spans:
         if end <= start or begin >= stop:
             continue
         parents = sum(left <= begin <= end <= right for left, right in lists)
@@ -163,9 +175,24 @@ def analyze_compile_trace(log, start_frame, end_frame):
             skipped += 1
             continue
         attributed[kind].append((max(begin, start), min(end, stop)))
+        if kind == 'pipeline':
+            matched_builds.append((begin, end))
+        if phases:
+            translate_begin, translate_end, spirv_end, module_begin, module_end = phases
+            if not begin <= translate_begin <= translate_end <= spirv_end <= module_begin <= module_end <= end:
+                raise ValueError(f'Invalid shader phase timestamps within the span at {begin} us.')
+            for name, left, right in (('Shader translation', translate_begin, translate_end),
+                                      ('SPIR-V emission', translate_end, spirv_end),
+                                      ('Vulkan shader module creation', module_begin, module_end)):
+                if left < stop and right > start:
+                    phase_spans[name].append((max(left, start), min(right, stop)))
         if kind == 'shader' and start <= begin and end <= stop:
             patch_total += min(patch_us, end - begin)
             patch_samples += 1
+
+    for begin, end in pipeline_creates:
+        if begin < stop and end > start and any(left <= begin <= end <= right for left, right in matched_builds):
+            phase_spans['Vulkan graphics pipeline creation'].append((max(begin, start), min(end, stop)))
 
     total = covered_us(attributed['shader'] + attributed['pipeline'])
     print(f'Largest flip gap in frames {start_frame}-{end_frame}: {gaps[frame] / 1000:.2f} ms at frame {frame}')
@@ -175,6 +202,9 @@ def analyze_compile_trace(log, start_frame, end_frame):
           f'other elapsed {(gaps[frame] - total) / 1000:.2f} ms  '
           f'{skipped} compute or unmatched spans excluded')
     print(f'Patch lookup inside {patch_samples} complete shader spans  {patch_total / 1000:.2f} ms')
+    for name, spans in phase_spans.items():
+        if spans:
+            print(f'{name}  {len(spans)} spans  {covered_us(spans) / 1000:.2f} ms')
 
 
 def windows_powershell():

@@ -700,12 +700,17 @@ vk::ShaderModule PipelineCache::CompileModule(Shader::Info& info, Shader::Runtim
     LOG_INFO(Render_Vulkan, "Compiling {} shader {:#x} {}", info.stage, info.pgm_hash,
              perm_idx != 0 ? "(permutation)" : "");
     const bool trace_compile = FrameWaitTrace::SignalsEnabled();
-    const auto compile_begin =
-        trace_compile ? FrameWaitTrace::Clock::now() : FrameWaitTrace::Clock::time_point{};
+    const auto timestamp = [trace_compile] {
+        return trace_compile ? FrameWaitTrace::TimestampUs(FrameWaitTrace::Clock::now()) : 0;
+    };
+    const auto compile_begin = timestamp();
     DumpShader(code, info.pgm_hash, info.stage, perm_idx, "bin");
 
+    const auto translate_begin = timestamp();
     const auto ir_program = Shader::TranslateProgram(code, pools, info, runtime_info, profile);
+    const auto translate_end = timestamp();
     auto spv = Shader::Backend::SPIRV::EmitSPIRV(profile, runtime_info, ir_program, binding);
+    const auto spirv_end = timestamp();
     DumpShader(spv, info.pgm_hash, info.stage, perm_idx, "spv");
     if (Shader::Backend::SPIRV::ShouldSplitFmaNoContraction(info.pgm_hash, info.stage) &&
         EmulatorSettings.IsDumpShaders()) {
@@ -728,22 +733,17 @@ vk::ShaderModule PipelineCache::CompileModule(Shader::Info& info, Shader::Runtim
         file.WriteString(std::span<const char>{text.data(), text.size()});
     }
 
-    vk::ShaderModule module;
-
-    const auto patch_begin =
-        trace_compile ? FrameWaitTrace::Clock::now() : FrameWaitTrace::Clock::time_point{};
+    const auto patch_begin = timestamp();
     auto patch = GetShaderPatch(info.pgm_hash, info.stage, perm_idx, "spv");
-    const auto patch_us =
-        trace_compile ? FrameWaitTrace::TimestampUs(FrameWaitTrace::Clock::now()) -
-                            FrameWaitTrace::TimestampUs(patch_begin)
-                      : 0;
+    const auto patch_us = timestamp() - patch_begin;
     const bool is_patched = patch && EmulatorSettings.IsPatchShaders();
     if (is_patched) {
         LOG_INFO(Loader, "Loaded patch for {} shader {:#x}", info.stage, info.pgm_hash);
-        module = CompileSPV(*patch, instance.GetDevice());
-    } else {
-        module = CompileSPV(spv, instance.GetDevice());
     }
+    const auto& module_spv = is_patched ? *patch : spv;
+    const auto module_begin = timestamp();
+    const auto module = CompileSPV(module_spv, instance.GetDevice());
+    const auto module_end = timestamp();
 
     RegisterShaderBinary(std::move(spv), info.pgm_hash, perm_idx);
 
@@ -754,12 +754,13 @@ vk::ShaderModule PipelineCache::CompileModule(Shader::Info& info, Shader::Runtim
                                  patch ? *patch : std::span<const u32>{}, is_patched);
     }
     if (trace_compile) {
-        const auto compile_end = FrameWaitTrace::Clock::now();
+        const auto compile_end = timestamp();
         LOG_INFO(Render_Vulkan,
                  "VR signal trace: stage=shader_module shader_stage={} hash={:#x} perm={} "
-                 "begin_us={} end_us={} patch_us={}",
-                 info.stage, info.pgm_hash, perm_idx, FrameWaitTrace::TimestampUs(compile_begin),
-                 FrameWaitTrace::TimestampUs(compile_end), patch_us);
+                 "begin_us={} end_us={} patch_us={} translate_begin_us={} translate_end_us={} "
+                 "spirv_end_us={} module_begin_us={} module_end_us={}",
+                 info.stage, info.pgm_hash, perm_idx, compile_begin, compile_end, patch_us,
+                 translate_begin, translate_end, spirv_end, module_begin, module_end);
     }
     return module;
 }
