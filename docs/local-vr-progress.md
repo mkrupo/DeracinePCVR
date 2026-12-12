@@ -113,6 +113,10 @@ Windows build `cae8a84` added the wait's caller and semaphore ticks to the exist
 
 The same build completed the route with frame-only logging. Intervals 4826, 4828, and 4832 were 222.81 ms, 210.74 ms, and 263.91 ms respectively. Both passes used the same executable and left the emulator's serialized pipeline preload disabled. The trace attributed the Vulkan waits, while the other time inside the GPU command processor still needs a breakdown.
 
+Build `88f89d3` traced the request sizes on the same Quality route. In the 211.67 ms interval ending at flip 4826, a 2,848-byte request in `BufferCache::ObtainBuffer` waited 36.26 ms for the 64 MiB shader buffer stream. In the 255.23 ms interval at flip 4832, a 64-byte readback before a guest write took 63.83 ms to submit and wait, and 0.03 ms to copy to guest memory. The wait's target tick was three ticks ahead of the last known GPU tick. The small transfer still had to wait for earlier GPU work. The three oversized copies were again in the separate interval at 4828.
+
+Both `88f89d3` passes completed. The frame-only repeat measured 231.57 ms, 205.83 ms, and 257.61 ms at the same three flips.
+
 ## Presentation roadmap
 
 The startup replay `20261211-164446-582960-baseline-loading-evidence` captured the stars at frame 1500 between 2D-VR calls. Its actual eye texture shows a horizontal offset of about 32 pixels across the two 2880-pixel-wide source views. The captured 2D image therefore carries a depth cue before the host presents it.
