@@ -17,6 +17,10 @@ from tempfile import TemporaryDirectory, mkdtemp
 
 
 TRACE = re.compile(r'VR frame trace: frame=(\d+) stage=(handover|flip) t_us=(\d+)')
+GRAPHICS_WORK = re.compile(r'VR signal trace: stage=graphics_work queued_us=\d+ begin_us=(\d+) end_us=(\d+)')
+GRAPHICS_BUILD = re.compile(r'VR signal trace: stage=graphics_build begin_us=(\d+) end_us=(\d+)')
+SHADER_MODULE = re.compile(r'VR signal trace: stage=shader_module shader_stage=(\w+) hash=0x[0-9a-f]+ '
+                           r'perm=\d+ begin_us=(\d+) end_us=(\d+) patch_us=(\d+)')
 LOG = Path('pc-vr/user/log/shad_log.txt')
 FOV = Path('pc-vr/user/vr_headset_fov.json')
 ENGINE = Path('gameproject/saved/config/ps4/engine.ini')
@@ -105,6 +109,72 @@ def summarize(times, grab, stop_before_frame=None):
                 'max_ms': round(deltas[-1], 3),
             }
     return report
+
+
+def covered_us(spans):
+    end_of_union = 0
+    elapsed = 0
+    for begin, end in sorted(spans):
+        elapsed += max(0, end - max(begin, end_of_union))
+        end_of_union = max(end_of_union, end)
+    return elapsed
+
+
+def analyze_compile_trace(log, start_frame, end_frame):
+    flips = frame_times(log)['flip']
+    gaps = {frame: timestamp - flips[frame - 1] for frame, timestamp in flips.items()
+            if start_frame <= frame <= end_frame and frame - 1 in flips}
+    if not gaps or min(gaps.values()) <= 0:
+        raise ValueError('The selected frames need consecutive, increasing flip timestamps.')
+    frame = max(gaps, key=gaps.get)
+    start, stop = flips[frame - 1], flips[frame]
+
+    lists = []
+    builds = []
+    shaders = []
+    for line in log.splitlines():
+        if '(shadPS4:GpuCommandProcessor)' not in line:
+            continue
+        if match := GRAPHICS_WORK.search(line):
+            begin, end = map(int, match.groups())
+            if begin < stop and end > start:
+                lists.append((begin, end))
+        elif match := GRAPHICS_BUILD.search(line):
+            builds.append(tuple(map(int, match.groups())))
+        elif match := SHADER_MODULE.search(line):
+            stage, *values = match.groups()
+            begin, end, patch_us = map(int, values)
+            shaders.append((stage, begin, end, patch_us))
+    if not builds and not shaders:
+        raise ValueError('This log has no compile spans. Use the instrumented build with --trace-signals.')
+
+    attributed = {'shader': [], 'pipeline': []}
+    skipped = 0
+    patch_total = 0
+    patch_samples = 0
+    spans = [('pipeline', begin, end, 0) for begin, end in builds]
+    spans.extend(('compute' if stage == 'cs' else 'shader', begin, end, patch_us)
+                 for stage, begin, end, patch_us in shaders)
+    for kind, begin, end, patch_us in spans:
+        if end <= start or begin >= stop:
+            continue
+        parents = sum(left <= begin <= end <= right for left, right in lists)
+        if kind == 'compute' or parents != 1:
+            skipped += 1
+            continue
+        attributed[kind].append((max(begin, start), min(end, stop)))
+        if kind == 'shader' and start <= begin and end <= stop:
+            patch_total += min(patch_us, end - begin)
+            patch_samples += 1
+
+    total = covered_us(attributed['shader'] + attributed['pipeline'])
+    print(f'Largest flip gap in frames {start_frame}–{end_frame}: {gaps[frame] / 1000:.2f} ms at frame {frame}')
+    for kind, spans in attributed.items():
+        print(f'{kind.capitalize()}  {len(spans)} spans  {covered_us(spans) / 1000:.2f} ms')
+    print(f'Combined covered time {total / 1000:.2f} ms  '
+          f'other elapsed {(gaps[frame] - total) / 1000:.2f} ms  '
+          f'{skipped} compute or unmatched spans excluded')
+    print(f'Patch lookup inside {patch_samples} complete shader spans  {patch_total / 1000:.2f} ms')
 
 
 def windows_powershell():
@@ -249,7 +319,9 @@ def measure(args, recording):
     graphics = getattr(args, 'graphics', None)
     label = f'{args.name}-{graphics}-timing' if graphics else f'{args.name}-timing'
     destination = new_run(args.lab, label)
-    log = launch(args, destination, recording / 'initial-home', recording / 'settings.txt', recording)
+    trace_signals = getattr(args, 'trace_signals', False)
+    log = launch(args, destination, recording / 'initial-home', recording / 'settings.txt', recording,
+                 trace_signals=trace_signals)
     if args.evidence_frames:
         capture_evidence(args, recording, args.evidence_frames)
         return
@@ -370,6 +442,10 @@ def main():
     parser.add_argument('--game', type=Path, help='Separate copy of the base game.')
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('list', help='List named route inputs and their frame counts.')
+    analysis = commands.add_parser('analyze-compile-trace', help='Attribute compile spans in a saved replay log.')
+    analysis.add_argument('log', type=Path)
+    analysis.add_argument('--start-frame', type=int, default=3300)
+    analysis.add_argument('--end-frame', type=int, default=3450)
     replay = commands.add_parser('measure')
     replay.add_argument('name')
     replay_group = replay.add_mutually_exclusive_group()
@@ -388,8 +464,9 @@ def main():
     comparison.add_argument('--evidence-only', action='store_true',
                             help='Capture matching frames for both settings in separate evidence runs.')
     comparison.add_argument('--reverse', action='store_true', help='Run the enabled pass first.')
-    comparison.add_argument('--trace-signals', action='store_true', help='Log graphics queue and interrupt timing.')
     for preset_command in (replay, comparison):
+        preset_command.add_argument('--trace-signals', action='store_true',
+                                    help='Log graphics lists, shader and pipeline builds, and interrupt timing.')
         preset_command.add_argument('--graphics', choices=['balanced', 'quality'],
                                     help='Use the launcher preset without adding a test Engine.ini to the game copy.')
     record = commands.add_parser('record-and-measure')
@@ -404,6 +481,12 @@ def main():
     if getattr(args, 'evidence_only', False) and not args.evidence_frames:
         parser.error('--evidence-only requires --evidence-frames.')
     args.lab = args.lab.resolve()
+    if args.command == 'analyze-compile-trace':
+        if not 1 < args.start_frame <= args.end_frame:
+            parser.error('Choose an increasing frame range starting at frame 2 or later.')
+        log = args.log.read_text(encoding='utf-8-sig', errors='replace')
+        analyze_compile_trace(log, args.start_frame, args.end_frame)
+        return
     if args.command == 'list':
         for name in read_routes(args.lab):
             folder = select_route(args.lab, name)

@@ -151,6 +151,12 @@ Build `fb5db25` passed the GitHub Windows build and launcher checks. The release
 
 The revised launcher at `1565a0e` passed all 356 Windows checks. The suite verifies the compact Play screen, the four Options pages, restoration of existing settings, and cancellation at both levels. The preview loads the same launcher script as the release source. This change uses the already tested emulator code.
 
+## Post-release performance measurements
+
+The Balanced desktop archive from `8bca4a0` contains 2,888 second-half flip intervals with a median of 18.008 ms and a p95 of 24.875 ms. Nine exceed 50 ms. The longest interval is 519.604 ms at frame 3364. The new comparison command supports Balanced and measures the same frames in both reuse modes. Replay dispatch, validation, and reporting passed local fixture checks. The Windows comparison in both orders is pending.
+
+Six archived baseline runs logged the same 79 graphics pipeline hashes and 140 shader compilation starts around a 510–570 ms hitch near frames 3300–3450. Existing pipeline timings sum to 156.8–226.8 ms in those intervals and exclude shader module compilation. The new signal trace adds monotonic shader and pipeline timestamps and measures patch lookup inside the shader span. The analyzer matches spans to the existing graphics lists and counts overlapping time once. Compile timing excerpts and synthetic analysis tests passed locally. A new Windows trace is needed to attribute the hitch.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)

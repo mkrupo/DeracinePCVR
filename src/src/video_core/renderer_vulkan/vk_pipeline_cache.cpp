@@ -9,6 +9,7 @@
 #include <ranges>
 #include <tuple>
 
+#include "common/frame_wait_trace.h"
 #include "common/hash.h"
 #include "common/io_file.h"
 #include "common/path_util.h"
@@ -30,6 +31,8 @@
 #include "video_core/renderer_vulkan/vk_title_upscale.h"
 
 namespace Vulkan {
+
+namespace FrameWaitTrace = Common::FrameWaitTrace;
 
 using Shader::LogicalStage;
 using Shader::Output;
@@ -358,7 +361,10 @@ const GraphicsPipeline* PipelineCache::GetGraphicsPipeline() {
         LOG_INFO(Render_Vulkan, "Compiling graphics pipeline {:#x}", pipeline_hash);
 
         GraphicsPipeline::SerializationSupport sdata{};
-        const auto compile_start = std::chrono::steady_clock::now();
+        const auto compile_start = FrameWaitTrace::Clock::now();
+        const bool trace_build = FrameWaitTrace::SignalsEnabled();
+        FrameWaitTrace::Clock::time_point build_begin;
+        FrameWaitTrace::Clock::time_point build_end;
         try {
             if (const auto* vs = infos[u32(Shader::LogicalStage::Vertex)]) {
                 LOG_INFO(Render_Vulkan,
@@ -371,9 +377,15 @@ const GraphicsPipeline* PipelineCache::GetGraphicsPipeline() {
                          pipeline_hash, fs->buffers.size(), fs->images.size(),
                          fs->samplers.size());
             }
+            if (trace_build) {
+                build_begin = FrameWaitTrace::Clock::now();
+            }
             it.value() = std::make_unique<GraphicsPipeline>(
                 instance, scheduler, desc_heap, profile, graphics_key, *pipeline_cache, infos,
                 runtime_infos, fetch_shader, modules, sdata, false);
+            if (trace_build) {
+                build_end = FrameWaitTrace::Clock::now();
+            }
         } catch (const std::exception& ex) {
             LOG_ERROR(Render_Vulkan, "Graphics pipeline {:#x} compile failed: {}", pipeline_hash,
                       ex.what());
@@ -382,12 +394,21 @@ const GraphicsPipeline* PipelineCache::GetGraphicsPipeline() {
             return nullptr;
         }
 
-        // How long the driver took over it: what a frame that waits for a new pipeline is held
-        // up by (the GPU driver's own cache keeps what it compiled for the next session).
-        LOG_INFO(Render_Vulkan, "Graphics pipeline {:#x} made in {:.1f} ms", pipeline_hash,
-                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() -
-                                                           compile_start)
-                     .count());
+        // The usual timer includes resource logging. The trace isolates the constructor so it
+        // can be matched to the graphics list without counting earlier shader work twice.
+        const auto compile_ms =
+            std::chrono::duration<double, std::milli>(FrameWaitTrace::Clock::now() - compile_start)
+                .count();
+        if (trace_build) {
+            LOG_INFO(Render_Vulkan,
+                     "Graphics pipeline {:#x} made in {:.1f} ms | VR signal trace: "
+                     "stage=graphics_build begin_us={} end_us={}",
+                     pipeline_hash, compile_ms, FrameWaitTrace::TimestampUs(build_begin),
+                     FrameWaitTrace::TimestampUs(build_end));
+        } else {
+            LOG_INFO(Render_Vulkan, "Graphics pipeline {:#x} made in {:.1f} ms", pipeline_hash,
+                     compile_ms);
+        }
         RegisterPipelineData(graphics_key, pipeline_hash, sdata);
         ++num_new_pipelines;
 
@@ -678,6 +699,9 @@ vk::ShaderModule PipelineCache::CompileModule(Shader::Info& info, Shader::Runtim
                                               Shader::Backend::Bindings& binding) {
     LOG_INFO(Render_Vulkan, "Compiling {} shader {:#x} {}", info.stage, info.pgm_hash,
              perm_idx != 0 ? "(permutation)" : "");
+    const bool trace_compile = FrameWaitTrace::SignalsEnabled();
+    const auto compile_begin =
+        trace_compile ? FrameWaitTrace::Clock::now() : FrameWaitTrace::Clock::time_point{};
     DumpShader(code, info.pgm_hash, info.stage, perm_idx, "bin");
 
     const auto ir_program = Shader::TranslateProgram(code, pools, info, runtime_info, profile);
@@ -706,7 +730,13 @@ vk::ShaderModule PipelineCache::CompileModule(Shader::Info& info, Shader::Runtim
 
     vk::ShaderModule module;
 
+    const auto patch_begin =
+        trace_compile ? FrameWaitTrace::Clock::now() : FrameWaitTrace::Clock::time_point{};
     auto patch = GetShaderPatch(info.pgm_hash, info.stage, perm_idx, "spv");
+    const auto patch_us =
+        trace_compile ? FrameWaitTrace::TimestampUs(FrameWaitTrace::Clock::now()) -
+                            FrameWaitTrace::TimestampUs(patch_begin)
+                      : 0;
     const bool is_patched = patch && EmulatorSettings.IsPatchShaders();
     if (is_patched) {
         LOG_INFO(Loader, "Loaded patch for {} shader {:#x}", info.stage, info.pgm_hash);
@@ -722,6 +752,14 @@ vk::ShaderModule PipelineCache::CompileModule(Shader::Info& info, Shader::Runtim
     if (EmulatorSettings.IsShaderCollect()) {
         DebugState.CollectShader(name, info.l_stage, module, spv, code,
                                  patch ? *patch : std::span<const u32>{}, is_patched);
+    }
+    if (trace_compile) {
+        const auto compile_end = FrameWaitTrace::Clock::now();
+        LOG_INFO(Render_Vulkan,
+                 "VR signal trace: stage=shader_module shader_stage={} hash={:#x} perm={} "
+                 "begin_us={} end_us={} patch_us={}",
+                 info.stage, info.pgm_hash, perm_idx, FrameWaitTrace::TimestampUs(compile_begin),
+                 FrameWaitTrace::TimestampUs(compile_end), patch_us);
     }
     return module;
 }

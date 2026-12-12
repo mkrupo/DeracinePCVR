@@ -35,3 +35,14 @@ Capture corresponding eyes and desktop output in separate runs when checking vis
 ```powershell
 python tools/vr/replay.py @replay compare-depth-reuse wilted-flower-read-check --graphics balanced --recenter-frame 4821 --evidence-only --evidence-frames 4780 4910 4980
 ```
+
+## Attribute the baseline hitch
+
+Use a Windows build with the compile trace and record the Balanced baseline with signal tracing. Analyze its log on any host with Python.
+
+```powershell
+python tools/vr/replay.py @replay measure baseline --graphics balanced --trace-signals
+python tools/vr/replay.py --lab D:\lab analyze-compile-trace D:\lab\capture\pc-vr\user\log\shad_log.txt
+```
+
+The report selects the longest flip gap around frames 3300–3450. It matches shader modules and graphics pipeline constructors on the GPU command processor to their enclosing graphics lists. Spans are clipped to the selected gap, and covered time counts overlaps once. The patch lookup timing is part of shader compilation. The remaining gap includes other work and waits. Repeat the timing pass with frame-only logging before comparing performance.
