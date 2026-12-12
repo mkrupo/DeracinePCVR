@@ -52,6 +52,10 @@ def main():
         },
         'cmake_options': OPTIONS,
     }
+    powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    subprocess.run([str(powershell), '-NoProfile', '-NonInteractive', '-STA',
+                    '-ExecutionPolicy', 'Bypass', '-File', str(ROOT / 'tools/tests/launcher-test.ps1')],
+                   check=True, env=env)
     subprocess.run([sys.executable, str(ROOT / 'tools' / 'fetch-submodules.py')], check=True, env=env)
     subprocess.run(['cmake', '-G', 'Ninja', '-B', str(BUILD), '-S', str(ROOT / 'src'),
                     *[f'-D{k}={v}' for k, v in OPTIONS.items()]], check=True, env=env)

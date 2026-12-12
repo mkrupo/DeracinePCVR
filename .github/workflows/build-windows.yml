@@ -55,13 +55,9 @@ jobs:
           }
           "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
 
-      - name: Build from pinned sources
+      - name: Test the launcher and build from pinned sources
         shell: cmd
         run: tools\build-windows.cmd
-
-      - name: Test launcher
-        shell: powershell
-        run: .\tools\tests\launcher-test.ps1
 
       - name: Package Windows build
         id: package

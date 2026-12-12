@@ -39,7 +39,7 @@ Run the existing launcher test from Windows PowerShell for a check using synthet
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
 ```
 
-The inherited executable was removed from the source branch after a clean Windows build and desktop replay. For launcher changes, verify the **Play** screen and the **Graphics**, **Headset**, **Game**, and **Desktop** pages. The launcher checks cover control bounds, setting restoration, and cancellation before Play. For a release, verify launch, Continue, save and quit, and reload from a separately extracted copy of the exact ZIP you intend to publish. The fork owner can switch the GitHub default branch after reviewing that candidate.
+The Windows build runs the launcher checks before compiling. They cover control bounds, setting restoration, and cancellation before Play. For launcher changes, verify **Play** and the **Graphics**, **Headset**, **Game**, and **Desktop mirror** pages. For a release, verify launch, Continue, save and quit, and reload from a separate extraction of the exact ZIP. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback. The fork owner can switch the GitHub default branch after reviewing the candidate.
 
 ## Optional opening-logo skip
 
