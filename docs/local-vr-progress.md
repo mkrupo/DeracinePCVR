@@ -223,7 +223,7 @@ The opt-in play build `ad3f8d9` saves the Vulkan driver cache when the desktop w
 | Reused from previous launch | 346.38 ms | 17.95 ms | 24.96 ms |
 | Rejected header | 480.98 ms | 17.66 ms | 25.04 ms |
 
-Headset presentation and longer play sessions still need verification for this opt-in build.
+The Index check on build `ad3f8d9` used CUSA11919 01.00, Balanced at 200%, 1920 × 2160 per eye in the game and 1440 × 1632 per eye in OpenXR. The first run saved 11,157,815 bytes on window close. The next loaded that same cache and saved 11,169,021 bytes. Both runs showed focused play at a median headset presentation rate of 120 Hz, with the emulator's serialized pipeline preload disabled. Across the 470 graphics pipeline IDs created once in each run, logged creation time totaled 1,872.9 ms with an empty cache and 258.6 ms on relaunch. The runs used the same executable and settings, from copies of the same starting save. Their manual routes and durations differed, so the overall frame rates do not establish a gameplay gain. Longer sessions and broader driver coverage remain open.
 
 ## Late-chapter Quality session
 
