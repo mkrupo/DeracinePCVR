@@ -168,7 +168,7 @@ def analyze_compile_trace(log, start_frame, end_frame):
             patch_samples += 1
 
     total = covered_us(attributed['shader'] + attributed['pipeline'])
-    print(f'Largest flip gap in frames {start_frame}–{end_frame}: {gaps[frame] / 1000:.2f} ms at frame {frame}')
+    print(f'Largest flip gap in frames {start_frame}-{end_frame}: {gaps[frame] / 1000:.2f} ms at frame {frame}')
     for kind, spans in attributed.items():
         print(f'{kind.capitalize()}  {len(spans)} spans  {covered_us(spans) / 1000:.2f} ms')
     print(f'Combined covered time {total / 1000:.2f} ms  '
@@ -342,7 +342,7 @@ def measure(args, recording):
     capture_evidence(args, recording, frames)
 
 
-def compare_depth_reuse(args, recording):
+def compare_depth_reuse(args, recording, *, reverse=False):
     count, _ = inspect_route(recording)
     if args.recenter_frame is not None and not 1 <= args.recenter_frame <= count:
         raise ValueError(f'The recenter frame must be between 1 and {count}.')
@@ -356,7 +356,7 @@ def compare_depth_reuse(args, recording):
     samples = {}
     label_prefix = f'{args.name}-{args.graphics}' if args.graphics else args.name
     trials = [(0, 'disabled'), (1, 'enabled')]
-    if args.reverse:
+    if reverse:
         trials.reverse()
     for reuse, state in trials:
         label = f'{label_prefix}-depth-reuse-{state}'
@@ -420,7 +420,7 @@ def compare_depth_reuse(args, recording):
             hitch = max((frame for frame in by_frame if 3300 <= frame <= 3450),
                         key=by_frame.get, default=None)
             if hitch is not None:
-                print(f'Reuse {state}  frames 3300–3450  longest {by_frame[hitch]:.2f} ms at frame {hitch}')
+                print(f'Reuse {state}  frames 3300-3450  longest {by_frame[hitch]:.2f} ms at frame {hitch}')
     if args.grab_frame is not None and args.recenter_frame is not None:
         first = args.recenter_frame
         end = min(first + 40, first_capture)
@@ -463,7 +463,10 @@ def main():
     comparison.add_argument('--evidence-frames', type=int, nargs='+', default=[])
     comparison.add_argument('--evidence-only', action='store_true',
                             help='Capture matching frames for both settings in separate evidence runs.')
-    comparison.add_argument('--reverse', action='store_true', help='Run the enabled pass first.')
+    order = comparison.add_mutually_exclusive_group()
+    order.add_argument('--reverse', action='store_true', help='Run the enabled pass first.')
+    order.add_argument('--both-orders', action='store_true',
+                       help='Run off/on and then on/off in one invocation.')
     for preset_command in (replay, comparison):
         preset_command.add_argument('--trace-signals', action='store_true',
                                     help='Log graphics lists, shader and pipeline builds, and interrupt timing.')
@@ -502,8 +505,12 @@ def main():
                render_profile(args.installation, args.game))
     if args.command == 'compare-depth-reuse':
         recording = select_route(args.lab, args.name)
+        orders = (False, True) if args.both_orders else (args.reverse,)
         with profile:
-            compare_depth_reuse(args, recording)
+            for reverse in orders:
+                first = 'on' if reverse else 'off'
+                print(f'Comparison order with reuse {first} first.', flush=True)
+                compare_depth_reuse(args, recording, reverse=reverse)
         return
     if args.command == 'preview-loading':
         if not 1 <= args.panel_distance <= 12:

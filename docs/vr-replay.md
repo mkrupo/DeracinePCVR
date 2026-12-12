@@ -24,8 +24,7 @@ Run both orders with the same build and game copy. The harness clones the starti
 
 ```powershell
 $replay = @("--lab", "D:\lab", "--installation", "D:\game-install", "--build", "D:\build-checkout", "--game", "D:\lab\game-copy\CUSA11919")
-python tools/vr/replay.py @replay compare-depth-reuse baseline --graphics balanced
-python tools/vr/replay.py @replay compare-depth-reuse baseline --graphics balanced --reverse
+python tools/vr/replay.py @replay compare-depth-reuse baseline --graphics balanced --both-orders
 ```
 
 With a launcher preset, the harness skips the temporary test `Engine.ini` in the game copy. Omitting `--graphics` preserves the legacy 300% comparison. The replay sets the guest pool reserve to zero for timing consistency.

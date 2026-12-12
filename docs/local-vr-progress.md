@@ -153,9 +153,13 @@ The revised launcher at `1565a0e` passed all 356 Windows checks. The suite verif
 
 ## Post-release performance measurements
 
-The Balanced desktop archive from `8bca4a0` contains 2,888 second-half flip intervals with a median of 18.008 ms and a p95 of 24.875 ms. Nine exceed 50 ms. The longest interval is 519.604 ms at frame 3364. The new comparison command supports Balanced and measures the same frames in both reuse modes. Replay dispatch, validation, and reporting passed local fixture checks. The Windows comparison in both orders is pending.
+The Balanced desktop archive from `8bca4a0` contains 2,888 second-half flip intervals with a median of 18.008 ms and a p95 of 24.875 ms. Nine exceed 50 ms. The longest interval is 519.604 ms at frame 3364.
+
+The first ordered reuse comparison used the same `8bca4a0` Windows binary and CUSA11919 01.00 at Balanced (200%, 1920 × 2160 per eye). Both runs completed the 5,776-frame baseline replay. The enabled run logged a reuse hit on a 3840 × 2160 depth image. Across the same 2,888 second-half flip intervals, reuse off had a 17.42 ms median, 23.44 ms p95, and nine intervals above 50 ms. Reuse on had a 17.12 ms median, 23.13 ms p95, and ten intervals above 50 ms. The longest stall remained near half a second (480.42 ms off and 470.43 ms on). Keep reuse opt-in while the reverse order is pending. The comparison can now run both orders in one invocation. Dispatch and reporting passed fixture checks using the archived logs.
 
 Six archived baseline runs logged the same 79 graphics pipeline hashes and 140 shader compilation starts around a 510–570 ms hitch near frames 3300–3450. Existing pipeline timings sum to 156.8–226.8 ms in those intervals and exclude shader module compilation. The new signal trace adds monotonic shader and pipeline timestamps and measures patch lookup inside the shader span. The analyzer matches spans to the existing graphics lists and counts overlapping time once. Compile timing excerpts and synthetic analysis tests passed locally. A new Windows trace is needed to attribute the hitch.
+
+The first reuse pair and the earlier Balanced archive logged the same 102 graphics pipeline hashes within four frames on each side of their longest flip interval. The longest interval itself contained 75 of those builds with reuse off and 78 with reuse on. This gives the timed trace a recurring batch to investigate in either reuse mode.
 
 ## Provenance
 
