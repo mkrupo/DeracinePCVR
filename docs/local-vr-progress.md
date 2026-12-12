@@ -208,6 +208,12 @@ The opt-in play build `ad3f8d9` saves the Vulkan driver cache when the desktop w
 
 Headset presentation and longer play sessions still need verification for this opt-in build.
 
+## Late-chapter Quality session
+
+The player reached the next chapter on the local `v0.1.0` build (`e5ed5c3`) with CUSA11919 01.00, Quality at 300%, and a 60 FPS cap. They reported frame drops while looking from a window toward two characters on a roof near the music hall. Two focused samples late in the log measured title delivery at 21.7 and 35.1 FPS while the headset presented 115.1 and 120.0 pictures per second. The session has no scene marker to match those samples to the window. It provides a location to compare Balanced and Quality from a copied checkpoint, with GPU timing and title frame delivery recorded together.
+
+The player also reported that sections of memory dialogue advanced while they moved. The launcher offers the opening-logo skip. There is no implemented dialogue or animation skip in this build. A short repeat of one memory would help distinguish input from the game's dialogue timing.
+
 ## Launcher presentation follow-up
 
 Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality, labels Default's automatic sizing, and describes 100% as the current game eye render size. A field-of-view list replaces the slider. The Desktop mirror page offers Off while in VR. The renderer skips the desktop pass when a local headset frame is available and falls back to stereo otherwise.
