@@ -17,3 +17,21 @@ The timing pass measures consecutive frame intervals at guest handover and deskt
 The evidence pass saves both eye images before and after the grab. Check that the flower moves from the character to the player's hand before attributing the measurements to a successful pickup. The image readbacks run in their own pass so they cannot affect the reported frame times. Desktop flip cadence measures the emulator's presentation path. Headset presentation and tracking require a live check.
 
 If a V1 recording includes a recenter confirmed by the live log, use `measure --recenter-frame <frame>` at the frame where the recorded pose changes origin. This delivers the reset notification to the game while preserving the recorded poses and buttons.
+
+## Compare depth image reuse
+
+Run both orders with the same build and game copy. The harness clones the starting save for each pass, checks the expected eye size, and verifies a reuse hit in the enabled pass. The timing report uses matched flip intervals and includes median, p95, counts over 50 ms, and the longest interval. For the baseline route it also reports the longest interval around frames 3300–3450.
+
+```powershell
+$replay = @("--lab", "D:\lab", "--installation", "D:\game-install", "--build", "D:\build-checkout", "--game", "D:\lab\game-copy\CUSA11919")
+python tools/vr/replay.py @replay compare-depth-reuse baseline --graphics balanced
+python tools/vr/replay.py @replay compare-depth-reuse baseline --graphics balanced --reverse
+```
+
+With a launcher preset, the harness skips the temporary test `Engine.ini` in the game copy. Omitting `--graphics` preserves the legacy 300% comparison. The replay sets the guest pool reserve to zero for timing consistency.
+
+Capture corresponding eyes and desktop output in separate runs when checking visual equivalence. For the flower reading route, use the matching recorded recenter.
+
+```powershell
+python tools/vr/replay.py @replay compare-depth-reuse wilted-flower-read-check --graphics balanced --recenter-frame 4821 --evidence-only --evidence-frames 4780 4910 4980
+```
