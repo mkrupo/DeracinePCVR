@@ -149,6 +149,8 @@ The extracted `8bca4a0` candidate ran at Balanced for about 23 minutes on the In
 
 Build `fb5db25` passed the GitHub Windows build and launcher checks. The release branch did not start a publishing workflow. The first stable release will include the redesigned launcher and use the explicit version tag to trigger the hosted build and attestation. [GitHub Actions build](https://github.com/mkrupo/DeracinePCVR/actions/runs/48897990842)
 
+The revised launcher at `1565a0e` passed all 356 Windows checks. The suite verifies the compact Play screen, the four Options pages, restoration of existing settings, and cancellation at both levels. The preview loads the same launcher script as the release source. This change uses the already tested emulator code.
+
 ## Provenance
 
 - The branch starts from Stefan's Déraciné PCVR source for the installed binary. The existing emulator and OpenXR code come through that history. Keep its license, copyright headers, and third-party notices with the source. [Pinned DeracinePCVR commit](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794) · [License](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
