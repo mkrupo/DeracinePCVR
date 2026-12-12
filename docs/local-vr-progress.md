@@ -182,6 +182,20 @@ An isolated early-return change for register definitions already present in the 
 
 The follow-up (`a614736`) put the predecessor search in a separate function. The Windows object code showed that the local scalar-register read bypassed the function with the 3,800-byte stack frame. Both Balanced desktop passes completed. Across 240 matched shader compilations, SSA time was 144.28 ms versus 138.66 ms in the archived `a0f11dd` reference. The frame-only stall was 545.07 ms versus 471.33 ms. The tests showed no measured gain. Profile Vulkan graphics pipeline creation next, which took 128.75–159.60 ms in the two traced stalls.
 
+## Vulkan driver pipeline cache experiment
+
+Experimental Windows build `867151b` ran the 5,776-frame CUSA11919 01.00 Balanced route three times at 1920 × 2160 per eye with signals enabled. The first run saved 8,197,183 bytes from the Vulkan driver at frame 5600, outside the measured window. The second started with that device-matched cache. The third started with an empty cache again. All three kept the emulator's serialized pipeline preload disabled. [Vulkan cache data](https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPipelineCacheData.html) · [Device compatibility header](https://docs.vulkan.org/refpages/latest/refpages/source/VkPipelineCacheHeaderVersionOne.html)
+
+| Pass | Longest stall near frames 3300–3450 | Driver creation time for 138 matched graphics pipelines |
+| --- | ---: | ---: |
+| Empty cache with snapshot | 505.82 ms | 285.18 ms |
+| Seeded cache | 335.59 ms | 26.55 ms |
+| Empty cache repeat | 473.80 ms | 254.93 ms |
+
+The seeded pass spent 14.40 ms creating graphics pipelines inside the longest stall. Its shader translation still took 202.09 ms in that interval. The test stores its cache in the replay folders and snapshots the driver data on a specific replay frame.
+
+The frame-only repeat (`63d6c74`) used the same route, driver cache and renderer with signal tracing off. The longest interval near frames 3300–3450 fell from 530.18 ms with an empty cache to 338.70 ms with the seed. Both runs completed the route. Across frames 2889–5776, median frame time stayed near 18 ms, the 95th percentile stayed near 25 ms and both runs had seven intervals over 50 ms.
+
 ## Launcher presentation follow-up
 
 Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality, labels Default's automatic sizing, and describes 100% as the current game eye render size. A field-of-view list replaces the slider. The Desktop mirror page offers Off while in VR. The renderer skips the desktop pass when a local headset frame is available and falls back to stereo otherwise.
