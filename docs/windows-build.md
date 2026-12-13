@@ -5,11 +5,12 @@ Install a published `DeracinePCVR-<version>-Windows-x64.zip` by extracting it to
 The matching `.zip.sha256` checks the download. `build-info.json` inside the ZIP identifies the source commit, executable digest, and pinned dependencies. With the GitHub CLI installed, verify that GitHub Actions produced the ZIP for this repository. [GitHub attestation guide](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 ```powershell
-Get-FileHash .\DeracinePCVR-v0.1.0-Windows-x64.zip -Algorithm SHA256
-gh attestation verify .\DeracinePCVR-v0.1.0-Windows-x64.zip --repo mkrupo/DeracinePCVR --signer-workflow mkrupo/DeracinePCVR/.github/workflows/build-windows.yml
+$zip = '.\DeracinePCVR-v0.1.1-Windows-x64.zip'
+Get-FileHash $zip -Algorithm SHA256
+gh attestation verify $zip --repo mkrupo/DeracinePCVR --signer-workflow mkrupo/DeracinePCVR/.github/workflows/build-windows.yml
 ```
 
-Compare the hash from the first command with the release's `.zip.sha256`. Substitute the version you downloaded in both commands.
+Set `$zip` to the version you downloaded and compare the reported hash with the release's `.zip.sha256`.
 
 ## Build from source
 
@@ -39,7 +40,7 @@ Run the existing launcher test from Windows PowerShell for a check using synthet
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
 ```
 
-The Windows build runs the launcher checks before compiling. They cover control bounds, setting restoration, and cancellation before Play. For launcher changes, verify **Play** and the **Graphics**, **Headset**, **Game**, and **Desktop mirror** pages. For a release, verify launch, Continue, save and quit, and reload from a separate extraction of the exact ZIP. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback. The fork owner can switch the GitHub default branch after reviewing the candidate.
+The Windows build runs these checks before compiling. For a release, verify launch, Continue, save and quit, and reload from a separate extraction of the exact ZIP. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback.
 
 ## Optional opening-logo skip
 

@@ -2,9 +2,11 @@
 
 ## Branch snapshot, December 12, 2026
 
+The comparisons are pinned to the listed commits. See the [fork roadmap](roadmap.md) for current priorities.
+
 ### Stefan’s Déraciné PCVR
 
-The latest published release is the November 9 v0.21.0 beta. The release tag points to `26e4a83`. The emulator identified itself as `f6e2352`, which is the source baseline for this fork. [Beta release](https://github.com/stefan0704/DeracinePCVR/releases/tag/v0.21.0-beta) · [Source baseline](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794)
+The November 9 v0.21.0 beta tag points to `26e4a83`. The emulator identified itself as `f6e2352`, which is the source baseline for this fork. [Beta release](https://github.com/stefan0704/DeracinePCVR/releases/tag/v0.21.0-beta) · [Source baseline](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794)
 
 | Branch | Relationship to `f6e2352` and relevant changes |
 | --- | --- |
@@ -17,8 +19,8 @@ The latest published release is the November 9 v0.21.0 beta. The release tag poi
 
 ### shadPS4
 
-- The latest stable release is v0.21.0 at `11557f2`. `main` at `547a7f5` is 137 commits past that stable release and matches the December 9 prerelease. This count compares two shadPS4 revisions. [Stable release](https://github.com/shadps4-emu/shadPS4/releases/tag/v.0.21.0) · [Prerelease](https://github.com/shadps4-emu/shadPS4/releases/tag/Pre-release-shadPS4-2026-12-09-547a7f5494832680ed740ac4f77ca16f0c7d0ba7)
-- `main` adds a memory-manager rewrite, a texture-download race fix, and a dynamic-linker rewrite. The current HMD source still has PSVR reprojection stubs. This fork’s dedicated buffer staging handles GPU buffer readbacks that exceed the download ring. Moving to upstream `main` would require porting and retesting our VR and title-specific changes. [Memory manager #5781](https://github.com/shadps4-emu/shadPS4/pull/5781) · [Texture downloads #5820](https://github.com/shadps4-emu/shadPS4/pull/5820) · [Dynamic linker #5831](https://github.com/shadps4-emu/shadPS4/pull/5831) · [Reprojection source](https://github.com/shadps4-emu/shadPS4/blob/547a7f5494832680ed740ac4f77ca16f0c7d0ba7/src/core/libraries/hmd/hmd_reprojection.cpp)
+- The December 9 prerelease at `547a7f5` is 137 commits past v0.21.0 at `11557f2`. [Stable release](https://github.com/shadps4-emu/shadPS4/releases/tag/v.0.21.0) · [Prerelease](https://github.com/shadps4-emu/shadPS4/releases/tag/Pre-release-shadPS4-2026-12-09-547a7f5494832680ed740ac4f77ca16f0c7d0ba7)
+- `main` adds a memory-manager rewrite, a texture-download race fix, and a dynamic-linker rewrite. That HMD revision still has PSVR reprojection stubs. This fork’s dedicated buffer staging handles GPU buffer readbacks that exceed the download ring. Moving to upstream `main` would require porting and retesting our VR and title-specific changes. [Memory manager #5781](https://github.com/shadps4-emu/shadPS4/pull/5781) · [Texture downloads #5820](https://github.com/shadps4-emu/shadPS4/pull/5820) · [Dynamic linker #5831](https://github.com/shadps4-emu/shadPS4/pull/5831) · [Reprojection source](https://github.com/shadps4-emu/shadPS4/blob/547a7f5494832680ed740ac4f77ca16f0c7d0ba7/src/core/libraries/hmd/hmd_reprojection.cpp)
 - `revert-5632-fix-savedata-no-event` is a narrow save-event revert branch. The separate `shadPS4-canary/main` is at Canary #32, based on `547a7f5` with additional test patches. Keep its GPU changes scoped to individual trials if we evaluate them. [Save-event branch tip](https://github.com/shadps4-emu/shadPS4/commit/430cf78843891b8f022c3eccbf613c585285922e) · [Canary #32](https://github.com/shadps4-emu/shadPS4-canary/commit/8f01c3737aa178b9332b83b4a45754f21703311d)
 
 ### Parallel Déraciné work

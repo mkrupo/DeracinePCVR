@@ -1,6 +1,7 @@
-# Déraciné PCVR Port — Complete Developer Documentation & Context Handover
+# Déraciné PCVR upstream development history
 
-> **Document Status**: Live / Actively Maintained  
+> **Historical reference.** These notes record the original port and beta development. The fork's current workflow is in [AGENTS.md](AGENTS.md), build steps are in the [Windows build guide](docs/windows-build.md), and current priorities are in the [roadmap](docs/roadmap.md).
+
 > **Target Title**: *Déraciné* (CUSA11919) — FromSoftware / Japan Studio  
 > **Base Platform**: AstroQuest (bigmak94) / shadPS4 PCVR OpenXR  
 > **Target Scope**: Standalone PCVR (Windows + OpenXR). Standalone Quest APK builds are strictly out of scope.  
