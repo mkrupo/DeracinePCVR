@@ -229,7 +229,7 @@ Windows build `533df25` passed 400 launcher checks, including the default off st
 
 The short startup replay wrote about 4.0 MiB, the full baseline route wrote 7.8 MiB, and the first Index run wrote 10.6 MiB. The Index relaunch added 11,206 bytes. These samples cover particular scenes on one GPU and driver. File growth depends on which pipelines the game encounters and how the driver stores their compiled data. The 64 MiB limit bounds a single cache file. A snapshot above the limit leaves the last saved file in place. Record the reported snapshot size after normal exits in later chapters before estimating full-game growth.
 
-The regular local launcher at build `533df25` has a 15,474,994-byte (14.76 MiB) cache after a Balanced session. This is a separate cache from the Index test at `ad3f8d9`. The log has no chapter marker to establish coverage.
+The regular local launcher at build `533df25` wrote a 15,474,994-byte (14.76 MiB) cache at the end of a Balanced session. This is a separate cache from the Index test at `ad3f8d9`. The normal log filter hides the cache load and save messages, and the log has no chapter marker to establish coverage. Game render scale and headset output scale share the cache for a given build, title version, GPU, and driver. New pipeline variants can add entries.
 
 ## Late-chapter Quality session
 
@@ -261,6 +261,8 @@ Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality
 The source-matched Windows build passed 381 launcher checks and the 5,776-frame CUSA11919 01.00 Balanced desktop replay. The C++ spectator-view checks covered the mirror policy and fallback geometry. The local `v0.1.1-rc.1` ZIP and extracted executable matched their checksums. The headset check uses the extracted candidate and a copied save. Measure any performance benefit from mirror off separately.
 
 The extracted candidate connected to the Index through SteamVR, requested 1440 × 1632 output per eye, took the local OpenXR path with the desktop mirror off, and submitted two accepted 9 m loading panels. The tester observed that the desktop window stayed black. The log also shows the fallback path after the headset stopped receiving game frames. The desktop window provides the normal quit action and a surface for fallback. A save and reload check is still pending.
+
+A later CUSA11919 01.00 session on `533df25` used Balanced at 200% and 100% headset output. SteamVR allocated 3840 × 2160 stereo images, or 1920 × 2160 per eye. The tester reported a sharper image. Across 206 focused reports, the median title delivery was 50.4 FPS and the median headset rate was 120 Hz. The earlier Balanced run at 75% used 1440 × 1632 per eye and covered a different route, so the two sessions cannot isolate the performance cost of the output setting.
 
 ## Provenance
 
