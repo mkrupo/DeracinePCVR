@@ -316,7 +316,17 @@ The local `music-hall-night-exterior` recording gave the desktop harness a secon
 | Lead-in and exterior, frames 3500–4400 | 20.89 / 49.99 ms | 19.16 / 48.77 ms | 45 → 35 |
 | Heavy exterior, frames 4317–4480 | 46.21 / 53.82 ms | 42.60 / 56.45 ms | 20 → 22 |
 
-Both timing windows end before the first capture. The exterior median improved by 7.8% in this pair. Its p95 rose and the worst interval increased from 68.96 to 74.30 ms. The candidate remains experimental. Repeat in reverse order and compare Balanced on this route before drawing conclusions about pacing or recommending a setting for this scene.
+Both timing windows end before the first capture. The exterior median improved by 7.8% in this pair. Its p95 rose and the worst interval increased from 68.96 to 74.30 ms.
+
+The reverse-order pair on build `cb8ee35` reached the same exterior in both Quality passes. In frames 4317–4480 the median fell from 49.00 to 42.93 ms (12.4%), p95 fell from 61.74 to 55.04 ms, and intervals over 50 ms fell from 63 to 17. The median gain repeated, with mixed p95 results across the two orders.
+
+The two Balanced passes consumed the recorded inputs and stayed at the main menu. A second pair on `e4cf49c` added two 90-frame holds before the recorded menu inputs and still stayed there. Neither pair supplies outdoor performance data. For Balanced, record save selection and arrival at the exterior under that preset, then confirm the scene before running a timing pair.
+
+## CUSA11919 01.01 desktop compatibility
+
+The owned US 01.01 package matched the title and content IDs of the 01.00 base. The bundled package tool staged 16 replacement files, including the executable and modules. The independent 01.01 copy retained the base game archive and had a different executable hash. The original executable still matched the 01.00 control.
+
+Windows build `18ba444` completed the same 4,200-frame desktop replay in both versions at Default, with independent copies of the 01.00 starting save and both pipeline caches off. Stereo captures show the title screen at frame 2300, the loading chronometer at 3150, and the classroom at 3900. On 01.01 the launcher showed the unverified-build warning and kept the requested Quality preset, logo skip, and Vulkan driver cache disabled. Fresh saves, save/reload, and headset behavior remain to be verified.
 
 ## Launcher presentation follow-up
 

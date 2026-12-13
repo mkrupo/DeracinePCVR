@@ -21,7 +21,7 @@ You’ll need 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, an OpenXR
 
 **Pause and quit.** On Index, press the left trackpad firmly and release. On Quest Touch, press the left Menu button. Once the game saves, close its desktop window to quit.
 
-The tested game is **US Déraciné (CUSA11919, APP_VER 01.00)**. The US 01.01 update and EU edition (CUSA11747) are unverified and use the Default render profile. The graphics presets, optional opening-logo skip, and Vulkan driver cache require the tested build. If you need system modules, place your own dumps under `pc-vr/user/sys_modules/`.
+The headset-tested game is **US Déraciné (CUSA11919, APP_VER 01.00)**. The US 01.01 update reached early gameplay in a desktop replay using Default settings. Headset and save/reload checks are pending. The EU edition (CUSA11747) remains unverified. The graphics presets, optional opening-logo skip, and Vulkan driver cache require US 01.00. If you need system modules, place your own dumps under `pc-vr/user/sys_modules/`. [01.01 desktop test](docs/local-vr-progress.md#cusa11919-0101-desktop-compatibility)
 
 ## Graphics settings
 
