@@ -250,6 +250,8 @@ Across 12 busy windows around frames 3406–4845, the two presets generated near
 
 Texture preparation accounted for almost all of the increase in this scope. Buffers remained the largest part of preparation at both scales. Split texture preparation into image lookup and refresh, image views and layout transitions, and sampler preparation before choosing a renderer change.
 
+Both presets made about 10,100 image lookups per frame across those same windows. Roughly 87% used the existing lookup shortcut at each scale, and about nine image registrations or removals occurred per frame in both runs. The follow-up measures how much time image lookups, view and layout preparation, and image refreshes take at each scale.
+
 Both frame-only controls completed. In frames 3406–4845, the Balanced median and p95 were 21.50 and 28.84 ms. Quality measured 24.96 and 31.00 ms. With resource timers on, the same medians and p95s were 21.96 and 30.17 ms for Balanced, and 25.36 and 33.66 ms for Quality. The slower frame delivery at Quality persisted without the extra timers.
 
 ## Launcher presentation follow-up
