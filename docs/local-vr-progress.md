@@ -255,6 +255,69 @@ Windows build `1f16557` passed 400 launcher checks and completed both 5,776-fram
 
 The miss path cost more at Quality in every matched window despite slightly fewer misses, about 1,508 versus 1,551 per frame. Image bookkeeping increased by about 1.04 ms per frame, while dirty image refresh accounted for just 0.06 ms at Quality across the texture cache. The scopes overlap. The next comparison needs to separate descriptor construction from image resolution on misses and distinguish time spent acquiring the texture-cache lock from page tracking and last-use updates.
 
+Build `a3324f9` passed 400 launcher checks and replayed all 5,776 frames from the copied save at Quality first, then Balanced, using the same preset settings as `1f16557`. The 11 pairs of 120-frame timer windows align within 10 replay frames. On the exact same flip frames (3529–4848), median and p95 were 21.48 and 31.21 ms at Balanced, and 25.10 and 33.87 ms at Quality. These runs had the extra profiling enabled.
+
+| Scope | Balanced (200%) | Quality (300%) |
+| --- | ---: | ---: |
+| Misses with a matching key and stale registration generation | 9.0% | 10.1% |
+| Build texture description on a miss | 0.19 ms | 0.19 ms |
+| Resolve image on a miss | 0.83 ms | 1.34 ms |
+| Recreate a depth alias, all callers | 0.70 ms | 1.80 ms |
+| Update guest page tracking, all callers | 0.33 ms | 0.85 ms |
+| Acquire image update lock | 0.20 ms | 0.21 ms |
+| Update image last-use state | 0.17 ms | 0.17 ms |
+
+Time values are host wall time per frame and can overlap. The miss count is specific to the sampled-texture descriptor cache. s-ilent's `CPU-04` measured the general image lookup on a different route. Both presets recreated two depth aliases per frame and made about 4.6 page-tracking updates per frame. Both scopes took longer at Quality in every matched window. Split alias recreation into allocation, conversion and retirement, and check whether replacement images cover the same tracked guest ranges before testing a change to page tracking. [s-ilent’s measurements](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/performance/target-ledger.md)
+
+Build `6baeaae` passed 400 launcher checks and both 5,776-frame replays from the copied save, again running Quality first. The same cache and reserve controls applied. The 11 pairs of timing windows align within one replay frame. On frames 3530–4849, median and p95 were 21.91 and 28.50 ms at Balanced, and 26.49 and 34.28 ms at Quality.
+
+| Depth alias recreation scope | Balanced (200%) | Quality (300%) |
+| --- | ---: | ---: |
+| Total host time | 1.39 ms | 3.19 ms |
+| Allocate and register the replacement | 0.22 ms | 0.60 ms |
+| Record conversion commands | 0.04 ms | 0.03 ms |
+| Retire the old image | 1.14 ms | 2.56 ms |
+
+Times are per frame. Retirement includes removing page tracking, unregistering the image, and scheduling deferred destruction. Conversion measures host command recording. All reported replacements in these windows covered the exact old guest range, with that range already fully tracked. Retirement and page tracking were more expensive at Quality in every matched window. The measurements support an isolated test that carries forward tracking for exact, fully tracked replacements and verifies frame timing and rendered output.
+
+Build `b7dcf05` passed 411 launcher checks and completed two 5,776-frame Quality replays at 2880 × 3240 per eye. The first used the normal retirement path. The second transferred tracking only for clean, single-sample replacements of the same fully tracked guest range. The executable, copied starting save, and graphics settings matched, both pipeline caches and depth image reuse were off, and the extra Quality reserve was off. The candidate logged about two transfers per frame in busy windows.
+
+| Quality replay, frames 3530–4620 | Median | p95 | Intervals over 50 ms |
+| --- | ---: | ---: | ---: |
+| Normal retirement | 24.24 ms | 30.30 ms | 4 |
+| Preserve tracking | 20.76 ms | 26.47 ms | 3 |
+
+The timing window preceded captures at frames 4720 and 4900. Corresponding eye images differed by a mean of 0.68–0.74 per 8-bit channel value and composed output by 1.96–2.33. Visual comparison showed matching geometry with local differences including animated effects. This is one run order on one route. Repeat in reverse order, then check item inspection and a later chapter before promoting the experiment or asking for headset validation.
+
+Build `76dcb9a` passed 411 launcher checks and completed all six validation replays. The Quality repeat ran with tracking reuse on first. The Balanced comparison ran off first. Both used the same 1,091-frame timing window as the initial comparison. The inspection pair replayed all 5,003 poses at Quality with the view reset at frame 4821 and measured frames 4755–4900 before either capture.
+
+| Replay | Tracking off median / p95 | Tracking on median / p95 |
+| --- | ---: | ---: |
+| Quality, enabled first | 25.18 / 31.90 ms | 21.39 / 27.28 ms |
+| Balanced, disabled first | 20.62 / 26.42 ms | 18.03 / 23.17 ms |
+| Item inspection at Quality, enabled first | 31.90 / 92.82 ms | 28.41 / 55.54 ms |
+
+Both inspection runs rendered the description in both eyes at frames 4910 and 4980. Composed views had the same geometry and panel contents, with small pixel differences. The longest inspection interval remained 671 ms with tracking on, compared with 717 ms off. Treat the single inspection pair as a regression check. The repeated steady Quality gain is the stronger performance result.
+
+The named `baseline-busy-prefix` route keeps frames 1–4200 of the original 5,776-frame recording, with a copy of the same starting save, settings, and field of view. Build `038f749` completed both Quality passes. In frames 3530–4110, the prefix measured 25.33 / 32.48 ms median / p95 with tracking off and 20.31 / 26.97 ms with tracking on. The same window of the full reverse-order pair measured 25.27 / 30.73 ms off and 21.55 / 26.67 ms on. From the first flip to the final recorded frame, the prefix saved 31–36 seconds per pass. Use the prefix to screen steady rendering changes and the full routes for interaction and regression checks.
+
+A separate prefix run on `80fb5b3` loaded the locally generated opening-logo overlay into its own user directory. It reached the same scene at frame 4130 and completed all 4,200 frames. The first-to-last flip interval was 78.45 s with the skip versus 75.86 s in the preceding run. The two builds share the same renderer code. Skipping the visual sequence leaves the original recording's pose and button schedule intact. This check showed no replay time saving. For a shorter start, record with logo skip already active and use a starting checkpoint near the event under test.
+
+## Music hall night exterior
+
+The Index run on `80fb5b3` recorded 4,636 frames from a copied later-chapter save, starting after the orchestra scene and continuing outside. It used Quality at 300%, 2160 × 2432 headset output per eye, a 60 FPS game cap, and 120 Hz SteamVR. The opening-logo skip, shader depth blits, 1 GiB Quality reserve, and exact-range page-tracking transfer were active. Both pipeline caches and the Vulkan depth image pool were off. The log shows around two tracking transfers per frame in the busier intervals.
+
+Across nine focused reports, median game delivery was 49.6 FPS. One report showed 20.9 game FPS and a longest wait of 1,569 ms while the headset presented at 120 Hz. The last three scheduler windows measured 23.7–26.7 FPS with about 2,500–3,100 draws per frame. The one live run measures the enabled build.
+
+The local `music-hall-night-exterior` recording gave the desktop harness a second rendering workload. Build `261b24a` passed 411 launcher checks and replayed all 4,636 frames twice at Quality, enabled first. Both runs used the same executable, cloned starting save, recorded field of view, opening-logo skip, shader depth blits, and 2880 × 3240 game render size per eye. Both pipeline caches, the Vulkan depth image pool, and the extra Quality reserve were off. The paired captures at frames 4490 and 4570 show the same exterior colonnade and sky in both modes. Raw eye images differed by a mean of 0.31 per 8-bit channel value.
+
+| Quality desktop flip intervals | Tracking off median / p95 | Tracking on median / p95 | Intervals over 50 ms, off → on |
+| --- | ---: | ---: | ---: |
+| Lead-in and exterior, frames 3500–4400 | 20.89 / 49.99 ms | 19.16 / 48.77 ms | 45 → 35 |
+| Heavy exterior, frames 4317–4480 | 46.21 / 53.82 ms | 42.60 / 56.45 ms | 20 → 22 |
+
+Both timing windows end before the first capture. The exterior median improved by 7.8% in this pair. Its p95 rose and the worst interval increased from 68.96 to 74.30 ms. The candidate remains experimental. Repeat in reverse order and compare Balanced on this route before drawing conclusions about pacing or recommending a setting for this scene.
+
 ## Launcher presentation follow-up
 
 Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality, labels Default's automatic sizing, and describes 100% as the current game eye render size. A field-of-view list replaces the slider. The Desktop mirror page offers Off while in VR. The renderer skips the desktop pass when a local headset frame is available and falls back to stereo otherwise.

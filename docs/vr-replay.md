@@ -49,6 +49,14 @@ The evidence pass saves both eye images before and after the grab. Check that th
 
 If a V1 recording includes a recenter confirmed by the live log, use `measure --recenter-frame <frame>` at the frame where the recorded pose changes origin. This delivers the reset notification to the game while preserving the recorded poses and buttons.
 
+## Shorter desktop comparisons
+
+For a quick iteration, make a local copy of a recording and retain its header and poses from frame 1 through just after the event you need. Keep its original starting save, settings, and recorded field of view. Register the copy under a new name. Compare the same uninterrupted frame range on the full and shortened routes before adopting it. A route that starts closer to an interaction needs a matching checkpoint and a fresh recording from that state.
+
+Use the early-room route for quick comparisons and a separate late-chapter route for heavy rendering. The night exterior after the music hall is one example. Start near the transition, stand still briefly once outside, then turn toward a recognizable landmark. Verify the scene in both runs before interpreting the timing. Keep opening-logo behavior consistent with the recording so the replay reaches the same menu and chapter.
+
+Record which optimization and cache modes are active for every comparison. For a renderer A/B test, keep both pipeline caches in the same state and capture images outside the measured interval. For a cache test, compare an empty and a saved driver cache on the same build and route.
+
 ## Compare depth image reuse
 
 Run both orders with the same build and game copy. The harness clones the starting save for each pass, checks the expected eye size, and verifies a reuse hit in the enabled pass. The timing report uses matched flip intervals and includes median, p95, counts over 50 ms, and the longest interval. For the baseline route it also reports the longest interval around frames 3300–3450.
