@@ -40,7 +40,7 @@ The progress log gives the build and setup details available for each trial. Rec
 | Preserve guest-page tracking at Quality, off vs on | Desktop median fell from 24.24 to 20.76 ms and from 25.18 to 21.39 ms in reverse order, about 14–15%. | Experimental. [Matched replays](local-vr-progress.md#resource-preparation-by-render-scale) |
 | Preserve guest-page tracking at Quality, night exterior | Heavy-window median fell from 46.21 to 42.60 ms and from 49.00 to 42.93 ms in reverse order, about 8–12%. The p95 moved in opposite directions between pairs. | Experimental. [Night exterior](local-vr-progress.md#music-hall-night-exterior) |
 
-Each row has its own control. The intervals measure different parts of play, so use a single matched comparison when evaluating combined changes. The large-readback path and Quality memory reserve are stability changes.
+Each row has its own control. Presets enable shader depth blits on US 01.00, and the Vulkan driver cache is an opt-in launcher setting on development builds. The page-tracking results come from a separate experiment checkout. Use a single matched comparison to measure combined gains. The large-readback path and Quality memory reserve are stability changes.
 
 For depth image reuse, check gains and visual equivalence on a heavy scene with separate timing and image-capture passes. Follow with a headset check. The existing item-inspection route can serve as one such check. [Item-inspection replay](local-vr-progress.md#gpu-buffer-readback-fix-and-validation)
 
