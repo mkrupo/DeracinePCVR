@@ -52,9 +52,15 @@ function Setting([string]$key, [string]$default = "") {
     if ($settings.Contains($key)) { return $settings[$key] }
     return $default
 }
+function Test-DeracineTitle([string]$titleId) {
+    return $titleId -in @("CUSA11919", "CUSA11747")
+}
+function Test-VerifiedDeracineBuild([string]$titleId, [string]$version) {
+    return $titleId -eq "CUSA11919" -and $version -eq "01.00"
+}
 function Get-RenderProfile([string]$titleId, [string]$version) {
     $profile = Setting "graphics" "default"
-    if ($titleId -eq "CUSA11919" -and $version -eq "01.00" -and $profile -in @("balanced", "quality")) {
+    if ((Test-VerifiedDeracineBuild $titleId $version) -and $profile -in @("balanced", "quality")) {
         return $profile
     }
     return "default"
@@ -196,8 +202,6 @@ function Show-Form($form) {
 # game= in the settings names one that is elsewhere (its eboot.bin, its folder or its package),
 # and when none is found a window asks where it is.
 $gamesFolder = Join-Path $root "games"
-# Déraciné title IDs recognized by this launcher. The emulator identifies the exact build.
-$madeFor = @("CUSA11919", "CUSA10860", "CUSA09051", "CUSA11833")
 # The longest path of a file inside that game: the emulator cannot open a file whose whole path
 # is longer than 259 characters.
 $longestInside = 126
@@ -264,7 +268,22 @@ function Get-GameInfo([string]$eboot) {
     return Read-Sfo ([System.IO.Path]::Combine($folder, "sce_sys", "param.sfo"))
 }
 
-# The unpacked game under a folder: the one this is made for, if there are several. (A folder
+function Get-GameBuildWarning([hashtable]$info) {
+    $titleId = $info["TITLE_ID"]
+    $version = $info["APP_VER"]
+    if (-not $titleId) {
+        return "The launcher could not identify this game from sce_sys\param.sfo. The tested game is US Déraciné (CUSA11919, APP_VER 01.00)."
+    }
+    if (-not (Test-DeracineTitle $titleId)) {
+        return "The selected title ID is $titleId. This launcher is for Déraciné. The tested game is US Déraciné (CUSA11919, APP_VER 01.00)."
+    }
+    if (-not (Test-VerifiedDeracineBuild $titleId $version)) {
+        if (-not $version) { $version = "unknown" }
+        return "Déraciné $titleId (APP_VER $version) is unverified. The graphics presets, opening-logo skip, and Vulkan driver cache are available for the tested US build (CUSA11919, APP_VER 01.00)."
+    }
+}
+
+# The unpacked Déraciné game under a folder, with the verified build preferred. (A folder
 # named after a game with -UPDATE, -patch or -mods at the end is not a game: the emulator lays
 # what is in it over the game's own files.)
 function Find-Game([string]$top) {
@@ -273,8 +292,9 @@ function Find-Game([string]$top) {
         if ($folder -match '-(UPDATE|patch|mods)$') { continue }
         $eboot = [System.IO.Path]::Combine($folder, "eboot.bin")
         if (-not [System.IO.File]::Exists($eboot)) { continue }
-        if ($madeFor -contains (Get-GameInfo $eboot)["TITLE_ID"]) { return $eboot }
-        if ($null -eq $first) { $first = $eboot }
+        $info = Get-GameInfo $eboot
+        if (Test-VerifiedDeracineBuild $info["TITLE_ID"] $info["APP_VER"]) { return $eboot }
+        if ($null -eq $first -and (Test-DeracineTitle $info["TITLE_ID"])) { $first = $eboot }
     }
     return $first
 }
@@ -295,7 +315,7 @@ function Test-UpdatePackage([string]$path) {
     } catch { return $false }
 }
 
-# The package under a folder: a game's own before any update of it, and the largest if there
+# The Déraciné package under a folder: a base game before any update, and the largest if there
 # are several.
 function Find-Package([string]$top) {
     $largest = $null
@@ -303,6 +323,7 @@ function Find-Package([string]$top) {
     foreach ($folder in (Get-Folders $top)) {
         try { $files = [System.IO.Directory]::GetFiles($folder, "*.pkg") } catch { continue }
         foreach ($file in $files) {
+            if (-not (Get-DeracinePackageTitle (Read-PackageId $file))) { continue }
             $info = New-Object System.IO.FileInfo($file)
             $isUpdate = Test-UpdatePackage $file
             if ($null -eq $largest -or ($largestIsUpdate -and -not $isUpdate) -or
@@ -328,6 +349,13 @@ function Read-PackageId([string]$path) {
         }
         return [System.Text.Encoding]::ASCII.GetString($head, 0x40, 36).Trim([char]0)
     } catch { return $null }
+}
+
+function Get-DeracinePackageTitle([string]$contentId) {
+    if ($contentId -match '^[A-Z]{2}\d{4}-(CUSA\d{5})_') {
+        $titleId = $Matches[1]
+        if (Test-DeracineTitle $titleId) { return $titleId }
+    }
 }
 
 # The window shown while a package is unpacked. True when the unpacking ran to its end, false
@@ -403,8 +431,13 @@ function Expand-Package($package) {
         [void](Show-Box ($package.FullName + "`n`nis not a PlayStation 4 package.") "OK" "Warning")
         return $null
     }
+    $serial = Get-DeracinePackageTitle $contentId
+    if (-not $serial) {
+        [void](Show-Box ("Choose a Déraciné base-game package (CUSA11919 or CUSA11747). The selected package declares content ID " + $contentId + ".") "OK" "Warning")
+        return $null
+    }
     if (Test-UpdatePackage $package.FullName) {
-        [void](Show-Box ("This package is an update of the game, not the game:`n`n" + $package.Name + "`n`nAn update holds only the files it changed. Put the package of the game itself (about 7 GB) in the games folder; the update is not needed, and is left alone when it is there as well. (A copy of the game that already has its update 1.04 in it plays too.)") "OK" "Warning")
+        [void](Show-Box ("The selected package is an update:`n`n" + $package.Name + "`n`nUse the base-game package or select an extracted copy of the full game. The tested game is US Déraciné (CUSA11919, APP_VER 01.00).") "OK" "Warning")
         return $null
     }
     $tool = $null
@@ -416,8 +449,6 @@ function Expand-Package($package) {
         [void](Show-Box ("The game is here as a package:`n" + $package.FullName + "`n`nbut PkgTool, which unpacks packages, is missing from`n" + (Join-Path $here "pkgtool") + "`n`nUnzip the whole DeracinePCVR package again.") "OK" "Warning")
         return $null
     }
-    $serial = "game"
-    if ($contentId -match "[A-Z]{4}[0-9]{5}") { $serial = $Matches[0] }
     $target = Join-Path $gamesFolder $serial
     $work = Join-Path $gamesFolder $unpackFolders[0]
     if ([math]::Max($target.Length, (Join-Path $work "uroot").Length) + 1 + $longestInside -gt 259) {
@@ -979,17 +1010,10 @@ $game = Resolve-Game
 if (-not $game) { exit 0 }
 Say ("The game: " + $game)
 $info = Get-GameInfo $game
-if ($info.Count -eq 0) {
-    Say "sce_sys\param.sfo is missing next to it: this is not a complete copy of the game, and the emulator may not know it." "Yellow"
-} elseif ($madeFor -notcontains $info["TITLE_ID"]) {
-    Say ("This is " + $info["TITLE"] + ", " + $info["TITLE_ID"] + ". DeracinePCVR is made for Déraciné in its European or American release, " + ($madeFor -join " or ") + ": its fixes for the game's speed and picture do not apply to another, and it may not run.") "Yellow"
-} elseif (@("01.00", "01.04") -notcontains $info["APP_VER"]) {
-    # (What decides is the executable itself, which the emulator looks at as it loads it and
-    # names below; what the game says its version is can be wrong.)
-    Say ("This copy of the game says it is version " + $info["APP_VER"] + ". DeracinePCVR knows versions 01.00 and 01.04 from inside: another plays in slow motion where frames take long, and at the console's resolution.") "Yellow"
-}
+$buildWarning = Get-GameBuildWarning $info
+if ($buildWarning) { Say $buildWarning "Yellow" }
 $gameFolder = [System.IO.Path]::GetDirectoryName($game)
-if ($madeFor -contains $info["TITLE_ID"] -and -not [System.IO.File]::Exists([System.IO.Path]::Combine($gameFolder, "sce_module", "libc.prx"))) {
+if ((Test-DeracineTitle $info["TITLE_ID"]) -and -not [System.IO.File]::Exists([System.IO.Path]::Combine($gameFolder, "sce_module", "libc.prx"))) {
     [void](Show-Box ("This is not a complete copy of the game:`n" + $gameFolder + "`n`nParts that every copy has are missing (sce_module\libc.prx for one). A folder with only an update of the game in it looks like this: an update holds the files it changed and no more. Put the update's files over a copy of the whole game, or use the game without its update.") "OK" "Warning")
     exit 1
 }
@@ -998,7 +1022,7 @@ if ($gameFolder.Length + 1 + $longestInside -gt 259) {
     exit 1
 }
 
-$supportsRenderProfiles = $info["TITLE_ID"] -eq "CUSA11919" -and $info["APP_VER"] -eq "01.00"
+$supportsRenderProfiles = Test-VerifiedDeracineBuild $info["TITLE_ID"] $info["APP_VER"]
 $supportsLogoSkip = $supportsRenderProfiles -and (Test-LogoOverlay (Join-Path $here "user"))
 if (-not $NoMenu -and (Setting "menu" "1") -ne "0") {
     if (-not (Show-Menu $supportsRenderProfiles $supportsLogoSkip)) { exit 0 }

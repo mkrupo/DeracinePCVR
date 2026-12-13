@@ -12,7 +12,6 @@ foreach ($function in $ast.FindAll({ $args[0] -is [System.Management.Automation.
     . ([scriptblock]::Create($function.Extent.Text))
 }
 $unpackFolders = @(".u", ".unpacking")
-$madeFor = @("CUSA11919", "CUSA10860", "CUSA09051", "CUSA11833")
 $base = Join-Path $top "build\launcher-test"
 if ([System.IO.Directory]::Exists($base)) { [System.IO.Directory]::Delete($base, $true) }
 $failed = 0
@@ -20,13 +19,13 @@ function Check([string]$what, $got, $want) {
     if ("$got" -eq "$want") { Write-Host "ok    $what" } else { $script:failed++; Write-Host "FAIL  $what`n      got:  $got`n      want: $want" }
 }
 # Write only the fields the launcher reads, using a synthetic SFO with no game data.
-function Make-Game([string]$folder, [bool]$withSfo, [string]$titleId = "CUSA11919") {
+function Make-Game([string]$folder, [bool]$withSfo, [string]$titleId = "CUSA11919", [string]$appVer = "01.00") {
     [void][System.IO.Directory]::CreateDirectory($folder)
     [System.IO.File]::WriteAllText((Join-Path $folder "eboot.bin"), "x")
     if (-not $withSfo) { return }
 
     $keys = @("TITLE_ID", "APP_VER", "TITLE")
-    $values = @($titleId, "01.00", "Déraciné test fixture")
+    $values = @($titleId, $appVer, "Déraciné test fixture")
     $keyBytes = [System.Text.Encoding]::ASCII.GetBytes(($keys -join "`0") + "`0")
     $keyOffset = 20 + 16 * $keys.Count
     $dataOffset = $keyOffset + $keyBytes.Length
@@ -82,9 +81,28 @@ Check "b  two folders down, brackets in the name" (Find-Game $g) "$g\[ABC] my du
 $g = "$base\c\games"; Make-Game "$g\Another" $true "CUSA00000"; Make-Game "$g\Zzz" $true
 Check "c  prefers CUSA11919 among two" (Find-Game $g) "$g\Zzz\eboot.bin"
 
-$g = "$base\c1\games"; Make-Game "$g\Another" $true "CUSA00000"; Make-Game "$g\Zzz" $true "CUSA10860"
-Check "c1 param.sfo: alternate title ID" (Get-GameInfo "$g\Zzz\eboot.bin")["TITLE_ID"] "CUSA10860"
-Check "c1 prefers CUSA10860 among two" (Find-Game $g) "$g\Zzz\eboot.bin"
+$g = "$base\c1\games"
+foreach ($serial in @("CUSA10860", "CUSA09051", "CUSA11833")) {
+    Make-Game "$g\$serial" $true $serial
+    Check "c1 unrelated title $serial is unrecognized" (Test-DeracineTitle $serial) $false
+}
+Check "c1 automatic discovery skips unrelated games" (Find-Game $g) ""
+Make-Game "$g\EU" $true "CUSA11747"
+Check "c1 EU Déraciné can be discovered" (Find-Game $g) "$g\EU\eboot.bin"
+
+$g = "$base\c4\games"
+Make-Game "$g" $true "CUSA11919" "01.01"
+Check "c4 a complete 01.01 build can be discovered" (Find-Game $g) "$g\eboot.bin"
+$g = "$base\c5\games"
+Make-Game "$g\EU" $true "CUSA11747"
+Make-Game "$g\Update" $true "CUSA11919" "01.01"
+Make-Game "$g\Nested\Base" $true
+Check "c5 prefers the verified build over unverified copies" (Find-Game $g) "$g\Nested\Base\eboot.bin"
+Check "The verified build has no compatibility warning" (Get-GameBuildWarning @{ TITLE_ID = "CUSA11919"; APP_VER = "01.00" }) ""
+Check "The update warning includes its APP_VER" ((Get-GameBuildWarning @{ TITLE_ID = "CUSA11919"; APP_VER = "01.01" }) -like '*APP_VER 01.01*unverified*') $true
+Check "The EU warning includes its title ID" ((Get-GameBuildWarning @{ TITLE_ID = "CUSA11747"; APP_VER = "01.00" }) -like '*CUSA11747*unverified*') $true
+Check "An unrelated selection gets a warning" ((Get-GameBuildWarning @{ TITLE_ID = "CUSA10860"; APP_VER = "01.00" }) -like '*selected title ID is CUSA10860*') $true
+Check "Missing metadata gets a warning" ((Get-GameBuildWarning @{}) -like '*could not identify*param.sfo*') $true
 
 $g = "$base\c2\games"; Make-Game "$g\CUSA11919-UPDATE" $true; Make-Game "$g\Game\CUSA11919" $true
 Check "c2 an update's folder is not the game" (Find-Game $g) "$g\Game\CUSA11919\eboot.bin"
@@ -103,6 +121,7 @@ $g = "$base\e\games"
 $package = "$g\CUSA11919\[ABC]-Some.Game-CUSA11919-TEST-(1.00+)-PS4.pkg"
 Make-Package $package "UP9000-CUSA11919_00-DERACINETEST0000" 4096
 Make-Package "$g\update.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 1024
+Make-Package "$g\unrelated.pkg" "UP0000-CUSA10860_00-OTHER00000000000" 8192
 [System.IO.File]::WriteAllText("$g\notapackage.pkg", ("x" * 300))
 Check "e  no unpacked game" (Find-Game $g) ""
 Check "e  the largest package, brackets in its name" (Find-Package $g).FullName $package
@@ -110,14 +129,15 @@ Check "e  content id" (Read-PackageId $package) "UP9000-CUSA11919_00-DERACINETES
 Check "e  a file that is no package" (Read-PackageId "$g\notapackage.pkg") ""
 Check "e  a game's package is not an update" (Test-UpdatePackage $package) $false
 Check "e  a file that is no package is not an update" (Test-UpdatePackage "$g\notapackage.pkg") $false
+Check "e  an EU Déraciné package is recognized" (Get-DeracinePackageTitle "EP9000-CUSA11747_00-DERACINETEST0000") "CUSA11747"
 
 # e2: an update next to the game's package, and larger than it: the game's is taken
 $g = "$base\e2\games"
 Make-Package "$g\game.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 2048
-Make-Package "$g\A-Update-v1.04.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 8192 0x62300000
+Make-Package "$g\A-Update-v1.01.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 8192 0x62300000
 Make-Package "$g\first-patch.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 4096 0x00100000
 Make-Package "$g\patchgo.pkg" "UP9000-CUSA11919_00-DERACINETEST0000" 16384 0x00200000
-Check "e2 an update says so" (Test-UpdatePackage "$g\A-Update-v1.04.pkg") $true
+Check "e2 an update says so" (Test-UpdatePackage "$g\A-Update-v1.01.pkg") $true
 Check "e2 a first patch says so" (Test-UpdatePackage "$g\first-patch.pkg") $true
 Check "e2 a PATCHGO package is an update" (Test-UpdatePackage "$g\patchgo.pkg") $true
 Check "e2 the game's package before a larger update" (Find-Package $g).FullName "$g\game.pkg"
@@ -222,7 +242,7 @@ Check "Render profile defaults to existing settings" (Get-RenderProfile "CUSA119
 $settings["graphics"] = "balanced"
 Check "Balanced profile is available on the supported base game" (Get-RenderProfile "CUSA11919" "01.00") "balanced"
 Check "Render profile does not apply to the update" (Get-RenderProfile "CUSA11919" "01.01") "default"
-Check "Render profile does not apply to another edition" (Get-RenderProfile "CUSA10860" "01.00") "default"
+Check "Render profile does not apply to the unverified EU edition" (Get-RenderProfile "CUSA11747" "01.00") "default"
 $settings["graphics"] = "unknown"
 Check "Unknown profile falls back to existing settings" (Get-RenderProfile "CUSA11919" "01.00") "default"
 $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = $null
