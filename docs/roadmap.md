@@ -2,7 +2,7 @@
 
 ## Verified
 
-- [x] Index native pause using the left trackpad, move-controller tracking, and the 6 m loading panel on a Valve Index.
+- [x] Verify Index native pause using the left trackpad and Move-controller tracking.
 - [x] Keep game-requested anisotropy to resolve the reported red tint. Disable pipeline cache preload and retain existing cache files.
 - [x] Handle GPU buffer readbacks larger than the shared Vulkan staging buffer. Verify the fix with a desktop item-inspection replay.
 - [x] Reproduce performance tests with named desktop routes and copied starting saves.
@@ -17,9 +17,22 @@
 
 `v0.1.0` at `e5ed5c3` is the first quality-of-life release and the baseline for the earlier performance experiments. [Release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.0)
 
+## Using prior measurements
+
+The recorded tests identify places to look in the renderer and give us changes to compare against. Their timings come from one Windows PC running CUSA11919 01.00. Establish your own baseline from a save and route you can repeat. Keep the game version, settings, and frame range matched except where the test varies them. Record the build SHA, GPU, driver, runtime, cache state, and background load for each pass. Compare frame intervals with profiling and image capture off. [Record and replay a local route](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/docs/vr-replay.md)
+
+The progress log gives the build and setup details available for each trial. Recordings, saves, and raw logs stay local. Some experimental revisions exist only in local checkouts. Use the release or source branch as your starting point and the archived results to guide what you measure next. [Measurements and experiment history](local-vr-progress.md)
+
+| Prior trial | What to carry forward |
+| --- | --- |
+| Buffer staging for the large depth copies | Staging increased the measured wait at 300%. Use direct copies for the control and the shader depth-blit path as the existing candidate. [Depth-copy measurements](local-vr-progress.md#performance-experiments) |
+| Higher compiler optimization and an SSA local-read shortcut | Both variants completed the replay, with no repeatable gain in the measured hitch. A new compiler, translator revision, or shader workload gives a reason to revisit them. [Pipeline hitch measurements](local-vr-progress.md#post-release-performance-measurements) |
+| Depth image reuse | The 300% route benefited in an early experiment. At 200%, both run orders improved the median by less than 0.5 ms and had more intervals over 50 ms. Keep it opt-in and test a different heavy scene before promoting it. [300% results](local-vr-progress.md#draw-costs-at-300) · [200% results](local-vr-progress.md#post-release-performance-measurements) |
+| Native 120 FPS | The trial reached roughly 120 FPS in light scenes. Sustaining that rate during gameplay and checking it in a headset remain open. [Cadence measurements](local-vr-progress.md#performance-experiments) |
+
 ## Performance experiments
 
-Depth image reuse remains opt-in. The Balanced desktop baseline finished in both run orders. Reuse lowered the median by less than 0.5 ms, and the longest stall persisted. Before promoting reuse, verify a benefit on `wilted-flower-read-check` (grip frame 4755, recenter frame 4821), compare matching images in a separate capture, and check headset presentation. [Measurements](local-vr-progress.md#post-release-performance-measurements)
+For depth image reuse, check gains and visual equivalence on a heavy scene with separate timing and image-capture passes. Follow with a headset check. The existing item-inspection route can serve as one such check. [Item-inspection replay](local-vr-progress.md#gpu-buffer-readback-fix-and-validation)
 
 1. **Reduce repeat-launch pipeline stalls.** The Vulkan driver cache shortened the Balanced desktop hitch from 515 ms to 346 ms. The Index verified saving and reloading during normal play. The opt-in launcher option passed Windows checks and desktop replays with the cache off, empty, and loaded. Measure cache growth through later chapters and check another driver before considering a broader default. [Cache measurements](local-vr-progress.md#vulkan-driver-pipeline-cache-experiment)
 2. **Reduce item-inspection stalls.** Doubling the shader buffer stream removed the logged reuse wait in the Quality desktop trace, with mixed frame times and little change to steady delivery. A 64-byte staging readback spent about 63 ms in submission and waiting for earlier GPU work. Profile graphics command processing around the slow frames, then review any proposed readback change against the rules for preserving GPU writes during partial guest writes. [Inspection measurements](local-vr-progress.md#gpu-buffer-readback-fix-and-validation)

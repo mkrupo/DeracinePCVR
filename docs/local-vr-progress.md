@@ -1,6 +1,6 @@
 # Déraciné PCVR progress
 
-Updated 2026-12-11. Baseline is Déraciné PCVR v0.21.0-beta at `f6e2352`, CUSA11919 01.00, and a Valve Index at 120 Hz through SteamVR OpenXR.
+Measurements and development history, starting from Déraciné PCVR v0.21.0-beta at `f6e2352`. Unless stated otherwise, tests use CUSA11919 01.00 on one Windows PC. The headset runs use a Valve Index at 120 Hz through SteamVR OpenXR. Individual sections describe the builds and settings at the time. See the [roadmap](roadmap.md) for release status, prior trial outcomes, and current priorities.
 
 ## Verified on the local installation
 
@@ -12,7 +12,7 @@ Updated 2026-12-11. Baseline is Déraciné PCVR v0.21.0-beta at `f6e2352`, CUSA1
 | Desktop corner blocks | These are encoded frame markers in the desktop image. The X-button reading view works for letters. In-world text legibility remains open. |
 | Saved Engine.ini | At 300%, the original PAK and a temporary saved game config produced 2880 × 3240 per eye and 2160 × 2432 per eye for presentation. The replay completed all 5,776 recorded frames. |
 | Repeatable benchmarking | A recorded VR route can replay on the desktop from a cloned save. Commit `031ecd8` adds route support and `2b1cc2c` adds copy attribution to the GPU profiler. |
-| Loading screens | The 6 m OpenXR panel was accepted in the Index trial. The tester found the transitions more comfortable. The setting is opt-in. |
+| Loading screens | The first Index trial found the 6 m panel more comfortable. A later headset run verified the 9 m setting that became the launcher default. |
 
 ## Performance experiments
 
@@ -79,7 +79,7 @@ In `20261211-180710-163199-loading-panel-headset-depth-reuse`, `87e8879` logged 
 
 ## Follow-up from the headset trial
 
-- Use `Profile 300 Percent CPU on Desktop.bat` in the local experiments folder to replay the recorded route at 300% with the depth shader enabled. It records Windows CPU time by emulator thread every five seconds in `thread-cpu.csv`. `CorePercent` is relative to one logical processor. Compare it with the slow windows in `frame-timing.txt` to distinguish a busy thread from a wait. The replay from `20261211-001748-470-2160px-ps4-pro-300pct-depth-shader-blit-cpu-profile-route-replay` consumed all 5,776 frames. In the 62–109 s section, the GPU command processor peaked at 34.3% of one logical CPU and the game render thread at 24.2%. No sampled thread showed sustained saturation in those windows. The lowest gameplay window reached 30.1 FPS. Five-second averages cannot resolve short bursts or say where a thread was waiting.
+- An early 300% desktop profile collected Windows CPU time by emulator thread every five seconds with depth shader blits enabled. The replay consumed all 5,776 frames. In the 62–109 s section, the GPU command processor peaked at 34.3% of one logical CPU and the game render thread at 24.2%. The lowest gameplay window reached 30.1 FPS. These five-second averages cannot resolve short bursts or show where a thread was waiting.
 - Some objects looked cut out against their surroundings. Keep the 300% render setting and compare presentation sharpening first. Capture an example for checking the scene’s shadows and lighting if sharpening has little effect.
 - The star-like transition looked like a panel close to the eyes. `sceHmdReprojectionStart2dVr` logs UVs and field of view for the first 2D VR frames. The CPU replay confirmed calls to this path starting at frame 1169 with SBS UV scale `0.5/0.5`. Match the star graphic to those frames before trying a stereo depth change.
 

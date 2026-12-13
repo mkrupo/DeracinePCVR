@@ -1,12 +1,43 @@
 # Named VR replays
 
-The Windows harness in [tools/vr](../tools/vr) uses a separate build, an independent copy of the CUSA11919 01.00 game, and a disposable copy of the starting save. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory.
+Run the Windows harness from the [source checkout](../tools/vr), with a separate build, an independent copy of the CUSA11919 01.00 game, and a disposable copy of the starting save. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory. The measurements in the [progress log](local-vr-progress.md) use private recordings. Create your own route to measure the same kind of workload.
 
-Create a local `vr-routes.json` in the experiment directory. Map a name such as `baseline` to an existing recording directory. Paths are relative to that experiment directory. Each recording needs `initial-home/`, `settings.txt`, and `vr-route.txt`. Existing V1 recordings can be used without converting them. The `list` command prints the available names and frame counts.
+## Record a first route
+
+In Windows PowerShell, start from a checkpoint near the scene you want to measure. Close the game, leave the headset runtime ready, and choose a new recording directory below an existing experiment directory. Fill in the three example paths for your installation, experiment directory, and [separate Windows build checkout](windows-build.md).
+
+```powershell
+$lab = 'D:\lab'
+$installation = 'D:\game-install'
+$build = 'D:\lab\windows-build-replay'
+$game = "$lab\game-copy\CUSA11919"
+$record = @{
+    Installation = $installation
+    Build = $build
+    Game = "$game\eboot.bin"
+    Run = "$lab\baseline-recording"
+    StartingHome = "$installation\pc-vr\user\home"
+    Settings = "$installation\pc-vr\settings.txt"
+    GraphicsProfile = 'balanced'
+}
+& .\tools\vr\replay.ps1 @record
+```
+
+The recorder copies the starting save. Play through the scene once and close the game window normally. Register the resulting directory in `vr-routes.json` in the experiment directory. Use paths relative to that directory. Each recording needs `initial-home/`, `settings.txt`, and `vr-route.txt`.
+
+```json
+{
+  "baseline": "baseline-recording"
+}
+```
+
+## Run a named route
+
+Use `list` to check the available names and frame counts, and `measure` to replay a named route from its starting save. Existing V1 recordings can be used directly.
 
 ```powershell
 python tools/vr/replay.py --lab D:\lab list
-python tools/vr/replay.py --lab D:\lab --installation D:\game-install --build D:\build-checkout --game D:\lab\game-copy\CUSA11919 measure baseline
+python tools/vr/replay.py --lab D:\lab --installation D:\game-install --build D:\build-checkout --game D:\lab\game-copy\CUSA11919 measure baseline --graphics balanced
 python tools/vr/replay.py --lab D:\lab --installation D:\game-install --build D:\build-checkout --game D:\lab\game-copy\CUSA11919 record-and-measure wilted-flower --starting-save-route baseline
 ```
 
