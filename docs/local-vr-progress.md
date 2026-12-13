@@ -270,6 +270,19 @@ The repeated pair had 11 identical 120-frame windows spanning frames 3531–4850
 
 Image lookup and view preparation accounted for most of the measured increase. Both lookup scopes were slower at Quality in every matched window of both pairs. View lookup includes image tracking and backing selection. Dirty refresh time was small, and sampler time was nearly unchanged in the repeat. Split cache hits from page-table searches, and image tracking from Vulkan view and backing work, before changing reuse or synchronization.
 
+Windows build `1f16557` passed 400 launcher checks and completed both 5,776-frame passes on the same game copy and starting save. The 11 matched windows covered frames 3532–4851 at 1920 × 2160 and 2880 × 3240 per eye. Guest and driver pipeline caches, depth image reuse, and the extra Quality memory reserve were disabled. Balanced measured 20.59 ms median and 27.38 ms p95. Quality measured 25.58 ms and 33.50 ms with the additional timers on.
+
+| Scope | Balanced (200%) | Quality (300%) |
+| --- | ---: | ---: |
+| Texture preparation | 4.41 ms | 6.80 ms |
+| Texture image cache hits | 0.27 ms | 0.28 ms |
+| Texture image cache misses | 1.61 ms | 2.91 ms |
+| Image page-table scans, across all callers | 0.17 ms | 0.21 ms |
+| Image tracking, last-use accounting, and refresh before view lookup | 0.56 ms | 1.60 ms |
+| Vulkan view lookup and creation | 0.26 ms | 0.28 ms |
+
+The miss path cost more at Quality in every matched window despite slightly fewer misses, about 1,508 versus 1,551 per frame. Image bookkeeping increased by about 1.04 ms per frame, while dirty image refresh accounted for just 0.06 ms at Quality across the texture cache. The scopes overlap. The next comparison needs to separate descriptor construction from image resolution on misses and distinguish time spent acquiring the texture-cache lock from page tracking and last-use updates.
+
 ## Launcher presentation follow-up
 
 Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality, labels Default's automatic sizing, and describes 100% as the current game eye render size. A field-of-view list replaces the slider. The Desktop mirror page offers Off while in VR. The renderer skips the desktop pass when a local headset frame is available and falls back to stereo otherwise.
