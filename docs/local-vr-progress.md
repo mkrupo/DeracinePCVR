@@ -254,6 +254,22 @@ Both presets made about 10,100 image lookups per frame across those same windows
 
 Both frame-only controls completed. In frames 3406–4845, the Balanced median and p95 were 21.50 and 28.84 ms. Quality measured 24.96 and 31.00 ms. With resource timers on, the same medians and p95s were 21.96 and 30.17 ms for Balanced, and 25.36 and 33.66 ms for Quality. The slower frame delivery at Quality persisted without the extra timers.
 
+Windows build `9f7d09c` split the texture timers and completed two passes per preset with the same replay, settings, and executable. The tester reported another application running during the first pair. In frames 3493–4812, the first Balanced run measured 29.01 ms median, 42.22 ms p95, and 26 intervals over 50 ms. The repeated Balanced run measured 20.51 ms median, 27.65 ms p95, and three intervals over 50 ms. Quality measured 25.42 and 25.77 ms median across the two runs. The Balanced slowdown did not repeat, and host contention was not measured directly.
+
+The repeated pair had 11 identical 120-frame windows spanning frames 3531–4850. Both presets submitted about 1,315 draws per frame. Balanced frame intervals had a median of 20.11 ms and p95 of 26.98 ms. Quality measured 25.32 ms and 32.30 ms. The times below average host wall time per frame within those windows.
+
+| Scope | Balanced (200%) | Quality (300%) |
+| --- | ---: | ---: |
+| Buffer preparation | 5.76 ms | 5.97 ms |
+| Texture preparation | 3.77 ms | 6.16 ms |
+| Texture image lookup | 1.79 ms | 3.12 ms |
+| Texture view and layout preparation | 1.15 ms | 2.19 ms |
+| View lookup and image update, within the preceding row | 0.71 ms | 1.75 ms |
+| Dirty image refresh across the texture cache | 0.05 ms | 0.06 ms |
+| Sampler lookup | 0.16 ms | 0.16 ms |
+
+Image lookup and view preparation accounted for most of the measured increase. Both lookup scopes were slower at Quality in every matched window of both pairs. View lookup includes image tracking and backing selection. Dirty refresh time was small, and sampler time was nearly unchanged in the repeat. Split cache hits from page-table searches, and image tracking from Vulkan view and backing work, before changing reuse or synchronization.
+
 ## Launcher presentation follow-up
 
 Candidate `c0706b7` shows the 75% headset output preset for Balanced and Quality, labels Default's automatic sizing, and describes 100% as the current game eye render size. A field-of-view list replaces the slider. The Desktop mirror page offers Off while in VR. The renderer skips the desktop pass when a local headset frame is available and falls back to stereo otherwise.
