@@ -229,11 +229,28 @@ Windows build `533df25` passed 400 launcher checks, including the default off st
 
 The short startup replay wrote about 4.0 MiB, the full baseline route wrote 7.8 MiB, and the first Index run wrote 10.6 MiB. The Index relaunch added 11,206 bytes. These samples cover particular scenes on one GPU and driver. File growth depends on which pipelines the game encounters and how the driver stores their compiled data. The 64 MiB limit bounds a single cache file. A snapshot above the limit leaves the last saved file in place. Record the reported snapshot size after normal exits in later chapters before estimating full-game growth.
 
+The regular local launcher at build `533df25` has a 15,474,994-byte (14.76 MiB) cache after a Balanced session. This is a separate cache from the Index test at `ad3f8d9`. The log has no chapter marker to establish coverage.
+
 ## Late-chapter Quality session
 
 The player reached the next chapter on the local `v0.1.0` build (`e5ed5c3`) with CUSA11919 01.00, Quality at 300%, and a 60 FPS cap. They reported frame drops while looking from a window toward two characters on a roof near the music hall. Two focused samples late in the log measured title delivery at 21.7 and 35.1 FPS while the headset presented 115.1 and 120.0 pictures per second. The session has no scene marker to match those samples to the window. It provides a location to compare Balanced and Quality from a copied checkpoint, with GPU timing and title frame delivery recorded together.
 
 The player also reported that sections of memory dialogue advanced while they moved. The launcher offers the opening-logo skip. There is no implemented dialogue or animation skip in this build. A short repeat of one memory would help distinguish input from the game's dialogue timing.
+
+## Resource preparation by render scale
+
+Windows build `8cd99db` ran the 5,776-frame baseline at Balanced (200%, 1920 × 2160 per eye) and Quality (300%, 2880 × 3240 per eye) on CUSA11919 01.00. The replay used the same saved starting state, kept depth image reuse and both pipeline caches disabled, and left the extra Quality guest pool reserve disabled. Each timing sample averages 120 presented frames. The Balanced and Quality windows align to within one HMD frame.
+
+Across 12 busy windows around frames 3406–4845, the two presets generated nearly the same number of draw calls. Resource preparation times are host wall time per frame and can include waits. Buffer, texture, and DMA time are included in the total.
+
+| Preset | Draw calls per frame | Total resource preparation | Buffers | Textures | DMA synchronization |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Balanced (200%) | 1,366 | 9.90 ms | 6.39 ms | 3.28 ms | 0.00 ms |
+| Quality (300%) | 1,364 | 11.97 ms | 6.34 ms | 5.42 ms | 0.00 ms |
+
+Texture preparation accounted for almost all of the increase in this scope. Buffers remained the largest part of preparation at both scales. Split texture preparation into image lookup and refresh, image views and layout transitions, and sampler preparation before choosing a renderer change.
+
+Both frame-only controls completed. In frames 3406–4845, the Balanced median and p95 were 21.50 and 28.84 ms. Quality measured 24.96 and 31.00 ms. With resource timers on, the same medians and p95s were 21.96 and 30.17 ms for Balanced, and 25.36 and 33.66 ms for Quality. The slower frame delivery at Quality persisted without the extra timers.
 
 ## Launcher presentation follow-up
 
