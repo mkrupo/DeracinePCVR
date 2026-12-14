@@ -40,7 +40,7 @@ The candidate carries forward exact-range tracking independently of preset. It o
 ## Stability and visual fixes
 
 - Dedicated Vulkan staging handles readbacks larger than the shared download buffer. The item-inspection replay reproduced the original path and verified that the text panel appears. Even with the crash fixed, a single 64-byte readback waited about 63 ms on preceding GPU work. A larger shader buffer removed one specific reuse wait without improving steady timing.
-- The extra 1 GiB Quality memory reserve supported a 23-minute live session. It addresses guest memory pressure and is not included in the matched speedup figures.
+- The extra 1 GiB Quality memory reserve supported a 23-minute live session. It addresses guest memory pressure. The matched benchmark pairs used zero reserve.
 - Respecting the title’s anisotropy requests removed the observed red tint. The desktop mirror can be turned off in VR. The desktop window still provides fallback and a way to quit.
 
 ## Earlier investigations and credits

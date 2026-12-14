@@ -73,7 +73,6 @@ function Set-RenderProfile([string]$profile) {
     if ($profile -eq "default") { return }
     $env:SHADPS4_DERACINE_RENDER_SCALE = if ($profile -eq "balanced") { "200" } else { "300" }
     $env:SHADPS4_VR_SCALE = Get-PresetOutputScale $profile
-    $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
     if ($profile -eq "quality" -and -not $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE) {
         $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "1024"
     }
@@ -98,8 +97,11 @@ function Set-GraphicsOverrides {
         $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "9"
     }
 }
-function Set-VulkanDriverCache([bool]$supported) {
-    $env:SHADPS4_VK_DRIVER_CACHE = if ($supported -and (Setting "vk_driver_cache" "0") -eq "1") {
+function Set-GameOptimizations([bool]$supported) {
+    if ($supported -and -not $env:SHADPS4_SHADER_DEPTH_ALIAS) {
+        $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
+    }
+    $env:SHADPS4_VK_DRIVER_CACHE = if ($supported -and (Setting "vk_driver_cache" "1") -eq "1") {
         "1"
     } else { $null }
 }
@@ -861,7 +863,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     if ($supportsDriverCache) {
         $cacheY = $menuY + 34
         $controls.vk_driver_cache = Add-OptionToggle $pages.Game $pending "vk_driver_cache" `
-            "Reuse graphics cache" "0" $cacheY
+            "Reuse graphics cache" "1" $cacheY
         $cacheHelp = "Can reduce graphics hitches when you revisit a scene after relaunching."
         $controls.vk_driver_cache.AccessibleDescription = $cacheHelp
         Add-OptionText $pages.Game $cacheHelp ($cacheY + 28) 516 32
@@ -1103,7 +1105,7 @@ foreach ($pair in $extraEnv) {
 }
 Set-RenderProfile $renderProfile
 Set-GraphicsOverrides
-Set-VulkanDriverCache $supportsRenderProfiles
+Set-GameOptimizations $supportsRenderProfiles
 $env:SHADPS4_DERACINE_SKIP_OPENING_LOGOS = if ($supportsLogoSkip -and (Setting "skip_intro" "0") -eq "1") {
     "1"
 } else { $null }

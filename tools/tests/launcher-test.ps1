@@ -274,8 +274,19 @@ $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $null
 Set-RenderProfile "quality"
 Set-GraphicsOverrides
 Check "Quality loading depth defaults to 9 m" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "9"
-Set-VulkanDriverCache $true
-Check "Vulkan driver cache defaults to off" ([bool]$env:SHADPS4_VK_DRIVER_CACHE) $false
+$env:SHADPS4_SHADER_DEPTH_ALIAS = $null
+Set-RenderProfile "default"
+Set-GameOptimizations $true
+Check "Vulkan driver cache defaults to on" $env:SHADPS4_VK_DRIVER_CACHE "1"
+Check "Shader depth copies apply to Default" $env:SHADPS4_SHADER_DEPTH_ALIAS "1"
+$settings["vk_driver_cache"] = "0"
+$env:SHADPS4_SHADER_DEPTH_ALIAS = "0"
+Set-GameOptimizations $true
+Check "An explicit cache opt-out is respected" ([bool]$env:SHADPS4_VK_DRIVER_CACHE) $false
+Check "A shader copy diagnostic override is respected" $env:SHADPS4_SHADER_DEPTH_ALIAS "0"
+$env:SHADPS4_SHADER_DEPTH_ALIAS = $null
+Set-GameOptimizations $false
+Check "An unverified build keeps its original depth-copy path" ([bool]$env:SHADPS4_SHADER_DEPTH_ALIAS) $false
 
 Check "No overlay is available in an empty user folder" (Test-LogoOverlay $base) $false
 $overlayFolder = Join-Path $base "logo-overlay"
@@ -363,8 +374,7 @@ function Show-Form($form) {
             $skip[0].Checked = $true
         }
         if ($driverCache.Length -gt 0) {
-            Check "Vulkan driver cache starts unchecked" $driverCache[0].Checked $false
-            $driverCache[0].Checked = $true
+            Check "Vulkan driver cache starts checked" $driverCache[0].Checked $true
         }
         return [System.Windows.Forms.DialogResult]::OK
     }
@@ -416,7 +426,7 @@ $script:cancelPlay = $false
 Check "The updated game starts with the staged options" (Show-Menu @{ TITLE_ID = "CUSA11919"; APP_VER = "01.01" } $true) $true
 Check "Play saves Quality" (Setting "graphics") "quality"
 Check "Play saves the logo setting" (Setting "skip_intro") "1"
-Check "Play saves the driver cache setting" (Setting "vk_driver_cache") "1"
+Check "Play retains the default graphics cache" (Setting "vk_driver_cache" "1") "1"
 Check "Play saves French" (Setting "language") "fr-FR"
 Check "Play saves 80 FPS" (Setting "fps") "80"
 Check "Play saves 90 percent field of view" (Setting "fov") "90"
@@ -428,9 +438,9 @@ Set-GraphicsOverrides
 Check "Options overrides the Quality output scale" $env:SHADPS4_VR_SCALE "1.0"
 Check "Original loading depth overrides the 9 m default" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "0"
 Check "Presentation options retain Quality's game render scale" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
-Set-VulkanDriverCache $true
+Set-GameOptimizations $true
 Check "The launcher enables the Vulkan driver cache when requested" $env:SHADPS4_VK_DRIVER_CACHE "1"
-Set-VulkanDriverCache $false
+Set-GameOptimizations $false
 Check "The launcher disables the cache for other game builds" ([bool]$env:SHADPS4_VK_DRIVER_CACHE) $false
 
 $script:action = "restore"

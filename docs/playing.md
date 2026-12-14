@@ -22,7 +22,7 @@ Balanced and Quality render at 1920 × 2160 and 2880 × 3240 per eye on the supp
 | --- | --- |
 | **Graphics** | Headset output scale, sharpening, edge smoothing, and the game’s MSAA limit. |
 | **Headset** | Frame-rate cap, field of view, and loading-screen distance. Start with the 60 FPS cap. On Index, 120 Hz in SteamVR pairs evenly with it. Loading images appear at 9 m by default. |
-| **Game** | Language, launcher startup, and the optional graphics cache and opening-logo skip. The graphics cache can reduce compilation hitches after relaunch and is saved on a normal exit. |
+| **Game** | Language, launcher startup, graphics cache, and optional opening-logo skip. The cache is on by default for both US versions. It saves when you quit normally and can reduce compilation hitches after relaunch. You can turn it off here. |
 | **Desktop mirror** | Stereo, spectator views, or **Off while in VR**. Off skips the mirror on headset frames. The desktop window remains available for fallback and quitting. |
 
 **Done** returns to the launcher. **Play** saves and applies changes. [Set up the optional logo skip](windows-build.md#optional-opening-logo-skip)

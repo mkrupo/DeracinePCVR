@@ -12,7 +12,7 @@ fps=60
 resolution=2160
 dynamic=0
 
-# Game render scale for CUSA11919 01.00: default, balanced (200%), or quality (300%).
+# Game render scale for CUSA11919 01.00 and 01.01: default, balanced (200%), or quality (300%).
 graphics=default
 
 # Loading screen depth in meters. Default: 9. Use 0 for original presentation.
@@ -25,8 +25,8 @@ fov=100
 # 1: the window with the main settings comes up at every start.
 menu=1
 
-# Reuse the Vulkan driver cache between launches on CUSA11919 01.00.
-vk_driver_cache=0
+# Reuse the Vulkan driver cache between launches on CUSA11919 01.00 or 01.01.
+vk_driver_cache=1
 
 # Sharpening (RCAS/CAS), 0 to 1.
 sharpen=0.35

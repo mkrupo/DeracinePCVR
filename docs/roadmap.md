@@ -8,6 +8,7 @@ The published baseline is [v0.1.1](https://github.com/mkrupo/DeracinePCVR/releas
 - [x] Exercise both render presets, logo skip, and version-specific cache save and reload in the isolated 01.01 feature build.
 - [ ] Build the exact candidate from pinned sources and verify each preset on both versions.
 - [ ] Compare page tracking off and on from the same checkpoint and verify the scene in each comparison. Measure Default independently. Check the Balanced night exterior when its recording reaches the scene on desktop.
+- [ ] Confirm that a fresh configuration creates and reuses the graphics cache on both US versions and that opening logos remain optional.
 - [ ] Test both versions in the headset from the extracted candidate package. Verify stereo, native Options, Continue, a checkpoint save and reload, and a normal quit. On 01.01, check the options together.
 - [ ] Package and verify the Windows ZIP, checksum, release notes, and GitHub build attestation.
 
