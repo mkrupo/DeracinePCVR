@@ -1,6 +1,6 @@
 # Named VR replays
 
-Run the Windows harness from the [source checkout](../tools/vr), with a separate build, an independent copy of the CUSA11919 01.00 game, and a disposable copy of the starting save. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory. The measurements in the [progress log](local-vr-progress.md) use private recordings. Create your own route to measure the same kind of workload.
+Run the Windows harness from a [source checkout](https://github.com/mkrupo/DeracinePCVR/tree/vr-improvements/tools/vr), with a separate build, an independent game copy, and a disposable copy of the starting save. The examples use US 01.00. When testing 01.01, use its own fully updated game copy and verify that the same inputs reach the intended scene. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory. [Measurements](local-vr-progress.md)
 
 ## Record a first route
 

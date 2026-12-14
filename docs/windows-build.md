@@ -44,7 +44,7 @@ The Windows build runs these checks before compiling. For a release, verify laun
 
 ## Optional opening-logo skip
 
-For CUSA11919 01.00, generate the local overlay from your extracted dump. Run the included tool from the Windows package directory with 64-bit Python and a compatible Oodle DLL already installed on your PC. Replace the example paths with your own.
+Generate the local overlay from a complete extracted CUSA11919 01.00 or 01.01 dump. Run the included tool from the Windows package directory with 64-bit Python and a compatible Oodle DLL already installed on your PC. Replace the example paths with your own.
 
 ```powershell
 py -3 .\tools\vr\make-logo-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll" --user .\pc-vr\user

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a local opening-logo overlay from a CUSA11919 01.00 game dump."""
+"""Build a local opening-logo overlay from a supported CUSA11919 game dump."""
 
 import argparse
 import ctypes
@@ -35,7 +35,7 @@ def read_widget(pak_path, decompress):
         if (secure or magic != PAK_MAGIC or version != 4 or
                 not (0 < offset < footer_offset and 0 < size <= 16 * 1024**2) or
                 offset + size != footer_offset):
-            raise ValueError("Expected the CUSA11919 01.00 PS4 archive")
+            raise ValueError("Expected a supported CUSA11919 PS4 archive")
         pak.seek(offset)
         index = pak.read(size)
         mount = fstring(b"../../../")
@@ -58,7 +58,7 @@ def read_widget(pak_path, decompress):
             pak.seek(start)
             data = decompress(pak.read(packed_size), raw_size)
             if hashlib.sha256(data).hexdigest() != expected:
-                raise ValueError(f"Logo widget {extension} hash did not match CUSA11919 01.00")
+                raise ValueError(f"Logo widget {extension} hash did not match the supported US builds")
             widget[extension] = data
     return mount, widget
 
