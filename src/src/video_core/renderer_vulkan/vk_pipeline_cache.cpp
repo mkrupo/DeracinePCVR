@@ -18,6 +18,7 @@
 #include "common/path_util.h"
 #include "common/scm_rev.h"
 #include "core/debug_state.h"
+#include "core/deracine_render_profile.h"
 #include "core/emulator_settings.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
 #include "shader_recompiler/backend/spirv/fma_split_diag.h"
@@ -56,12 +57,12 @@ static std::filesystem::path DriverCachePath(const Instance& instance) {
         return {};
     }
     const auto& title = Common::ElfInfo::Instance();
-    if (title.GameSerial() != "CUSA11919" || title.AppVer() != "01.00") {
+    if (!Core::KnownTitle::SupportsDeracinePcvrFeatures(title.GameSerial(), title.AppVer())) {
         return {};
     }
     const auto device = instance.GetPhysicalDevice().getProperties();
     return GetUserPath(PathType::UserDir) /
-           fmt::format("vk-driver-cache-CUSA11919-01.00-{}-{:x}-{:x}-{:x}.bin",
+           fmt::format("vk-driver-cache-CUSA11919-{}-{}-{:x}-{:x}-{:x}.bin", title.AppVer(),
                        Common::g_scm_rev, device.vendorID, device.deviceID, device.driverVersion);
 }
 

@@ -9,8 +9,8 @@
 
 namespace Core::KnownTitle {
 
-inline bool SupportsDeracineRenderProfile(std::string_view serial, std::string_view version) {
-    return serial == "CUSA11919" && version == "01.00";
+inline bool SupportsDeracinePcvrFeatures(std::string_view serial, std::string_view version) {
+    return serial == "CUSA11919" && (version == "01.00" || version == "01.01");
 }
 
 // Keep unrelated settings and replace any screen percentage in the system settings sections.

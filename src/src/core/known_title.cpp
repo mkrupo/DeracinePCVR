@@ -1499,7 +1499,7 @@ u32 PrepareDeracineRenderProfile(std::string_view serial, std::string_view versi
                                  const std::filesystem::path& temp_folder) {
     deracine_render_ini.clear();
     const char* requested = std::getenv("SHADPS4_DERACINE_RENDER_SCALE");
-    if (!requested || !SupportsDeracineRenderProfile(serial, version)) {
+    if (!requested || !SupportsDeracinePcvrFeatures(serial, version)) {
         return 0;
     }
     const std::string_view scale{requested};
@@ -1543,7 +1543,7 @@ void PrepareDeracineLogoOverlay(std::string_view serial, std::string_view versio
     deracine_logo_pak.clear();
     const char* enabled = std::getenv("SHADPS4_DERACINE_SKIP_OPENING_LOGOS");
     if (!enabled || std::string_view{enabled} != "1" ||
-        !SupportsDeracineRenderProfile(serial, version)) {
+        !SupportsDeracinePcvrFeatures(serial, version)) {
         return;
     }
     const auto pak = user_folder / "logo-overlay" / DeracineLogoPakName;

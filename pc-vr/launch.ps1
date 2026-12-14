@@ -56,7 +56,7 @@ function Test-DeracineTitle([string]$titleId) {
     return $titleId -in @("CUSA11919", "CUSA11747")
 }
 function Test-VerifiedDeracineBuild([string]$titleId, [string]$version) {
-    return $titleId -eq "CUSA11919" -and $version -eq "01.00"
+    return $titleId -eq "CUSA11919" -and $version -in @("01.00", "01.01")
 }
 function Get-RenderProfile([string]$titleId, [string]$version) {
     $profile = Setting "graphics" "default"
@@ -272,14 +272,14 @@ function Get-GameBuildWarning([hashtable]$info) {
     $titleId = $info["TITLE_ID"]
     $version = $info["APP_VER"]
     if (-not $titleId) {
-        return "The launcher could not identify this game from sce_sys\param.sfo. The tested game is US Déraciné (CUSA11919, APP_VER 01.00)."
+        return "The launcher could not identify this game from sce_sys\param.sfo. Use US Déraciné (CUSA11919, APP_VER 01.00 or 01.01)."
     }
     if (-not (Test-DeracineTitle $titleId)) {
-        return "The selected title ID is $titleId. This launcher is for Déraciné. The tested game is US Déraciné (CUSA11919, APP_VER 01.00)."
+        return "The selected title ID is $titleId. This launcher supports US Déraciné (CUSA11919, APP_VER 01.00 or 01.01)."
     }
     if (-not (Test-VerifiedDeracineBuild $titleId $version)) {
         if (-not $version) { $version = "unknown" }
-        return "Déraciné $titleId (APP_VER $version) is unverified. The graphics presets, opening-logo skip, and Vulkan driver cache are available for the tested US build (CUSA11919, APP_VER 01.00)."
+        return "Déraciné $titleId (APP_VER $version) is unverified. The graphics presets, opening-logo skip, and driver cache are available for CUSA11919 01.00 and 01.01."
     }
 }
 
@@ -288,14 +288,19 @@ function Get-GameBuildWarning([hashtable]$info) {
 # what is in it over the game's own files.)
 function Find-Game([string]$top) {
     $first = $null
+    $updated = $null
     foreach ($folder in (Get-Folders $top)) {
         if ($folder -match '-(UPDATE|patch|mods)$') { continue }
         $eboot = [System.IO.Path]::Combine($folder, "eboot.bin")
         if (-not [System.IO.File]::Exists($eboot)) { continue }
         $info = Get-GameInfo $eboot
-        if (Test-VerifiedDeracineBuild $info["TITLE_ID"] $info["APP_VER"]) { return $eboot }
+        if (Test-VerifiedDeracineBuild $info["TITLE_ID"] $info["APP_VER"]) {
+            if ($info["APP_VER"] -eq "01.00") { return $eboot }
+            if ($null -eq $updated) { $updated = $eboot }
+        }
         if ($null -eq $first -and (Test-DeracineTitle $info["TITLE_ID"])) { $first = $eboot }
     }
+    if ($updated) { return $updated }
     return $first
 }
 
@@ -437,7 +442,7 @@ function Expand-Package($package) {
         return $null
     }
     if (Test-UpdatePackage $package.FullName) {
-        [void](Show-Box ("The selected package is an update:`n`n" + $package.Name + "`n`nUse the base-game package or select an extracted copy of the full game. The tested game is US Déraciné (CUSA11919, APP_VER 01.00).") "OK" "Warning")
+        [void](Show-Box ("The selected package contains an update:`n`n" + $package.Name + "`n`nSelect a base-game package or the eboot.bin from a complete, extracted game. To play US 01.01, apply the update to a copy of the full game before selecting its eboot.bin.") "OK" "Warning")
         return $null
     }
     $tool = $null

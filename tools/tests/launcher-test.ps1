@@ -99,7 +99,8 @@ Make-Game "$g\Update" $true "CUSA11919" "01.01"
 Make-Game "$g\Nested\Base" $true
 Check "c5 prefers the verified build over unverified copies" (Find-Game $g) "$g\Nested\Base\eboot.bin"
 Check "The verified build has no compatibility warning" (Get-GameBuildWarning @{ TITLE_ID = "CUSA11919"; APP_VER = "01.00" }) ""
-Check "The update warning includes its APP_VER" ((Get-GameBuildWarning @{ TITLE_ID = "CUSA11919"; APP_VER = "01.01" }) -like '*APP_VER 01.01*unverified*') $true
+Check "The supported update has no compatibility warning" (Get-GameBuildWarning @{ TITLE_ID = "CUSA11919"; APP_VER = "01.01" }) ""
+Check "An unknown US build reports its APP_VER" ((Get-GameBuildWarning @{ TITLE_ID = "CUSA11919"; APP_VER = "01.02" }) -like '*APP_VER 01.02*unverified*') $true
 Check "The EU warning includes its title ID" ((Get-GameBuildWarning @{ TITLE_ID = "CUSA11747"; APP_VER = "01.00" }) -like '*CUSA11747*unverified*') $true
 Check "An unrelated selection gets a warning" ((Get-GameBuildWarning @{ TITLE_ID = "CUSA10860"; APP_VER = "01.00" }) -like '*selected title ID is CUSA10860*') $true
 Check "Missing metadata gets a warning" ((Get-GameBuildWarning @{}) -like '*could not identify*param.sfo*') $true
@@ -241,7 +242,8 @@ $SettingsFile = Join-Path $base 'menu-settings.txt'
 Check "Render profile defaults to existing settings" (Get-RenderProfile "CUSA11919" "01.00") "default"
 $settings["graphics"] = "balanced"
 Check "Balanced profile is available on the supported base game" (Get-RenderProfile "CUSA11919" "01.00") "balanced"
-Check "Render profile does not apply to the update" (Get-RenderProfile "CUSA11919" "01.01") "default"
+Check "Balanced profile is available on the supported update" (Get-RenderProfile "CUSA11919" "01.01") "balanced"
+Check "Render profile does not apply to an unknown US update" (Get-RenderProfile "CUSA11919" "01.02") "default"
 Check "Render profile does not apply to the unverified EU edition" (Get-RenderProfile "CUSA11747" "01.00") "default"
 $settings["graphics"] = "unknown"
 Check "Unknown profile falls back to existing settings" (Get-RenderProfile "CUSA11919" "01.00") "default"

@@ -1,6 +1,6 @@
 ﻿Déraciné PC VR
 ==============
 
-Place your own Déraciné dump here, either the extracted folder containing eboot.bin or a base-game .pkg made from that dump. The tested game is US Déraciné (CUSA11919, APP_VER 01.00). The US 01.01 update and EU edition (CUSA11747) are unverified.
+Place your own Déraciné dump here. Use the complete extracted folder containing eboot.bin or a base-game .pkg. The launcher accepts US Déraciné (CUSA11919) 01.00 and 01.01. For 01.01, select a complete extracted copy with the update already applied. The EU edition (CUSA11747) is open for testing.
 
 Start Play Deracine VR.bat with your headset connected and the OpenXR runtime active.
