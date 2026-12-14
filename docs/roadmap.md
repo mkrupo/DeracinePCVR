@@ -70,7 +70,7 @@ A conventional Windows/OpenXR port would need access to the original Unreal proj
 
 The headset-tested US game is CUSA11919 `APP_VER=01.00`. The `01.01` update completed a matched desktop replay into early gameplay with Default settings and a cloned 01.00 starting save. The EU edition (CUSA11747) remains unverified. [Desktop compatibility results](local-vr-progress.md#cusa11919-0101-desktop-compatibility)
 
-1. Use the independently patched game copy and a separate emulator folder. Verify fresh saves and save/reload, then check headset stereo, Move input, native Options, and gameplay on 01.01.
+1. Use the independently patched game copy and a separate emulator folder. Initial tutorial save creation and readback passed on desktop. Verify a later checkpoint earned on 01.01 and check headset stereo, Move input, native Options, and gameplay.
 2. Check optional features individually. The presets, driver cache, and logo overlay currently require CUSA11919 01.00. Inspect the 01.01 executable and logo widget before adapting any of those checks. Generate a version-specific overlay from local assets if the widget still supports the skip, then verify progression to the main menu.
 
 ## Other planned features

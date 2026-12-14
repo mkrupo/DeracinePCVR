@@ -31,6 +31,8 @@ The recorder copies the starting save. Play through the scene once and close the
 }
 ```
 
+Keep a local catalog of the scene and evidence frames for each route. Record the game version, starting save, preset, logo behavior, and any recenter frame that were verified together. A replay sends poses and buttons to the game. With a different save it can enter the tutorial or stay in a menu while consuming every input. Check the target scene before using its frame timings or carrying the route over to a different version or preset.
+
 ## Run a named route
 
 Use `list` to check the available names and frame counts, and `measure` to replay a named route from its starting save. Existing V1 recordings can be used directly.

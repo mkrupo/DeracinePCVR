@@ -326,7 +326,9 @@ The two Balanced passes consumed the recorded inputs and stayed at the main menu
 
 The owned US 01.01 package matched the title and content IDs of the 01.00 base. The bundled package tool staged 16 replacement files, including the executable and modules. The independent 01.01 copy retained the base game archive and had a different executable hash. The original executable still matched the 01.00 control.
 
-Windows build `18ba444` completed the same 4,200-frame desktop replay in both versions at Default, with independent copies of the 01.00 starting save and both pipeline caches off. Stereo captures show the title screen at frame 2300, the loading chronometer at 3150, and the classroom at 3900. On 01.01 the launcher showed the unverified-build warning and kept the requested Quality preset, logo skip, and Vulkan driver cache disabled. Fresh saves, save/reload, and headset behavior remain to be verified.
+Windows build `18ba444` completed the same 4,200-frame desktop replay in both versions at Default, with independent copies of the 01.00 starting save and both pipeline caches off. Stereo captures show the title screen at frame 2300, the loading chronometer at 3150, and the classroom at 3900. On 01.01 the launcher showed the unverified-build warning and kept the requested Quality preset, logo skip, and Vulkan driver cache disabled.
+
+On 01.01, build `add343e` replayed the same inputs from an empty save directory. It entered the new-game tutorial and created the initial game and system save files. Build `ff4e011` then replayed from a separate copy of that save. The file-system trace recorded both files opening read-only and closing successfully, and frame 3900 again showed the tutorial. The source copy retained its original hashes. This verifies initial save creation and readback on desktop. A newly earned later checkpoint and headset behavior remain to be verified.
 
 ## Launcher presentation follow-up
 
