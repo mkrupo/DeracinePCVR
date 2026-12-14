@@ -347,6 +347,7 @@ private:
     BlitHelper blit_helper;
     TileManager tile_manager;
     std::unique_ptr<DepthAliasImagePool> depth_alias_images;
+    bool preserve_depth_alias_tracking{};
     Common::SlotVector<Image> slot_images;
 
     /// What FindImage answered the last time it was asked for an image that was there exactly

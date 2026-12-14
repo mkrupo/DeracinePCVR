@@ -147,6 +147,7 @@ struct FrameStats {
         ImageLookups,       ///< Texture cache lookups by address.
         ImageLookupsShort,  ///< ... answered from what was found before.
         ImageRegistrations, ///< Images added to or removed from the cache.
+        DepthAliasTrackingTransfers,
         PipelineBinds,      ///< Graphics pipeline binds asked for.
         PipelineBindsShort, ///< ... that found the pipeline bound already.
         StagePrograms,      ///< Shader stages whose permutation was looked for.

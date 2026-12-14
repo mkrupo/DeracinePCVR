@@ -13,8 +13,10 @@
 #include "common/assert.h"
 #include "common/debug.h"
 #include "common/div_ceil.h"
+#include "common/elf_info.h"
 #include "common/logging/log.h"
 #include "common/scope_exit.h"
+#include "core/deracine_render_profile.h"
 #include "core/emulator_settings.h"
 #include "core/memory.h"
 #include "video_core/buffer_cache/buffer_cache.h"
@@ -122,6 +124,11 @@ TextureCache::TextureCache(const Vulkan::Instance& instance_, Vulkan::Scheduler&
       buffer_cache{buffer_cache_}, tracker{tracker_}, blit_helper{instance, scheduler},
       tile_manager{instance, scheduler, buffer_cache.GetUtilityBuffer(MemoryUsage::Stream)},
       readback_linear_images{EmulatorSettings.IsReadbackLinearImagesEnabled()} {
+    const auto& title = Common::ElfInfo::Instance();
+    const char* tracking_override = std::getenv("SHADPS4_DEPTH_ALIAS_KEEP_TRACKING");
+    preserve_depth_alias_tracking =
+        Core::KnownTitle::SupportsDeracinePcvrFeatures(title.GameSerial(), title.AppVer()) &&
+        (!tracking_override || std::string_view{tracking_override} != "0");
     if (const char* reuse = std::getenv("SHADPS4_DEPTH_ALIAS_REUSE")) {
         if (reuse[0] == '1') {
             depth_alias_images = std::make_unique<DepthAliasImagePool>();
@@ -389,7 +396,21 @@ ImageId TextureCache::ResolveDepthOverlap(const ImageInfo& requested_info, Bindi
             LOG_WARNING(Render_Vulkan, "Unimplemented depth overlap copy");
         }
 
-        // Free the cache image.
+        const auto address = source_image.info.guest_address;
+        const auto size = source_image.info.guest_size;
+        if (preserve_depth_alias_tracking && source_image.info.num_samples == 1 &&
+            new_info.num_samples == 1 && False(source_image.flags & ImageFlagBits::Dirty) &&
+            source_image.IsTracked() && source_image.track_addr == address &&
+            source_image.track_addr_end == address + size && new_image.info.guest_address == address &&
+            new_image.info.guest_size == size && !new_image.IsTracked()) {
+            // Both images are registered under the texture-cache lock. Transfer ownership of
+            // the existing watchers without unprotecting and reprotecting the same guest pages.
+            new_image.track_addr = source_image.track_addr;
+            new_image.track_addr_end = source_image.track_addr_end;
+            source_image.track_addr = 0;
+            source_image.track_addr_end = 0;
+            Vulkan::FrameStats::Add(Vulkan::FrameStats::Counter::DepthAliasTrackingTransfers);
+        }
         FreeImage(cache_image_id);
         return new_image_id;
     }

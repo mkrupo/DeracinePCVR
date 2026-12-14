@@ -603,6 +603,11 @@ void FrameStats::EndFrame() {
                  binds, stages_short, stages, pipelines_short, pipelines,
                  per_frame(Counter::Vertices) / 1e3, per_frame(Counter::EmptyDraws));
     }
+    const auto tracking_transfers = per_frame(Counter::DepthAliasTrackingTransfers);
+    if (tracking_transfers > 0) {
+        LOG_INFO(Render_Vulkan, "Depth alias tracking preserved {:.2f} times per frame",
+                 tracking_transfers);
+    }
     if (CallTimesEnabled()) {
         std::string calls;
         std::string translation;
