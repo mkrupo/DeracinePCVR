@@ -304,7 +304,7 @@ function Show-Form($form) {
         Check "The startup screen keeps the logo checkbox in Options" ($null -eq $form.Controls["skip_intro"]) $true
         if ($script:visitOptions) {
             $graphics.SelectedIndex = 2
-            Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "Finer detail with more load in busy scenes."
+            Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "300% render scale. Busy scenes can feel less fluid."
             Show-Options $pending $supportsLogoSkip "quality" $supportsRenderProfiles
         }
         if ($script:cancelPlay) { return [System.Windows.Forms.DialogResult]::Cancel }
@@ -338,6 +338,7 @@ function Show-Form($form) {
     Check "FOV uses the same control as the other headset options" ($fov -is [System.Windows.Forms.ComboBox]) $true
     Check "Options offers Windows language and the game's 28" $language.Items.Count 29
     Check "Options names the 9 m default" $depth.Items[0] "Default (9 meters)"
+    Check "Loading screen distance is grouped with headset options" $depth.Parent.Text "Headset"
     Check "Options retains custom sharpening" $form.Controls.Find("sharpen", $true)[0].SelectedItem "Custom (0.37)"
     if ($script:action -eq "configure") {
         Check "Options starts at 60 FPS" $fps.SelectedItem "60 FPS (recommended)"
@@ -408,11 +409,11 @@ Check "Options Cancel preserves staged mirror mode" $pending["desktop_view"] "co
 $script:action = "configure"
 $script:visitOptions = $true
 $script:cancelPlay = $true
-Check "Closing Play starts no game" (Show-Menu $true $true) $false
+Check "Closing Play starts no game" (Show-Menu @{ TITLE_ID = "CUSA11919"; APP_VER = "01.00" } $true) $false
 Check "Closing Play discards all staged changes" (Get-Content $SettingsFile -Raw) $beforeOptions
 
 $script:cancelPlay = $false
-Check "Play starts with the staged options" (Show-Menu $true $true) $true
+Check "The updated game starts with the staged options" (Show-Menu @{ TITLE_ID = "CUSA11919"; APP_VER = "01.01" } $true) $true
 Check "Play saves Quality" (Setting "graphics") "quality"
 Check "Play saves the logo setting" (Setting "skip_intro") "1"
 Check "Play saves the driver cache setting" (Setting "vk_driver_cache") "1"

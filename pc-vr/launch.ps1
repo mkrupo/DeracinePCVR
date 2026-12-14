@@ -818,10 +818,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
            Names = @("Game chooses", "Off", "2 samples", "4 samples", "8 samples");
            Help = "Higher limits can smooth geometry edges where the game uses MSAA." },
         @{ Key = "antialias"; Label = "Headset edge smoothing"; Values = @("", "0", "1");
-           Names = @("Emulator default (on)", "Off", "On"); Help = "Smooths jagged edges in the image sent to the headset." },
-        @{ Key = "loading_panel_distance"; Label = "Loading screen depth"; Values = @("", "0", "3", "6", "9");
-           Names = @("Default (9 meters)", "Original", "3 meters", "6 meters", "9 meters");
-           Help = "Sets the apparent distance of flat loading images." }
+           Names = @("Emulator default (on)", "Off", "On"); Help = "Smooths jagged edges in the image sent to the headset." }
     )
     $y = 12
     foreach ($option in $options) {
@@ -844,6 +841,12 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         Help = "100% uses $fovReference. Lower settings add a dark border."
     } 84
 
+    $controls.loading_panel_distance = Add-OptionChoice $pages.Headset $pending @{
+        Key = "loading_panel_distance"; Label = "Loading screen distance"; Values = @("", "0", "3", "6", "9")
+        Names = @("Default (9 meters)", "Original", "3 meters", "6 meters", "9 meters")
+        Help = "Sets how far away loading images appear in the headset."
+    } 156
+
     $windowsLanguage = Get-LanguageName ([System.Globalization.CultureInfo]::CurrentUICulture.Name)
     $controls.language = Add-OptionChoice $pages.Game $pending @{
         Key = "language"; Label = "Game language"; Default = "windows"; Values = @("windows") + $gameLanguages
@@ -858,7 +861,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     if ($supportsDriverCache) {
         $cacheY = $menuY + 34
         $controls.vk_driver_cache = Add-OptionToggle $pages.Game $pending "vk_driver_cache" `
-            "Reuse Vulkan driver cache" "0" $cacheY
+            "Reuse graphics cache" "0" $cacheY
         $cacheHelp = "Can reduce graphics hitches when you revisit a scene after relaunching."
         $controls.vk_driver_cache.AccessibleDescription = $cacheHelp
         Add-OptionText $pages.Game $cacheHelp ($cacheY + 28) 516 32
@@ -902,7 +905,8 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     } finally { $form.Dispose() }
 }
 
-function Show-Menu([bool]$supportsRenderProfiles = $false, [bool]$supportsLogoSkip = $false) {
+function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false) {
+    $supportsRenderProfiles = Test-VerifiedDeracineBuild $info["TITLE_ID"] $info["APP_VER"]
     $artPath = Join-Path $root "docs\screenshots\deracine_vr_gameplay.jpg"
     $image = $null
     if ([System.IO.File]::Exists($artPath)) {
@@ -942,15 +946,15 @@ function Show-Menu([bool]$supportsRenderProfiles = $false, [bool]$supportsLogoSk
         $graphics.AccessibleName = "Graphics preset"
         $graphics.DropDownStyle = "DropDownList"
         $profiles = @("default", "balanced", "quality")
-        $graphics.Items.AddRange(@("Default", "Balanced (200%, recommended)", "Quality (300%, experimental)"))
-        $graphics.SelectedIndex = [array]::IndexOf($profiles, (Get-RenderProfile "CUSA11919" "01.00"))
+        $graphics.Items.AddRange(@("Default", "Balanced (recommended)", "Quality"))
+        $graphics.SelectedIndex = [array]::IndexOf($profiles, (Get-RenderProfile $info["TITLE_ID"] $info["APP_VER"]))
         $graphics.SetBounds(24, 102, 274, 27)
         $form.Controls.Add($graphics)
         $detail = New-Object System.Windows.Forms.Label
         $detail.Name = "presetDetail"
         $detail.SetBounds(24, 137, 274, 40)
         $form.Controls.Add($detail)
-        $descriptions = @("Keeps your existing render settings.", "Sharper detail with steadier motion.", "Finer detail with more load in busy scenes.")
+        $descriptions = @("Uses the game's own render settings.", "200% render scale. A good starting point.", "300% render scale. Busy scenes can feel less fluid.")
         $updateDetail = { $detail.Text = $descriptions[$graphics.SelectedIndex] }
         $graphics.Add_SelectedIndexChanged($updateDetail)
         & $updateDetail
@@ -1030,7 +1034,7 @@ if ($gameFolder.Length + 1 + $longestInside -gt 259) {
 $supportsRenderProfiles = Test-VerifiedDeracineBuild $info["TITLE_ID"] $info["APP_VER"]
 $supportsLogoSkip = $supportsRenderProfiles -and (Test-LogoOverlay (Join-Path $here "user"))
 if (-not $NoMenu -and (Setting "menu" "1") -ne "0") {
-    if (-not (Show-Menu $supportsRenderProfiles $supportsLogoSkip)) { exit 0 }
+    if (-not (Show-Menu $info $supportsLogoSkip)) { exit 0 }
 }
 $renderProfile = Get-RenderProfile $info["TITLE_ID"] $info["APP_VER"]
 
