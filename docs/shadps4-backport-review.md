@@ -39,7 +39,11 @@ Raphaelthegreat's patch changes legacy floating-point instructions, unordered co
 
 The earlier local trial covers the three-input instructions and part of the compare change. Its patch passes `git apply --check`. The complete upstream source patch has conflicts in the vector translator, runtime metadata, shader registers, and pipeline cache. Applying the full change requires adapting those structures and reviewing the shader cache versions. Preserve the derivative's reciprocal and square-root handling, and check that float32 NaN preservation is available when validating the median fallback on the target GPU.
 
-Keep this trial independent of the AA changes. Compare the color-grading LUT and equivalent menu fade frames at `aniso=1`. Existing Déraciné dumps contain affected instructions. Restoring game-requested anisotropy accounted for the verified red-tint improvement. Shader NaN behavior remains a separate correctness candidate.
+The archived draw trace identifies fragment shader `0x3c789d087160913c` as the writer of the 32³ grading LUT. Its IR contains three-input float32 minimum, maximum, and median operations.
+
+On December 16, local experiment `6291044` tested only those three operations from #5257, based on release candidate `66cc214`. US 01.00 ran the same 2,380-frame menu route off → on → off at Quality on the RTX 4080 with NVIDIA 621.47. Game-requested anisotropy was active, with both pipeline caches, GPU buffer copying, and depth-image reuse off. The candidate log confirmed float32 NaN preservation and use of the experimental emitter.
+
+All three runs reached the title screen. All 32,768 LUT texels at frame 2300 were byte-identical across the three captures. The settled stereo view also matched within the variation between controls. At frames 1900 and 2100 the fade and view varied, so those captures cannot establish an effect on the transition. This test gives no reason to adopt the three-input changes for Déraciné's menu. The remaining compare and clamp changes in #5257 still need their own evidence. Restoring game-requested anisotropy accounted for the verified red-tint improvement.
 
 ## #5655 sample masks and #5668 CLEAR_STATE defaults
 
