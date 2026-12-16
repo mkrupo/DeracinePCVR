@@ -12,7 +12,8 @@ The published baseline is [v0.1.1](https://github.com/mkrupo/DeracinePCVR/releas
 - [x] Run a short Index session on US 01.01 from the extracted RC3 package at Quality with logo skip and mirror-off active. Verify depth-image reuse and a driver cache write in the log.
 - [x] Compare the US 01.00 headset report with depth-image reuse off and on from the same checkpoint. The character flicker did not recur, and the head-turn effect was milder in both runs.
 - [ ] Verify a new chapter checkpoint saves and reloads during normal play.
-- [ ] Package and verify the Windows ZIP, checksum, release notes, and GitHub build attestation.
+- [x] Build the local RC3 ZIP from `caf7da5`, verify the ZIP and executable checksums, and prepare the release notes.
+- [ ] After the checkpoint check, tag the release and verify the GitHub-built ZIP, checksum, and attestation.
 
 [Build and package](windows-build.md) · [Record and replay a local route](vr-replay.md) · [Evidence and measurements](local-vr-progress.md)
 
