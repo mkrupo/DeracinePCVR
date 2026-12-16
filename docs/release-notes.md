@@ -7,4 +7,6 @@
 - Choose **Default**, **Balanced (recommended)**, or **Quality** from the Play screen. **Options → Headset** contains the frame-rate cap, field of view, and loading-screen distance.
 - The graphics cache is on by default for either supported US version, with an off switch in Options. Cache files are kept separate by game version, emulator build, GPU, and driver. Opening-logo skip is optional.
 
+Both US versions passed desktop replays and short Valve Index sessions. Saving and reloading a newly reached 01.01 chapter checkpoint and longer playthroughs are follow-up tests.
+
 Extract the Windows ZIP to a new folder and add your own game. For 01.01, select a complete extracted copy with the update applied. [Setup and controls](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/docs/playing.md) · [Download verification](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/docs/windows-build.md)

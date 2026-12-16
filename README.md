@@ -12,7 +12,7 @@ Play FromSoftware’s PSVR adventure on Windows with an OpenXR headset and two m
 2. Put your own Déraciné dump in `games/`. Use the complete extracted folder containing `eboot.bin` or a base-game PKG.
 3. Start your headset runtime and run `Play Deracine VR.bat`. Choose **Balanced (recommended)** to start, then click **Play**.
 
-The next release targets **US Déraciné (CUSA11919) 01.00 and 01.01**. The update has passed desktop gameplay and feature checks. The release headset and checkpoint checks are tracked in the roadmap. The EU edition (CUSA11747) is open to testers. [Compatibility and release checks](docs/roadmap.md#next-release)
+Version 0.2.0 supports **US Déraciné (CUSA11919) 01.00 and 01.01**. Both versions passed desktop gameplay checks and short Index sessions. The EU edition (CUSA11747) is open to testers. [Compatibility and release checks](docs/roadmap.md#v020-release)
 
 | Preset | What it does |
 | --- | --- |

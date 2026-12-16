@@ -14,7 +14,7 @@ These desktop timings came from one Windows PC. Use the same game version, build
 
 The 01.01 patch was applied to an independent US game copy. In isolated build `3bcc3d2`, Balanced and Quality reached the classroom at 1920 × 2160 and 2880 × 3240 per eye. A separate run used the logo overlay at Default. Both archives retained the same opening-logo widget entries. In build `9aba4b6`, the control showed the opening logos and the skip run reached calibration by frame 330. Two cache passes wrote and reopened the same 4,709,215-byte 01.01 cache. The older serialized pipeline preload stayed off.
 
-The extracted `v0.2.0-rc.3` build (`caf7da5`) passed a short Index play session on US 01.01 at Quality. The tester reported that it looked and felt fine. SteamVR/OpenXR logs confirm 300% rendering, an actual depth-image reuse hit, and a driver cache write on exit. Logo skip, the 9 m loading panel, and mirror-off were active together. A newly earned checkpoint still needs checking. [Release checklist](roadmap.md#next-release)
+The extracted `v0.2.0-rc.3` build (`caf7da5`) passed a short Index play session on US 01.01 at Quality. The tester reported that it looked and felt fine. SteamVR/OpenXR logs confirm 300% rendering, an actual depth-image reuse hit, and a driver cache write on exit. Logo skip, the 9 m loading panel, and mirror-off were active together. A newly earned checkpoint still needs checking. [Release and follow-up checks](roadmap.md#v020-release)
 
 The equivalent US 01.00 run reached the early classroom. The tester saw brief flicker on the flower character from across the room, which cleared after teleporting near her and back, and slight warping during head turns. The log confirms active depth-image reuse and a cache write on exit.
 

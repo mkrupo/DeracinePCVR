@@ -1,8 +1,8 @@
 # Déraciné PCVR roadmap
 
-## Next release
+## v0.2.0 release
 
-The published baseline is [v0.1.1](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.1). The next candidate targets **CUSA11919 01.00 and 01.01**. CUSA11747 remains open for testing.
+Version 0.2.0 targets **CUSA11919 01.00 and 01.01**. CUSA11747 remains open for testing. The previous stable release was [v0.1.1](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.1).
 
 - [x] Verify 01.01 on desktop from a 01.00 checkpoint and from a fresh tutorial save.
 - [x] Exercise both render presets, logo skip, and version-specific cache save and reload in the isolated 01.01 feature build.
@@ -11,13 +11,14 @@ The published baseline is [v0.1.1](https://github.com/mkrupo/DeracinePCVR/releas
 - [x] Confirm that the final default configuration creates and reuses the graphics cache on both US versions and that opening logos remain optional.
 - [x] Run a short Index session on US 01.01 from the extracted RC3 package at Quality with logo skip and mirror-off active. Verify depth-image reuse and a driver cache write in the log.
 - [x] Compare the US 01.00 headset report with depth-image reuse off and on from the same checkpoint. The character flicker did not recur, and the head-turn effect was milder in both runs.
-- [ ] Verify a new chapter checkpoint saves and reloads during normal play.
 - [x] Build the local RC3 ZIP from `caf7da5`, verify the ZIP and executable checksums, and prepare the release notes.
-- [ ] After the checkpoint check, tag the release and verify the GitHub-built ZIP, checksum, and attestation.
+- [ ] Publish the GitHub-built Windows ZIP, checksum, and attestation for the `v0.2.0` tag.
 
 [Build and package](windows-build.md) · [Record and replay a local route](vr-replay.md) · [Evidence and measurements](local-vr-progress.md)
 
 ## After the release
+
+- [ ] Verify a new US 01.01 chapter checkpoint saves and reloads during normal play. Track later-chapter stability on both US versions.
 
 1. **Improve Quality pacing.** Use the night exterior and item-inspection routes to investigate long frames. Capture a Balanced route from the same night checkpoint for comparison. Keep cache state, starting save, and measured scene fixed. Track guest pool use through later chapters.
 2. **Check rendering correctness.** Identify the draw state behind hard edges before testing shadPS4’s sample-mask and alpha-to-coverage changes with the associated reset fix. Evaluate NaN handling separately.
