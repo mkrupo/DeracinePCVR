@@ -6,9 +6,9 @@ The published baseline is [v0.1.1](https://github.com/mkrupo/DeracinePCVR/releas
 
 - [x] Verify 01.01 on desktop from a 01.00 checkpoint and from a fresh tutorial save.
 - [x] Exercise both render presets, logo skip, and version-specific cache save and reload in the isolated 01.01 feature build.
-- [ ] Build the exact candidate from pinned sources and verify each preset on both versions.
-- [ ] Compare page tracking off and on from the same checkpoint and verify the scene in each comparison. Measure Default independently. Check the Balanced night exterior when its recording reaches the scene on desktop.
-- [ ] Confirm that a fresh configuration creates and reuses the graphics cache on both US versions and that opening logos remain optional.
+- [x] Build from pinned sources. Exercise all three presets on both versions with matching classroom replays on `b248e96`, then build `66cc214` and verify the final defaults.
+- [x] Compare page tracking off and on with the same checkpoint and scene for all three presets on both versions.
+- [x] Confirm that the final default configuration creates and reuses the graphics cache on both US versions and that opening logos remain optional.
 - [ ] Test both versions in the headset from the extracted candidate package. Verify stereo, native Options, Continue, a checkpoint save and reload, and a normal quit. On 01.01, check the options together.
 - [ ] Package and verify the Windows ZIP, checksum, release notes, and GitHub build attestation.
 
@@ -16,7 +16,7 @@ The published baseline is [v0.1.1](https://github.com/mkrupo/DeracinePCVR/releas
 
 ## After the release
 
-1. **Improve Quality pacing.** Use the night exterior and item-inspection routes to investigate long frames. Keep cache state, starting save, and measured scene fixed. Track guest pool use through later chapters.
+1. **Improve Quality pacing.** Use the night exterior and item-inspection routes to investigate long frames. Capture a Balanced route from the same night checkpoint for comparison. Keep cache state, starting save, and measured scene fixed. Track guest pool use through later chapters.
 2. **Check rendering correctness.** Identify the draw state behind hard edges before testing shadPS4’s sample-mask and alpha-to-coverage changes with the associated reset fix. Evaluate NaN handling separately.
 3. **Reconcile upstream changes in a separate build.** Compare targeted memory, linker, buffer, and synchronization changes before a broad update. [Upstream and backport review](shadps4-backport-review.md)
 4. **Explore live headset controls and visual polish.** Test presentation controls in a separate VR panel before considering in-game render-scale changes. Investigate loading image quality, seated tracking boundaries, and whether memory dialogue can be advanced without losing progression.

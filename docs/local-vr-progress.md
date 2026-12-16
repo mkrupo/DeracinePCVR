@@ -16,6 +16,21 @@ The 01.01 patch was applied to an independent US game copy. In isolated build `3
 
 A later checkpoint earned on 01.01 and play in the headset remain release checks. [Release checklist](roadmap.md#next-release)
 
+## v0.2.0 candidate desktop checks
+
+Build `b248e96` completed all twelve 4,200-frame classroom replays on Windows 11 with an RTX 4080 and NVIDIA 621.47. Each preset used the same copied checkpoint with page tracking off and on. Both pipeline caches were off. The 01.00 pairs ran off first and the 01.01 pairs ran on first. Timings cover frames 3530–4110. Stereo captures at frame 4130 matched the intended scene.
+
+| US version | Preset | Median off → on | p95 off → on |
+| --- | --- | --- | --- |
+| 01.00 | Default | 18.69 → 18.36 ms | 22.28 → 21.50 ms |
+| 01.01 | Default | 18.96 → 19.21 ms | 22.32 → 22.24 ms |
+| 01.00 | Balanced | 19.64 → 18.52 ms | 23.60 → 22.33 ms |
+| 01.01 | Balanced | 20.19 → 18.17 ms | 24.09 → 21.91 ms |
+| 01.00 | Quality | 24.36 → 19.68 ms | 29.76 → 24.51 ms |
+| 01.01 | Quality | 24.36 → 20.58 ms | 29.71 → 25.18 ms |
+
+Build `66cc214` passed 422 launcher checks and completed cold and warm 4,200-frame replays with the Default preset on both US versions. Each cold run saved a 9,436,701-byte driver cache. Each warm run loaded its version-specific cache. These runs verified the release defaults with page tracking and shader depth copies enabled and logo skip left at its default. The local `v0.2.0-rc.2` ZIP and both headset test folders were verified against the executable digest in the build manifest.
+
 ## Performance experiments
 
 | Change | Matched result | Interpretation |
