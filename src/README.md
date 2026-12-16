@@ -3,6 +3,8 @@ SPDX-FileCopyrightText: 2026 shadPS4 Emulator Project
 SPDX-License-Identifier: GPL-2.0-or-later
 -->
 
+> **Déraciné PCVR** — [Player setup](../docs/playing.md) · [Windows build and releases](../docs/windows-build.md). The following is the inherited shadPS4 README. Its QtLauncher and build instructions target the upstream emulator.
+
 <h1 align="center">
   <br>
   <a href="https://shadps4.net/"><img src="https://github.com/shadps4-emu/shadPS4/blob/main/.github/shadps4.png" width="220"></a>

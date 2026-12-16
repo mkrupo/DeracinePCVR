@@ -16,9 +16,15 @@ Use the triggers and grips to interact. Press both thumbsticks together to recen
 
 ## Presets and options
 
-Balanced and Quality render at 1920 × 2160 and 2880 × 3240 per eye on the supported US game. Both send the headset an image at 75% of each rendered dimension by default, rounded by the renderer. Default uses the game’s own settings. Changing **Headset output scale** adjusts the image sent to OpenXR. **100%** sends the full rendered eye image.
+The ZIP starts on **Default**. For a sharper image, try **Balanced** first. On either supported US version, the preset controls the game’s render size. **Options → Graphics → Headset output scale** controls the image sent to OpenXR.
 
-Quality reuses compatible depth images to reduce GPU allocation work. This can retain up to 256 MiB of idle GPU memory. Balanced is the recommended starting preset.
+| Preset | Game render size per eye | OpenXR size per eye with preset output |
+| --- | --- | --- |
+| Default | Chosen by the game, e.g. 1248 × 1404 | Automatic, e.g. 2160 × 2432 with the ZIP’s configured width of 2160 |
+| Balanced | 1920 × 2160 | 1440 × 1632 |
+| Quality | 2880 × 3240 | 2160 × 2432 |
+
+Balanced and Quality use 75% of each rendered dimension. Choose **100%** to send the full rendered size. The renderer rounds output dimensions up to multiples of 16. Quality also reuses compatible depth images and can retain up to 256 MiB of idle GPU memory.
 
 | Options page | Settings |
 | --- | --- |

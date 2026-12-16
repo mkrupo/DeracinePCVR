@@ -3,6 +3,8 @@ SPDX-FileCopyrightText: 2025 shadPS4 Emulator Project
 SPDX-License-Identifier: GPL-2.0-or-later
 -->
 
+> **Déraciné PCVR contributors** — use the [fork’s Windows build guide](../../docs/windows-build.md). The commands below clone and build upstream shadPS4.
+
 # Build shadPS4 for Windows
 
 This tutorial reads as if you have none of the prerequisites already installed. If you do, just ignore the steps regarding installation.

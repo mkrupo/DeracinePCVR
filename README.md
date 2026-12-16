@@ -10,9 +10,9 @@ Play FromSoftware’s PSVR adventure on Windows with an OpenXR headset and two m
 
 1. Extract the Windows ZIP into its own folder.
 2. Put your own Déraciné dump in `games/`. Use the complete extracted folder containing `eboot.bin` or a base-game PKG.
-3. Start your headset runtime and run `Play Deracine VR.bat`. Choose **Balanced (recommended)** to start, then click **Play**.
+3. Start your headset runtime and run `Play Deracine VR.bat`. The ZIP starts on **Default**. We recommend selecting **Balanced** for your first session, then clicking **Play**.
 
-Version 0.2.0 supports **US Déraciné (CUSA11919) 01.00 and 01.01**. Both versions passed desktop gameplay checks and short Index sessions. The EU edition (CUSA11747) is open to testers. [Compatibility and release checks](docs/roadmap.md#v020-release)
+Version 0.2.0 supports **US Déraciné (CUSA11919) 01.00 and 01.01**. Both versions passed desktop gameplay checks and short Index sessions on release candidates. The EU edition (CUSA11747) is open to testers. [Compatibility and test coverage](docs/local-vr-progress.md#compatibility)
 
 | Preset | What it does |
 | --- | --- |
@@ -20,7 +20,7 @@ Version 0.2.0 supports **US Déraciné (CUSA11919) 01.00 and 01.01**. Both versi
 | **Balanced (recommended)** | Uses 200% render scale for a sharper image. |
 | **Quality** | Uses 300% render scale. Busy scenes can feel less fluid. |
 
-Open **Options** for headset output, frame-rate cap, opening logos, and desktop mirror controls.
+Balanced and Quality send 75% of each rendered dimension to OpenXR by default. Change **Headset output scale** under **Options → Graphics**. Options also includes the frame-rate cap, opening logos, and desktop mirror controls.
 
 ## Project
 

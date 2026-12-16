@@ -1,3 +1,5 @@
+> **Historical Bachata S4 website instructions.** For Déraciné PCVR, see [player setup](../docs/playing.md) or [Windows builds](../docs/windows-build.md).
+
 # Bachata S4 release-based compatibility website
 
 Extract this additive package into the root of `JICA98/Bachata-S4`. It does not

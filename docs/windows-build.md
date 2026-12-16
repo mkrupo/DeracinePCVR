@@ -5,7 +5,7 @@ Install a published `DeracinePCVR-<version>-Windows-x64.zip` by extracting it to
 The matching `.zip.sha256` checks the download. `build-info.json` inside the ZIP identifies the source commit, executable digest, and pinned dependencies. With the GitHub CLI installed, verify that GitHub Actions produced the ZIP for this repository. [GitHub attestation guide](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 ```powershell
-$zip = '.\DeracinePCVR-v0.1.1-Windows-x64.zip'
+$zip = '.\DeracinePCVR-v0.2.0-Windows-x64.zip'
 Get-FileHash $zip -Algorithm SHA256
 gh attestation verify $zip --repo mkrupo/DeracinePCVR --signer-workflow mkrupo/DeracinePCVR/.github/workflows/build-windows.yml
 ```
@@ -32,7 +32,7 @@ bash tools/make-release.sh "$(git rev-parse HEAD)"
 
 The packager checks that `build-info.json` matches both the executable and the checkout, then uses the tracked launcher and defaults to create the ZIP and its checksum under `build/release/`. Extract the ZIP to a new folder for testing. Use your own game dump and local copies of any needed system modules.
 
-Windows CI installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds. Push an explicit version tag to build and attest the versioned ZIP. The publishing job verifies the checksum and attestation before attaching the two files to the release. Versions ending in `-rc.N` publish as prereleases. [Windows CI workflow](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/.github/workflows/build-windows.yml)
+Windows CI installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds. When a maintainer pushes a version tag, CI builds and attests the versioned ZIP. The publishing job verifies the checksum and attestation before attaching the ZIP and checksum to the release. Versions ending in `-rc.N` publish as prereleases. [Windows CI workflow](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/.github/workflows/build-windows.yml)
 
 Run the existing launcher test from Windows PowerShell for a check using synthetic data.
 
@@ -40,7 +40,7 @@ Run the existing launcher test from Windows PowerShell for a check using synthet
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
 ```
 
-The Windows build runs these checks before compiling. For a release, verify launch, Continue, save and quit, and reload from a separate extraction of the exact ZIP. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback.
+The Windows build runs these checks before compiling. For release validation, use a separate extraction of the exact ZIP for each game version. Start with packaged settings and a copy of the starting save. Verify launch, Continue, a new chapter save, normal quit and reload. Record the ZIP hash, build SHA and any overrides alongside the results. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback.
 
 ## Optional opening-logo skip
 
@@ -54,4 +54,6 @@ The generator checks the original widget assets and writes the overlay to `pc-vr
 
 ## Recovering from a stale pipeline cache
 
-Pipeline cache preload is disabled. If you suspect a stale cache after a startup crash, close the game and move `pc-vr/user/cache/CUSA11919` to a backup location once. Keep your settings and saves in place.
+On US 01.00 and 01.01 the launcher enables the Vulkan driver cache by default. To test a suspected cache problem, turn off **Options → Game → Reuse graphics cache** and retry. To start fresh, close the game and move the matching `pc-vr/user/vk-driver-cache-CUSA11919-*.bin` file to a backup location. Its name includes the game version, source revision, GPU vendor and device IDs, and driver version. Re-enable the option and quit normally to save a new cache.
+
+The older serialized pipeline cache lives under `pc-vr/user/cache/CUSA11919/`. The launcher disables its preload. Leave that folder, settings and saves in place when troubleshooting the driver cache.
