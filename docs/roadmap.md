@@ -12,7 +12,7 @@ Version 0.2.0 targets **CUSA11919 01.00 and 01.01**. CUSA11747 remains open for 
 - [x] Run a short Index session on US 01.01 from the extracted RC3 package at Quality with logo skip and mirror-off active. Verify depth-image reuse and a driver cache write in the log.
 - [x] Compare the US 01.00 headset report with depth-image reuse off and on from the same checkpoint. The character flicker did not recur, and the head-turn effect was milder in both runs.
 - [x] Build the local RC3 ZIP from `caf7da5`, verify the ZIP and executable checksums, and prepare the release notes.
-- [ ] Publish the GitHub-built Windows ZIP, checksum, and attestation for the `v0.2.0` tag.
+- [x] Publish the GitHub-built Windows ZIP, checksum, and attestation for the `v0.2.0` tag. [Publishing run](https://github.com/mkrupo/DeracinePCVR/actions/runs/49901267402)
 
 [Build and package](windows-build.md) · [Record and replay a local route](vr-replay.md) · [Evidence and measurements](local-vr-progress.md)
 

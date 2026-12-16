@@ -1,6 +1,6 @@
 # Verification and performance findings
 
-The published baseline is v0.1.1 at `cd607f4`. Its GitHub-built Windows ZIP passed checksum and attestation checks. The extracted candidate delivered Index headset frames with the desktop mirror off. [Published release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.1.1)
+The published baseline is v0.2.0 at `408ecc2`. GitHub Actions built the Windows ZIP, verified its checksum and attestation, and published it with the checksum file. The tagged code matches the RC3 binaries tested on Index. [Published release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.2.0) · [Publishing run](https://github.com/mkrupo/DeracinePCVR/actions/runs/49901267402)
 
 These desktop timings came from one Windows PC. Use the same game version, build, save, scene, settings, and frame range when comparing a change. Replay completion confirms input delivery. Captures confirm what the game actually did. Test headset pacing separately. [Replay guide](vr-replay.md)
 
