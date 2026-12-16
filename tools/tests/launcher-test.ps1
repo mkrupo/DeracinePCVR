@@ -248,17 +248,23 @@ Check "Render profile does not apply to the unverified EU edition" (Get-RenderPr
 $settings["graphics"] = "unknown"
 Check "Unknown profile falls back to existing settings" (Get-RenderProfile "CUSA11919" "01.00") "default"
 $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = $null
+$env:SHADPS4_DEPTH_ALIAS_REUSE = $null
 Set-RenderProfile "balanced"
 Check "Balanced uses 200 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "200"
 Check "Balanced uses 75 percent headset output" $env:SHADPS4_VR_SCALE "0.75"
 Check "Balanced leaves the pool reserve disabled" ([bool]$env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE) $false
+Check "Balanced leaves depth image reuse disabled" $env:SHADPS4_DEPTH_ALIAS_REUSE $null
 Set-RenderProfile "quality"
 Check "Quality uses 300 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
 Check "Quality uses 75 percent headset output" $env:SHADPS4_VR_SCALE "0.75"
 Check "Quality uses the tested 1 GiB pool reserve" $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE "1024"
+Check "Quality enables depth image reuse" $env:SHADPS4_DEPTH_ALIAS_REUSE "1"
 $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "256"
+$env:SHADPS4_DEPTH_ALIAS_REUSE = "0"
 Set-RenderProfile "quality"
 Check "Quality respects an existing reserve override" $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE "256"
+Check "Quality respects a depth image reuse override" $env:SHADPS4_DEPTH_ALIAS_REUSE "0"
+$env:SHADPS4_DEPTH_ALIAS_REUSE = $null
 $root = $top
 $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $null
 $env:SHADPS4_VR_SCALE = $null
@@ -266,6 +272,7 @@ Set-RenderProfile "default"
 Set-GraphicsOverrides
 Check "Default loading depth is 9 m" $env:SHADPS4_XR_2D_PANEL_DISTANCE_M "9"
 Check "Default leaves headset output automatic" ([bool]$env:SHADPS4_VR_SCALE) $false
+Check "Default leaves depth image reuse disabled" $env:SHADPS4_DEPTH_ALIAS_REUSE $null
 $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = "3"
 Set-RenderProfile "balanced"
 Set-GraphicsOverrides

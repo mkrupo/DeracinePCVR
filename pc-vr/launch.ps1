@@ -73,6 +73,9 @@ function Set-RenderProfile([string]$profile) {
     if ($profile -eq "default") { return }
     $env:SHADPS4_DERACINE_RENDER_SCALE = if ($profile -eq "balanced") { "200" } else { "300" }
     $env:SHADPS4_VR_SCALE = Get-PresetOutputScale $profile
+    if ($profile -eq "quality" -and -not $env:SHADPS4_DEPTH_ALIAS_REUSE) {
+        $env:SHADPS4_DEPTH_ALIAS_REUSE = "1"
+    }
     if ($profile -eq "quality" -and -not $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE) {
         $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "1024"
     }
