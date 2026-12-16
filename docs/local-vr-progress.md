@@ -87,6 +87,14 @@ The Quality-only launcher default was tested in the isolated build `dc3c211` on 
 
 Both classroom pairs showed the same scene, and all enabled runs reused a 5760 × 3240 depth image. The night pair showed the same exterior with a different view. Intervals over 50 ms fell from eight to four in that window. The next candidate enables image reuse for Quality on both US versions. The pool can retain up to 256 MiB of idle Vulkan images. Headset pacing and longer sessions remain to be checked.
 
+### Quality night exterior after v0.2.0
+
+The frame-only pool-on replay shows where the pacing changes. Over frames 4317–4480, median desktop flip and guest handover intervals were 38.58 and 38.67 ms respectively. The longest flip interval was 61.33 ms, with a 59.14 ms handover interval for the same frame. The gap was already present when the frame reached the desktop presentation path.
+
+An isolated profile at `c3f8c66` used the v0.2.0 renderer on US 01.00 at Quality with the same night checkpoint, both pipeline caches off, pool reuse on, and buffer copying off. Stereo captures verified the exterior at frames 4490 and 4570. In the slow window, resource binding measured about 16–19 ms per frame, vertex-buffer preparation about 4–5 ms, and graphics-pipeline lookup about 3.5–3.8 ms. Vulkan API calls measured about 2 ms in total. These are CPU-side timings with profiling enabled and can overlap. Use them to pick a target, then remeasure a candidate with frame-only logging.
+
+A second profile at `cbc3482` reused the buffer and texture timing scopes from `8cd99db`. It reached the same exterior in both capture frames. The reporting intervals covering the slow window put resource-buffer binding at 12.06–14.85 ms per frame and resource-texture binding at 3.29–4.11 ms. Buffer binding is the first target for finer measurement. Distinguish guest range validation, cache lookup, upload or synchronization, and descriptor preparation before changing the binding path.
+
 ### Where to look next
 
 - Higher compiler optimization and an SSA local-read shortcut did not produce repeatable gains on the startup hitch. The trace attributed most of the hitch to shader translation and Vulkan pipeline creation.

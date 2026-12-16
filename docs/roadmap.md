@@ -20,7 +20,7 @@ Version 0.2.0 targets **CUSA11919 01.00 and 01.01**. CUSA11747 remains open for 
 
 - [ ] Verify a new US 01.01 chapter checkpoint saves and reloads during normal play. Track later-chapter stability on both US versions.
 
-1. **Improve Quality pacing.** Use the night exterior and item-inspection routes to investigate long frames. Capture a Balanced route from the same night checkpoint for comparison. Keep cache state, starting save, and measured scene fixed. Track guest pool use through later chapters.
+1. **Improve Quality pacing.** The night exterior profile puts resource-buffer binding ahead of texture binding. Measure range validation, buffer lookup, upload and synchronization in that path, then use a frame-only replay to test any change. Capture a Balanced route from the same night checkpoint for comparison and track guest pool use through later chapters. [Exterior profile](local-vr-progress.md#quality-night-exterior-after-v020)
 2. **Check rendering correctness.** Identify the draw state behind hard edges before testing shadPS4’s sample-mask and alpha-to-coverage changes with the associated reset fix. Evaluate NaN handling separately.
 3. **Reconcile upstream changes in a separate build.** Compare targeted memory, linker, buffer, and synchronization changes before a broad update. [Upstream and backport review](shadps4-backport-review.md)
 4. **Explore live headset controls and visual polish.** Test presentation controls in a separate VR panel before considering in-game render-scale changes. Investigate loading image quality, seated tracking boundaries, and whether memory dialogue can be advanced without losing progression.
