@@ -6,7 +6,7 @@
 
 ## After the release
 
-1. **Improve Quality pacing.** Measure range checks, lookups, uploads, synchronization and descriptor work separately in [night exterior buffer binding](local-vr-progress.md#quality-night-exterior-after-v020). Check any gain with frame-only timing. Record a Balanced route from the same checkpoint and verify the exterior before comparing presets.
+1. **Improve Quality pacing.** Investigate sparse guest reads and range checks from the [buffer measurements](local-vr-progress.md#resource-buffer-measurements). Judge any gain with frame-only timing. Verify Quality on the [Balanced exterior route](local-vr-progress.md#balanced-night-exterior-on-the-published-zip) before comparing presets.
 2. **Verify normal play.** Check Continue, a newly earned 01.01 chapter save, quit and reload from the released ZIP. Track guest memory use and later-chapter stability on both US versions.
 3. **Locate the visible edge.** Capture the responsible draw and its coverage state before testing sample masks with the reset fix. The [shader trials](shadps4-backport-review.md#targeted-shader-candidates) also identify which NaN changes still lack evidence.
 

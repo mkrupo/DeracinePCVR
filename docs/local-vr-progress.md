@@ -20,6 +20,25 @@ The US 01.00 RC3 Quality run with logos shown reached the early classroom. The t
 
 The headset follow-up used the same executable, cloned checkpoint, graphics settings, and initial warm cache. Opening-logo skip was off in both runs. Logs confirmed image reuse off in A and an actual reuse hit in B. The tester saw no character flicker in either run and reported that warping was less prominent in both. The comparison showed no repeatable difference attributable to image reuse. The original symptoms remain open if they recur during play.
 
+### Published ZIP desktop checks
+
+On December 17, 2026 the downloaded Windows ZIP matched the [GitHub attestation](https://github.com/mkrupo/DeracinePCVR/attestations/82482797) (SHA-256 `b5c281cf4a1f7c3a7f42f4d28fa6ee16fa228faad088d50f8c4e64c7934fe172`). Each extraction's executable matched its manifest at `408ecc2`. Tests ran on Windows 11 Enterprise, RTX 4080, NVIDIA 621.47.
+
+Four separate extractions ran the 4,200-frame early classroom route with cloned starting saves. The launcher used packaged Default graphics, `resolution=2160`, GPU buffer copying off, logos shown, driver cache on and serialized preload off. Overrides selected the independent game copy, desktop replay without a headset, logging and captures. Both eyes showed the classroom at frame 4130 in all four runs. The base eye was 1248 × 1404 and the output target was 2160 × 2432. The logs show depth tracking transfers.
+
+| Run order | Cold cache saved | Warm cache loaded | Warm cache saved |
+| --- | ---: | ---: | ---: |
+| US 01.01 cold → warm | 9,436,701 bytes | 9,436,701 bytes | 9,436,701 bytes |
+| US 01.00 cold → warm | 8,612,764 bytes | 8,612,764 bytes | 9,494,319 bytes |
+
+These are compatibility checks. A separate build ran during part of testing. Each warm run received the matching cold cache. The copied game saves stayed unchanged, so normal 01.01 chapter progression and reload remain open.
+
+### Balanced night exterior on the published ZIP
+
+On the same machine, US 01.00 ran the original 4,636-frame night route with logo skip, Balanced first and Quality second. Both caches and GPU buffer copying were off. A build was running concurrently. Balanced stayed at the menu and Quality missed the expected view. Exclude both runs from exterior timings.
+
+With compilation finished, a separate 5,780-frame replay used the same copied night checkpoint, Balanced, logos shown, 60 FPS cap, four-sample ceiling, 0.35 sharpening, game-requested anisotropy, tracking on, both caches off, GPU buffer copying off and no pool or reserve. It used the early recording through frame 2644 and the original night recording from frame 1501 onward, renumbered by +1144. Both eyes showed the arches at 5634 and 5714. The 164 flip intervals ending at 5461–5624 measured 40.93 ms median and 47.28 ms p95. This verifies a desktop route. A matched Quality run with the same inputs is still needed for a preset comparison.
+
 ## v0.2.0 candidate desktop checks
 
 Build `b248e96` completed all twelve 4,200-frame classroom replays on Windows 11 with an RTX 4080 and NVIDIA 621.47. Each preset used the same copied checkpoint with page tracking off and on. Both pipeline caches were off. The 01.00 pairs ran off first and the 01.01 pairs ran on first. Timings cover frames 3530–4110. Stereo captures at frame 4130 matched the intended scene.
@@ -102,6 +121,36 @@ The longest frame-only flip interval was 61.33 ms at frame 4338. The handover in
 The profiler reported roughly once per second. These CPU wall times can overlap. In `c3f8c66`, the main reports showed about 16–19 ms per frame for resource binding, 4–5 ms for vertex buffers, 3.5–3.8 ms for pipeline lookup and 2 ms for the instrumented Vulkan calls. The report crossing frame 4480 measured 13.25 ms for resource binding.
 
 In `cbc3482`, the six reports logged just before flips 4338 through 4466 showed interval averages of 12.06–14.85 ms per frame for buffers and 3.29–4.11 ms for textures. The next report crossed the end of the window and included frame 4490, averaging 9.90 and 2.57 ms. Both scopes are inside resource binding. Actual descriptor submission happens later. The measurements identify a large CPU cost without establishing a possible frame-time saving or the extra cost of Quality over Balanced.
+
+### Resource buffer measurements
+
+On December 17, 2026, isolated experiment `1c4e38f` added timers to `408ecc2`. Both Windows builds passed 426 launcher checks. The experiment repeated the US 01.00 Quality night setup above on the same RTX 4080 and NVIDIA 621.47 after compilation finished. The settings files matched the earlier profiles byte for byte. All three 4,636-frame passes reached the exterior arches in both eyes at 4490 and 4570, with some camera variation.
+
+| Run order, frames 4317–4480 | Flip median / p95 | Handover median | Flips over 50 ms |
+| --- | ---: | ---: | ---: |
+| Frame-only | 37.76 / 44.68 ms | 37.59 ms | 0 |
+| Sampled profile | 40.13 / 45.39 ms | 40.17 ms | 1 |
+| Frame-only repeat | 39.22 / 43.75 ms | 39.40 ms | 1 |
+
+The GPU command thread accumulated CPU wall time in four 41-frame groups, ending each frame at the successful HMD submission for that replay ID. It sampled about one in sixteen calls to `BindBuffers` and timed a disjoint group at the outer scope only. Each inner timer pauses its parent. Estimates scale sampled work by the ratio of total to sampled stage calls within each group. Of 381,889 sampled descriptors, 318,431 took the first-pass stream shortcut.
+
+| Operation | Instrumented estimate per frame |
+| --- | ---: |
+| Sparse guest reads and copies, including mapping checks | 10.28 ms |
+| Guest range validation (`ClampRangeSize`) | 4.90 ms |
+| GPU modification queries and buffer lookup | 1.31 + 0.16 ms |
+| Stream setup and commit, excluding sparse copies and waits | 1.20 ms |
+| Synchronization and barrier preparation | 0.61 + 0.17 ms |
+| Descriptor preparation | 1.63 ms |
+| Remaining acquisition and other stage work | 1.63 + 2.13 ms |
+
+Descriptor submission across buffers and textures took a separate 1.48 ms. No DMA synchronization was recorded. Sampled stream waits and staging overhead each averaged under 0.01 ms. **Probe cost is substantial.** The detailed buckets scale to 24.00 ms against 13.40 ms for the outer-only sample. Use the ranking to select a follow-up, and use frame-only runs to judge pacing.
+
+The follow-up experiment `43b4c32` timed only `MemoryManager::CopySparseMemory` and `ClampRangeSize` on about one in 32 stages. The same setup, frame range and stereo checkpoints reproduced the exterior. Flip median / p95 was 38.32 / 43.23 ms and handover median was 38.33 ms. The detailed total fell to 16.39 ms against 13.18 ms for the outer-only sample.
+
+Sparse copies ranked first again at 9.55 ms per frame (about 31,239 calls and 34.1 MB), followed by range checks at 3.78 ms (about 37,439 calls). Subtracting the measured empty interval of 22.8 ns per call gives rough estimates of 8.84 and 2.93 ms. This correction cannot remove all probe overhead. Both experiments are local only. Neither changes renderer behavior.
+
+Next, separate mapping and lock costs from actual copying in `src/src/core/memory.cpp`. Preserve gap zero-fill, adjacent mappings and concurrent mapping changes. Check any candidate against frame-only controls and both eye captures before drawing performance conclusions.
 
 ### Earlier experiments
 

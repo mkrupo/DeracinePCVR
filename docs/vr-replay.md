@@ -8,6 +8,8 @@ The v0.2.0 `tools/vr/replay.ps1` harness uses its own settings for recording and
 
 The [Quality night profiles](local-vr-progress.md#quality-night-exterior-after-v020) used a separate experimental harness with logo skip and the Quality reserve enabled. The original recording depends on logo skip. For a stock replay, record with logos shown and confirm the exterior in both eyes before timing. The old Balanced attempts using the Quality inputs stayed in the title menu.
 
+The [later Balanced replay](local-vr-progress.md#balanced-night-exterior-on-the-published-zip) reached the arches with a different menu sequence and logos shown. Its evidence frames are 5634 and 5714. Keep its frame numbers separate from the original recording.
+
 ## Record a first route
 
 In Windows PowerShell, start from a checkpoint near the scene you want to measure. Close the game, leave the headset runtime ready, and choose a new recording directory below an existing experiment directory. Fill in the three example paths for your installation, experiment directory, and [separate Windows build checkout](windows-build.md).
