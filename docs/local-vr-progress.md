@@ -71,13 +71,23 @@ The same build ran five 4,636-frame night replays at Quality on US 01.00 from co
 | Buffer copying | On | Off | 39.86 / 45.41 | 1 |
 | Repeat control | Off | Off | 41.00 / 46.27 | 4 |
 
-Pool reuse improved the exterior p95 by 2.46–2.89 ms against the controls. Both switches were active together. The combined result was within 0.46 ms of the pool-only median with a different view, so an added benefit remains unverified. Keep both switches experimental.
+Pool reuse improved the exterior p95 by 2.46–2.89 ms against the controls. Both switches were active together. The combined result was within 0.46 ms of the pool-only median with a different view, so an added benefit remains unverified.
+
+The Quality-only launcher default was tested in the isolated build `dc3c211` on the same RTX 4080 and NVIDIA 621.47 driver. The pool-on runs used the launcher default and the off runs used the explicit override. Both pipeline caches and GPU buffer copying were off. The trials used the same frame windows as above.
+
+| Route | Order | Median off → on | p95 off → on |
+| --- | --- | --- | --- |
+| US 01.00 night exterior | On → off | 40.72 → 38.58 ms | 49.70 → 45.67 ms |
+| US 01.00 classroom | On → off | 20.42 → 18.27 ms | 25.78 → 24.24 ms |
+| US 01.01 classroom | Off → on | 20.13 → 18.27 ms | 25.59 → 23.43 ms |
+
+Both classroom pairs showed the same scene, and all enabled runs reused a 5760 × 3240 depth image. The night pair showed the same exterior with a different view. Intervals over 50 ms fell from eight to four in that window. The next candidate enables image reuse for Quality on both US versions. The pool can retain up to 256 MiB of idle Vulkan images. Headset pacing and longer sessions remain to be checked.
 
 ### Where to look next
 
 - Higher compiler optimization and an SSA local-read shortcut did not produce repeatable gains on the startup hitch. The trace attributed most of the hitch to shader translation and Vulkan pipeline creation.
 - At Quality, texture descriptor-cache misses and image bookkeeping contributed most of the measured increase over Balanced. The main work was resolving misses and retiring depth aliases, not sampler lookup.
-- The separate depth-image pool is experimental. It improved an early Quality pass, but two Balanced orders gained less than 0.5 ms at the median and had more intervals over 50 ms.
+- Earlier Balanced trials of depth-image reuse gained less than 0.5 ms at the median and had more intervals over 50 ms. The candidate enables it at Quality only.
 - The standalone native 120 FPS trial reached its target in light scenes. Sustaining cadence through busy gameplay remains open.
 
 ## Stability and visual fixes
