@@ -16,7 +16,9 @@ The 01.01 patch was applied to an independent US game copy. In isolated build `3
 
 The extracted `v0.2.0-rc.3` build (`caf7da5`) passed a short Index play session on US 01.01 at Quality. The tester reported that it looked and felt fine. SteamVR/OpenXR logs confirm 300% rendering, an actual depth-image reuse hit, and a driver cache write on exit. Logo skip, the 9 m loading panel, and mirror-off were active together. A newly earned checkpoint still needs checking. [Release checklist](roadmap.md#next-release)
 
-The equivalent US 01.00 run reached the early classroom. The tester saw brief flicker on the flower character from across the room, which cleared after teleporting near her and back, and slight warping during head turns. The log confirms active depth-image reuse and a cache write on exit. The two symptoms remain unisolated. The next comparison uses the same executable, cloned checkpoint, graphics settings, and initial warm cache, with only image reuse switched off or on.
+The equivalent US 01.00 run reached the early classroom. The tester saw brief flicker on the flower character from across the room, which cleared after teleporting near her and back, and slight warping during head turns. The log confirms active depth-image reuse and a cache write on exit.
+
+The headset follow-up used the same executable, cloned checkpoint, graphics settings, and initial warm cache. Logs confirmed image reuse off in A and an actual reuse hit in B. The tester saw no character flicker in either run and reported that warping was less prominent in both. The comparison showed no repeatable difference attributable to image reuse. The original symptoms remain open if they recur during play.
 
 ## v0.2.0 candidate desktop checks
 
