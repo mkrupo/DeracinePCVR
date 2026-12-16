@@ -9,7 +9,9 @@ The published baseline is [v0.1.1](https://github.com/mkrupo/DeracinePCVR/releas
 - [x] Build from pinned sources. Exercise all three presets on both versions with matching classroom replays on `b248e96`, then build `66cc214` and verify the final defaults.
 - [x] Compare page tracking off and on with the same checkpoint and scene for all three presets on both versions.
 - [x] Confirm that the final default configuration creates and reuses the graphics cache on both US versions and that opening logos remain optional.
-- [ ] Test both versions in the headset from the extracted candidate package. Verify stereo, native Options, Continue, a checkpoint save and reload, and a normal quit. On 01.01, check the options together.
+- [x] Run a short Index session on US 01.01 from the extracted RC3 package at Quality with logo skip and mirror-off active. Verify depth-image reuse and a driver cache write in the log.
+- [ ] Run the same short headset check on US 01.00. Check stereo, native Options, Continue, and normal quit.
+- [ ] Verify a new chapter checkpoint saves and reloads during normal play.
 - [ ] Package and verify the Windows ZIP, checksum, release notes, and GitHub build attestation.
 
 [Build and package](windows-build.md) · [Record and replay a local route](vr-replay.md) · [Evidence and measurements](local-vr-progress.md)
