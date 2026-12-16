@@ -31,6 +31,8 @@ Build `b248e96` completed all twelve 4,200-frame classroom replays on Windows 11
 
 Build `66cc214` passed 422 launcher checks and completed cold and warm 4,200-frame replays with the Default preset on both US versions. Each cold run saved a 9,436,701-byte driver cache. Each warm run loaded its version-specific cache. These runs verified the release defaults with page tracking and shader depth copies enabled and logo skip left at its default. The local `v0.2.0-rc.2` ZIP and both headset test folders were verified against the executable digest in the build manifest.
 
+The twelve preset replays and four cache replays inherited `copy_gpu_buffers=1` from the launcher fallback. The packaged settings explicitly set it to `0`. The tracking pairs kept the same value throughout. Follow-up Quality controls with the packaged buffer-copy setting reached the same classroom on both US versions.
+
 ## Performance experiments
 
 | Change | Matched result | Interpretation |
@@ -41,9 +43,35 @@ Build `66cc214` passed 422 launcher checks and completed cold and warm 4,200-fra
 | Keep page tracking, 01.00 Quality | Early-room median fell from 24.24 to 20.76 ms and from 25.18 to 21.39 ms in reverse order. | Confirmed on `b7dcf05` and `76dcb9a`. |
 | Keep page tracking, 01.00 Quality exterior | Heavy-window median fell from 46.21 to 42.60 ms and from 49.00 to 42.93 ms in reverse order. The p95 increased in the first pair and decreased in the second. | Confirmed on `261b24a` and `cb8ee35`. The headset still dropped frames outdoors. |
 
-The early-room tracking comparisons used frames 3530–4620. The Quality exterior comparisons used frames 4317–4480, before captures at 4490 and 4570. The controls used the same executable and copied save as the enabled runs, with both pipeline caches, depth-image pool reuse, and the extra Quality reserve off. The exterior was about twice as draw-heavy as the earlier room. Original Balanced night replays stayed in the title menu, including a retry with longer waits. A separate Balanced recording from the same night checkpoint is the next outdoor test.
+The early-room tracking comparisons used frames 3530–4620. The Quality exterior comparisons used frames 4317–4480, before captures at 4490 and 4570. The controls used the same executable and copied save as the enabled runs, with both pipeline caches, depth-image pool reuse, and the extra Quality reserve off. The exterior was about twice as draw-heavy as the earlier room. Original Balanced night replays consumed every input but stayed in the title menu, including a retry with longer waits. The Balanced and Quality runs contained byte-identical copies of the checkpoint. The missed Continue remains unexplained. A separate Balanced recording from the same night checkpoint is the next outdoor test.
 
 The candidate carries forward exact-range tracking independently of preset. It only transfers existing watchers for clean, fully tracked, single-sample replacements covering the identical guest-memory range. A retained watcher helps when that path occurs. Default has its own measurements and should not inherit the 200% or 300% speedup estimates.
+
+### Renderer switches at Quality
+
+On candidate `66cc214`, the 01.00 classroom ran at 300% with the candidate’s shader depth blits and page tracking, both pipeline caches off, and game-requested anisotropy. All five runs reached the classroom at frame 4130. The table gives desktop flip median and p95 in milliseconds over frames 3530–4110. The game version is US 01.00 except for the final control.
+
+| Run order | Buffer copying | Depth-image pool | Median / p95 |
+| --- | --- | --- | --- |
+| Control | Off | Off | 20.30 / 24.46 |
+| Buffer copying | On | Off | 19.74 / 24.15 |
+| Pool | Off | On | 17.79 / 22.56 |
+| Repeat control | Off | Off | 19.87 / 24.62 |
+| 01.01 control | Off | Off | 19.80 / 24.45 |
+
+The pool reused a 5760 × 3240 depth image and saved 2.08–2.51 ms at the median against the two 01.00 controls. The buffer-copy difference was close to control drift. This switch measurement does not cover Stefan’s associated synchronization and streaming changes.
+
+The same build ran five 4,636-frame night replays at Quality on US 01.00 from copies of the original night checkpoint, with logo skip matching the recording. The frames at 4490 and 4570 show the exterior arches in every run. The combined run reached the same exterior with a different view at those frames. Timings cover frames 4317–4480, before the image dumps.
+
+| Run order | Buffer copying | Depth-image pool | Median / p95 (ms) | Frames over 50 ms |
+| --- | --- | --- | --- | --- |
+| Control | Off | Off | 39.08 / 45.84 | 0 |
+| Pool | Off | On | 38.41 / 43.38 | 0 |
+| Combined | On | On | 37.95 / 43.08 | 0 |
+| Buffer copying | On | Off | 39.86 / 45.41 | 1 |
+| Repeat control | Off | Off | 41.00 / 46.27 | 4 |
+
+Pool reuse improved the exterior p95 by 2.46–2.89 ms against the controls. Both switches were active together. The combined result was within 0.46 ms of the pool-only median with a different view, so an added benefit remains unverified. Keep both switches experimental.
 
 ### Where to look next
 

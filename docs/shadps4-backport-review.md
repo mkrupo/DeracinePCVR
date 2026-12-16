@@ -27,6 +27,8 @@ The November 9 v0.21.0 beta tag points to `26e4a83`. The emulator identified its
 
 s-ilent’s `main` incorporated `perf/cpu03-integration-2026-11-20` with image reuse opt-in. The project records a partial timing comparison and keeps an unmeasured teardown variant on a separate branch. This is a useful independent test to compare with our depth alias reuse experiment. [Integration and validation notes](https://github.com/s-ilent/DeracinePCVR/commit/e2f981c40cba7c8490177c20c179cb3608cc1442) · [Performance ledger](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/performance/target-ledger.md)
 
+The desktop comparisons use this fork’s existing depth-image pool and GPU buffer-copy switch. Stefan’s two-file synchronization and streaming change passes patch preflight at `66cc214`. Its source changes and s-ilent’s image reuse implementation remain separate porting candidates. [Matched renderer measurements](local-vr-progress.md#renderer-switches-at-quality)
+
 ## Targeted shader candidates
 
 The following patch review was performed at `vr-improvements` commit `5195d17`. Use CUSA11919 01.00 on the named desktop routes at 300%, with game-requested anisotropy and the depth shader enabled.
