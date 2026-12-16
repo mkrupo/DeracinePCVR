@@ -2,6 +2,12 @@
 
 Run the Windows harness from a [source checkout](https://github.com/mkrupo/DeracinePCVR/tree/vr-improvements/tools/vr), with a separate build, an independent game copy, and a disposable copy of the starting save. The examples use US 01.00. When testing 01.01, use its own fully updated game copy and verify that the same inputs reach the intended scene. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory. [Measurements](local-vr-progress.md)
 
+## What the replay changes
+
+The v0.2.0 `tools/vr/replay.ps1` harness uses its own settings for recording and playback. It removes `skip_intro` and custom environment entries, sets 75% output, enables shader depth copies, and sets the extra guest reserve and depth-image reuse to zero. A depth-reuse comparison explicitly changes reuse between passes. The driver cache and GPU buffer copying depend on the input settings. Inspect the run’s `settings.txt` and `pc-vr/user/log/shad_log.txt` before comparing timings. Use a [separate ZIP extraction](windows-build.md#build-from-source) for release validation.
+
+The [Quality night profiles](local-vr-progress.md#quality-night-exterior-after-v020) used a separate experimental harness with logo skip and the Quality reserve enabled. The original recording depends on logo skip. For a stock replay, record with logos shown and confirm the exterior in both eyes before timing. The old Balanced attempts using the Quality inputs stayed in the title menu.
+
 ## Record a first route
 
 In Windows PowerShell, start from a checkpoint near the scene you want to measure. Close the game, leave the headset runtime ready, and choose a new recording directory below an existing experiment directory. Fill in the three example paths for your installation, experiment directory, and [separate Windows build checkout](windows-build.md).
@@ -45,7 +51,7 @@ python tools/vr/replay.py --lab D:\lab --installation D:\game-install --build D:
 
 For `wilted-flower`, continue from the cloned save, move to the character holding the wilted flower, stay still for about three seconds, grab the flower once, and hold it visibly in front of you for about five seconds. Close the game window to finish recording. The harness registers the new route and runs both desktop passes automatically. The name `baseline` continues to select the original route.
 
-The timing pass measures consecutive frame intervals at guest handover and desktop flip. Windows relative to the final grip press are 2.0 to 0.5 seconds before, 0.25 seconds before to 0.5 seconds after, and 1 to 3 seconds after. The report lists sample counts, median, 95th percentile, and maximum. To target a different grip event in an existing recording, pass `--grab-frame` to `measure`.
+The timing pass logs consecutive frame intervals at guest handover and desktop flip. For `wilted-flower` or an explicit `--grab-frame`, the interaction report lists sample counts, median, 95th percentile and maximum in three windows relative to the grab. These span 2.0 to 0.5 seconds before, 0.25 seconds before to 0.5 seconds after, and 1 to 3 seconds after. For a general route, add `--evidence-frames` to `measure` with the frame numbers to capture in a separate pass.
 
 The evidence pass saves both eye images before and after the grab. Check that the flower moves from the character to the player's hand before attributing the measurements to a successful pickup. The image readbacks run in their own pass so they cannot affect the reported frame times. Desktop flip cadence measures the emulator's presentation path. Headset presentation and tracking require a live check.
 
@@ -68,7 +74,7 @@ $replay = @("--lab", "D:\lab", "--installation", "D:\game-install", "--build", "
 python tools/vr/replay.py @replay compare-depth-reuse baseline --graphics balanced --both-orders
 ```
 
-With a launcher preset, the harness skips the temporary test `Engine.ini` in the game copy. Omitting `--graphics` preserves the legacy 300% comparison. The replay sets the guest pool reserve to zero for timing consistency.
+With a launcher preset, the harness skips the temporary test `Engine.ini` in the game copy. Omitting `--graphics` selects the legacy 300% comparison, including the temporary file.
 
 Capture corresponding eyes and desktop output in separate runs when checking visual equivalence. For the flower reading route, use the matching recorded recenter.
 
@@ -106,4 +112,4 @@ python3 -B tools/vr/desktop-jobs.py --lab "$lab" submit balanced-pipeline-hitch 
 python3 -B tools/vr/desktop-jobs.py --lab "$lab" status
 ```
 
-The runner supports the Balanced baseline, both depth-reuse orders, and the pipeline trace followed by its frame-only control. It waits for a running game to close. Replays use the separate game copy and clone the named route's starting save. Job logs and results are in `desktop-jobs/` under the experiment directory. If Windows closes the runner during a job, inspect its `.running` request and log before submitting a fresh job. Recordings and headset checks still use the headset in person.
+The stock runner supports `balanced-baseline`, `balanced-depth-reuse` (both orders) and `balanced-pipeline-hitch` (signal trace and frame-only control). It waits for a running game to close. Replays use the separate game copy and clone the named route’s starting save. Verify the actual preset and route in each run, especially on an experiment checkout that may redirect a recipe. Job logs and results are in `desktop-jobs/` under the experiment directory. If Windows closes the runner during a job, inspect its `.running` request and log before submitting a fresh job. Recordings and headset checks still use the headset in person.

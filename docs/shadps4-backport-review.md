@@ -1,37 +1,15 @@
 # Upstream branches and backport review
 
-## Branch snapshot, December 12, 2026
+## Upstream comparisons
 
-The comparisons are pinned to the listed commits. See the [fork roadmap](roadmap.md) for current priorities.
+The [December 12 branch inventory](https://github.com/mkrupo/DeracinePCVR/blob/408ecc2803675d57e3683ab9862a7045b795263f/docs/shadps4-backport-review.md#branch-snapshot-december-12-2026) records Stefan’s branches against the [original source baseline](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794), shadPS4 and Canary. Recheck revisions before porting. See the [roadmap](roadmap.md) for active work.
 
-### Stefan’s Déraciné PCVR
-
-The November 9 v0.21.0 beta tag points to `26e4a83`. The emulator identified itself as `f6e2352`, which is the source baseline for this fork. [Beta release](https://github.com/stefan0704/DeracinePCVR/releases/tag/v0.21.0-beta) · [Source baseline](https://github.com/stefan0704/DeracinePCVR/commit/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794)
-
-| Branch | Relationship to `f6e2352` and relevant changes |
-| --- | --- |
-| `main` | Seven commits behind the source baseline. [Tip `d7cb924`](https://github.com/stefan0704/DeracinePCVR/commit/d7cb92415c82120228e83293583ad43f497e6fbf) |
-| `actualizacion-v0.21.0` | Three commits behind the source baseline. It records the working morph-target barrier build. [Tip `1d2f393`](https://github.com/stefan0704/DeracinePCVR/commit/1d2f393630b226e3598936e76e7b687ee4c4b1ca) |
-| `optimizacion-rendimiento-v0.21.0` | One commit ahead. We adopted its pipeline-cache preload and log-filter changes and kept existing cache files. [Tip `e89138f`](https://github.com/stefan0704/DeracinePCVR/commit/e89138f12dfeb9830a92ce167e1354fa390b5a15) |
-| `optimizacion-modelo-barato` | Four commits ahead. The branch changes the spectator view, restores GPU buffer copying and synchronization, and touches Vulkan presentation and rasterization. Compare the synchronization changes against matching replay images and timings before adopting them. [Branch comparison](https://github.com/stefan0704/DeracinePCVR/compare/f6e23524b2e5813ed6fc6e5fdfb276c9e22a6794...b171b6ea993612b79a89678d7bcc6408a1ef933d) · [Tip `b171b6e`](https://github.com/stefan0704/DeracinePCVR/commit/b171b6ea993612b79a89678d7bcc6408a1ef933d) |
-| `optimizacion-graficos` | GitHub reported no common ancestor with the baseline. Its tip adjusts the Quest controller hand assignment. [Tip `d159376`](https://github.com/stefan0704/DeracinePCVR/commit/d159376f86b532cd855397473fa19da767603c51) |
-| `backup-actualizacion-v0.21.0-completo` | GitHub reported no common ancestor with the baseline. Its tip handles a Virtual Desktop XR exception and restores PSVR camera and audio behavior. [Tip `9d1c88b`](https://github.com/stefan0704/DeracinePCVR/commit/9d1c88b34266cb42d57e2b05d4b99cdf12c25cf0) |
-
-### shadPS4
-
-- The December 9 prerelease at `547a7f5` is 137 commits past v0.21.0 at `11557f2`. [Stable release](https://github.com/shadps4-emu/shadPS4/releases/tag/v.0.21.0) · [Prerelease](https://github.com/shadps4-emu/shadPS4/releases/tag/Pre-release-shadPS4-2026-12-09-547a7f5494832680ed740ac4f77ca16f0c7d0ba7)
-- `main` adds a memory-manager rewrite, a texture-download race fix, and a dynamic-linker rewrite. That HMD revision still has PSVR reprojection stubs. This fork’s dedicated buffer staging handles GPU buffer readbacks that exceed the download ring. Moving to upstream `main` would require porting and retesting our VR and title-specific changes. [Memory manager #5781](https://github.com/shadps4-emu/shadPS4/pull/5781) · [Texture downloads #5820](https://github.com/shadps4-emu/shadPS4/pull/5820) · [Dynamic linker #5831](https://github.com/shadps4-emu/shadPS4/pull/5831) · [Reprojection source](https://github.com/shadps4-emu/shadPS4/blob/547a7f5494832680ed740ac4f77ca16f0c7d0ba7/src/core/libraries/hmd/hmd_reprojection.cpp)
-- `revert-5632-fix-savedata-no-event` is a narrow save-event revert branch. The separate `shadPS4-canary/main` is at Canary #32, based on `547a7f5` with additional test patches. Keep its GPU changes scoped to individual trials if we evaluate them. [Save-event branch tip](https://github.com/shadps4-emu/shadPS4/commit/430cf78843891b8f022c3eccbf613c585285922e) · [Canary #32](https://github.com/shadps4-emu/shadPS4-canary/commit/8f01c3737aa178b9332b83b4a45754f21703311d)
-
-### Parallel Déraciné work
-
-s-ilent’s `main` incorporated `perf/cpu03-integration-2026-11-20` with image reuse opt-in. The project records a partial timing comparison and keeps an unmeasured teardown variant on a separate branch. This is a useful independent test to compare with our depth alias reuse experiment. [Integration and validation notes](https://github.com/s-ilent/DeracinePCVR/commit/e2f981c40cba7c8490177c20c179cb3608cc1442) · [Performance ledger](https://github.com/s-ilent/DeracinePCVR/blob/main/docs/performance/target-ledger.md)
-
-The desktop comparisons use this fork’s existing depth-image pool and GPU buffer-copy switch. Stefan’s two-file synchronization and streaming change passes patch preflight at `66cc214`. Its source changes and s-ilent’s image reuse implementation remain separate porting candidates. [Matched renderer measurements](local-vr-progress.md#renderer-switches-at-quality)
+- Compare [Stefan’s buffer changes](https://github.com/stefan0704/DeracinePCVR/commit/b171b6ea993612b79a89678d7bcc6408a1ef933d) and [s-ilent’s image reuse](https://github.com/s-ilent/DeracinePCVR/commit/e2f981c40cba7c8490177c20c179cb3608cc1442) independently. Stefan’s synchronization and streaming patch passed a preflight at `66cc214`. The [desktop measurements](local-vr-progress.md#renderer-switches-at-quality) tested only this fork’s buffer-copy switch and image pool.
+- Evaluate shadPS4’s [memory manager](https://github.com/shadps4-emu/shadPS4/pull/5781), [texture downloads](https://github.com/shadps4-emu/shadPS4/pull/5820) and [dynamic linker](https://github.com/shadps4-emu/shadPS4/pull/5831) separately. Preserve the fork’s VR bridge and dedicated staging for large buffer readbacks.
 
 ## Targeted shader candidates
 
-The following patch review was performed at `vr-improvements` commit `5195d17`. Use CUSA11919 01.00 on the named desktop routes at 300%, with game-requested anisotropy and the depth shader enabled.
+Patch applicability was reviewed at `5195d17`. The later US 01.00 desktop tests used Quality for the menu and Balanced for item inspection. Both results are experimental.
 
 ## #5257 shader NaN handling
 
@@ -51,10 +29,10 @@ All three runs reached the title screen. All 32,768 LUT texels at frame 2300 wer
 
 The #5668 patch passes `git apply --check` on its own. #5655 requires adapting the shader export, pipeline, and serialization changes. Increment the local cache versions for changed formats since the fork and upstream use different version histories.
 
-The desktop capture `20261208-003122-813` contains 15 fragment shader IR files with `SetAttribute SampleMask` exports out of 123. Identify the draw that produces the reported edge, then record its raw `PA_SC_AA_MASK`, `DB_ALPHA_TO_MASK`, `DB_EQAA`, `PA_SC_AA_CONFIG`, depth shader control, and color write masks. Include the fragment shader hash and the effective Vulkan sample count since the launcher can cap it below the guest request. Use the same view, MSAA setting, sharpening, and render scale for the baseline, reset-only check, and paired backport. The existing dumps establish sample-mask use in the title. The reported hard edges still need that draw-level check.
+The archived desktop capture contains 15 fragment shader IR files with `SetAttribute SampleMask` exports out of 123. Identify the draw that produces the reported edge, then record its raw `PA_SC_AA_MASK`, `DB_ALPHA_TO_MASK`, `DB_EQAA`, `PA_SC_AA_CONFIG`, depth shader control, and color write masks. Include the fragment shader hash and the effective Vulkan sample count since the launcher can cap it below the guest request. Use the same view, MSAA setting, sharpening, and render scale for the baseline, reset-only check, and paired backport.
 
 On December 16, local experiment `28c9d01` ran the US 01.00 item-inspection route twice with the original reset defaults first and #5668’s defaults second. Both passes used the same cloned checkpoint, Balanced at 200%, a four-sample ceiling, 0.35 sharpening, game-requested anisotropy, and both pipeline caches off on an RTX 4080 with NVIDIA 621.47. Both finished all 5,003 replay frames. Stereo captures at 4780, 4910, and 4980 showed the same character and the inspection panel after it opened. The reset change produced no clear visual difference at those checkpoints.
 
-The trace windows starting at 4776 and 4898 captured 4,940 graphics pipeline draws per run. Both `PA_SC_AA_MASK` words were already all ones in every traced draw. Alpha-to-coverage and coverage-to-mask were inactive. Exactly 381 draws per run enabled sample-mask export. All 381 used two Vulkan samples with color writes disabled. The texture-binding trace links these draws to fragment programs such as `0x983c337de2878530`, whose archived IR contains both discard and sample-mask export. This gives the #5655 sample-mask code an exercised path for a targeted comparison. A draw tied to the reported visible edge still needs to be identified.
+The trace windows starting at 4776 and 4898 captured 4,940 graphics pipeline draws per run. Both `PA_SC_AA_MASK` words were already all ones in every traced draw. Alpha-to-coverage and coverage-to-mask were inactive. Exactly 381 draws per run enabled sample-mask export. All 381 used two Vulkan samples with color writes disabled. The texture-binding trace links these draws to fragment programs such as `0x983c337de2878530`, whose archived IR contains both discard and sample-mask export.
 
 All 381 draws exported a two-sample mask to a two-sample target. That makes #5655’s mask replication a no-op on these draws. Each of the ten matching archived fragment programs exports one SampleMask value, so the trace also gives no example of successive exports that need combining. The patch changes valid-mask and discard handling separately. A capture that locates the visible edge would help decide which portion to test.
