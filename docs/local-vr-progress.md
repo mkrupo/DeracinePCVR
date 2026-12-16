@@ -18,7 +18,7 @@ The extracted `v0.2.0-rc.3` build (`caf7da5`) passed a short Index play session 
 
 The equivalent US 01.00 run reached the early classroom. The tester saw brief flicker on the flower character from across the room, which cleared after teleporting near her and back, and slight warping during head turns. The log confirms active depth-image reuse and a cache write on exit.
 
-The headset follow-up used the same executable, cloned checkpoint, graphics settings, and initial warm cache. Logs confirmed image reuse off in A and an actual reuse hit in B. The tester saw no character flicker in either run and reported that warping was less prominent in both. The comparison showed no repeatable difference attributable to image reuse. The original symptoms remain open if they recur during play.
+The headset follow-up used the same executable, cloned checkpoint, graphics settings, and initial warm cache. Opening-logo skip was off in both runs. Logs confirmed image reuse off in A and an actual reuse hit in B. The tester saw no character flicker in either run and reported that warping was less prominent in both. The comparison showed no repeatable difference attributable to image reuse. The original symptoms remain open if they recur during play.
 
 ## v0.2.0 candidate desktop checks
 
