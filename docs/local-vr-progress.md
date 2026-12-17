@@ -152,9 +152,29 @@ Sparse copies ranked first again at 9.55 ms per frame (about 31,239 calls and 34
 
 Next, separate mapping and lock costs from actual copying in `src/src/core/memory.cpp`. Preserve gap zero-fill, adjacent mappings and concurrent mapping changes. Check any candidate against frame-only controls and both eye captures before drawing performance conclusions.
 
-Isolated profiler `6f5b19e` continues from `43b4c32`. It measures acquiring and releasing the shared lock, locating the initial VMA, copying mapped bytes, and filling gaps with zeros. The sampling window is unchanged. The exclusive timing buckets expose their own probe overhead.
+Isolated profiler `6f5b19e` continues from `43b4c32`. It reused the US 01.00 Quality night setup above. In frames 4317–4480, it estimated 30,684 calls and 33.46 MB copied per frame. The exclusive buckets per frame were 2.22 ms acquiring the shared lock, 1.72 ms finding the initial VMA, 1.40 ms copying bytes, 5.54 ms releasing the lock, and 2.38 ms in remaining sparse work. No gap fills were sampled. Each bucket includes probe cost, with a 23.1 ns empty interval. The extra probes raised the estimated sparse cost from about 9.55 to 13.26 ms, so use this breakdown to rank work.
 
-Isolated experiment `4983984` uses one map lookup and directly handles requests that fit in a single VMA. It holds the same shared lock through the copy or zero fill and retains the multi-VMA traversal. A host test exercised guard pages, adjacent VMAs, gaps, range boundaries, and concurrent map removal. AddressSanitizer and UndefinedBehaviorSanitizer passed in that harness with leak detection disabled. A synthetic Linux benchmark saved about 8–12 ns per copy at a fixed 1,120-byte size. This is host-side evidence only. The Windows profile and alternating frame-only comparison are queued.
+Isolated experiment `4983984` uses one map lookup and directly handles requests that fit in a single VMA. It holds the same shared lock through the copy or zero fill and retains the multi-VMA traversal. A host test exercised guard pages, adjacent VMAs, gaps, range boundaries, and concurrent map removal. AddressSanitizer and UndefinedBehaviorSanitizer passed in that harness with leak detection disabled. A synthetic Linux benchmark saved about 8–12 ns per copy at a fixed 1,120-byte size.
+
+| Frame-only order at `4983984` | Median / p95 | Flips over 50 ms |
+| --- | ---: | ---: |
+| Lookup off | 42.06 / 51.40 ms | 11 |
+| Lookup on | 38.26 / 45.28 ms | 4 |
+| Lookup on | 39.56 / 45.21 ms | 0 |
+| Lookup off | 39.04 / 49.64 ms | 6 |
+
+Both orders reached the exterior in both eyes at 4490 and 4570. The first pair showed matching views. The final control showed a different view of the same arches. Median improved in one pair and increased slightly in the reverse pair. The p95 improved in both. The lookup change remains experimental.
+
+Isolated experiment `4952d06` skipped the last reader's notification when no writers were waiting for the guest VMA mutex. Writers still wait for all readers, and writer unlock continues waking readers. Host checks covered timed and untimed waits, reader priority, and concurrent guest remapping with guard pages. The Windows build passed 426 launcher checks. The four frame-only replays used the same US 01.00 Quality night setup, driver, and frame window.
+
+| Frame-only order at `4952d06` | Median / p95 | Flips over 50 ms |
+| --- | ---: | ---: |
+| Skip wakeup on | 41.00 / 47.59 ms | 4 |
+| Skip wakeup off | 40.75 / 48.31 ms | 7 |
+| Skip wakeup off | 38.40 / 47.51 ms | 7 |
+| Skip wakeup on | 39.65 / 48.53 ms | 4 |
+
+Both settings reached the same exterior. The two enabled runs matched one camera view, and the two controls matched another. Earlier stock controls reproduced both views, so this variation predates the lock change. The median increased in both orders and the p95 changed in opposite directions. The difference in counts over 50 ms is inconclusive with the view mismatch. Keep the wakeup change isolated. Stabilize the exterior viewpoint or require matching frame evidence before using this route for smaller performance comparisons.
 
 ### Earlier experiments
 
