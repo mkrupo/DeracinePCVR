@@ -176,6 +176,12 @@ Isolated experiment `4952d06` skipped the last reader's notification when no wri
 
 Both settings reached the same exterior. The two enabled runs matched one camera view, and the two controls matched another. Earlier stock controls reproduced both views, so this variation predates the lock change. The median increased in both orders and the p95 changed in opposite directions. The difference in counts over 50 ms is inconclusive with the view mismatch. Keep the wakeup change isolated. Stabilize the exterior viewpoint or require matching frame evidence before using this route for smaller performance comparisons.
 
+### Fixed-view night exterior
+
+Experiment `ab10751` replayed the original Quality night inputs through frame 4490, then held that pose with zero device velocities and released buttons through 4820. It used the same US 01.00 checkpoint, RTX 4080 with NVIDIA 621.47, Quality settings, logo skip, image reuse, and guest reserve. Both pipeline caches and GPU buffer copying were off.
+
+Both runs reached the same view in both eyes at frames 4530 and 4750. The 164 frame-only intervals ending at 4581–4744 measured 34.89 / 37.37 and 33.99 / 37.24 ms median / p95. This is a new stationary workload. Its timings have their own baseline. Use the same held view and compare both captures when evaluating a renderer change.
+
 ### Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
