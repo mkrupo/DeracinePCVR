@@ -152,6 +152,10 @@ Sparse copies ranked first again at 9.55 ms per frame (about 31,239 calls and 34
 
 Next, separate mapping and lock costs from actual copying in `src/src/core/memory.cpp`. Preserve gap zero-fill, adjacent mappings and concurrent mapping changes. Check any candidate against frame-only controls and both eye captures before drawing performance conclusions.
 
+Isolated profiler `6f5b19e` continues from `43b4c32`. It measures acquiring and releasing the shared lock, locating the initial VMA, copying mapped bytes, and filling gaps with zeros. The sampling window is unchanged. The exclusive timing buckets expose their own probe overhead.
+
+Isolated experiment `4983984` uses one map lookup and directly handles requests that fit in a single VMA. It holds the same shared lock through the copy or zero fill and retains the multi-VMA traversal. A host test exercised guard pages, adjacent VMAs, gaps, range boundaries, and concurrent map removal. AddressSanitizer and UndefinedBehaviorSanitizer passed in that harness with leak detection disabled. A synthetic Linux benchmark saved about 8–12 ns per copy at a fixed 1,120-byte size. This is host-side evidence only. The Windows profile and alternating frame-only comparison are queued.
+
 ### Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
