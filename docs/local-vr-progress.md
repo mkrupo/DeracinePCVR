@@ -211,6 +211,15 @@ The off → on Windows pair used the same US 01.00 Quality fixed exterior, check
 
 Validation mode at `5d653dc` checked proposed hits against the mapped VMA under the lock when the mapping generation remained the same. It always returned the original calculation. All 4,820 frames completed with no mismatch or crash, and both stereo checkpoints matched the off pass. This covers the validation mode. The enabled path still needs a matched timing comparison and a stability check.
 
+Isolated build `532fa72` left the cache off through the first exterior capture, then switched within each 4,820-frame run. The two runs used off → on → on → off and on → off → off → on over frames 4581–4744. The comparison omits the first five intervals per 41-frame block, leaving 72 intervals per cache state in each run. Both stereo views stayed fixed within each run. The runs landed at different camera angles before the first switch, while the cache was still off in both.
+
+| Run order | Flip median / p95 off → on | Handover median off → on |
+| --- | ---: | ---: |
+| Off → on → on → off | 31.99 / 33.48 → 30.60 / 33.09 ms | 31.91 → 30.74 ms |
+| On → off → off → on | 33.61 / 35.05 → 32.15 / 33.93 ms | 33.64 → 32.26 ms |
+
+The cache saved about 1.4 ms at the median in both fixed views. Both runs completed without a crash. This measures a gain in the stationary exterior. The earlier driver crash preceded this activation window, so startup and ordinary-play stability remain open.
+
 ### Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
