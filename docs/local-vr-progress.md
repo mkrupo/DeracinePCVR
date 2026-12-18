@@ -37,7 +37,16 @@ These are compatibility checks. A separate build ran during part of testing. Eac
 
 On the same machine, US 01.00 ran the original 4,636-frame night route with logo skip, Balanced first and Quality second. Both caches and GPU buffer copying were off. A build was running concurrently. Balanced stayed at the menu and Quality missed the expected view. Exclude both runs from exterior timings.
 
-With compilation finished, a separate 5,780-frame replay used the same copied night checkpoint, Balanced, logos shown, 60 FPS cap, four-sample ceiling, 0.35 sharpening, game-requested anisotropy, tracking on, both caches off, GPU buffer copying off and no pool or reserve. It used the early recording through frame 2644 and the original night recording from frame 1501 onward, renumbered by +1144. Both eyes showed the arches at 5634 and 5714. The 164 flip intervals ending at 5461–5624 measured 40.93 ms median and 47.28 ms p95. This verifies a desktop route. A matched Quality run with the same inputs is still needed for a preset comparison.
+With compilation finished, a separate 5,780-frame replay used the same copied night checkpoint, Balanced, logos shown, 60 FPS cap, four-sample ceiling, 0.35 sharpening, game-requested anisotropy, tracking on, both caches off, GPU buffer copying off and no pool or reserve. It used the early recording through frame 2644 and the original night recording from frame 1501 onward, renumbered by +1144. Both eyes showed the arches at 5634 and 5714. The 164 flip intervals ending at 5461–5624 measured 40.93 ms median and 47.28 ms p95.
+
+On December 18, the published ZIP at `408ecc2` repeated that route in both preset orders on the same RTX 4080 and NVIDIA 621.47. Quality used its shipped depth-image pool and 1 GiB guest reserve. Both presets used the same per-preset output scale, showed logos and ran with both pipeline caches and GPU buffer copying off. The four starting profile files remained byte-identical across extractions. Each replay completed and both eyes showed the exterior at frames 5634 and 5714. The first Balanced pass had a slightly different camera pose. The reverse-order pair matched at both captures. Timings use frame-only flip intervals ending at 5461–5624.
+
+| Run order | Balanced median / p95 | Quality median / p95 | Balanced / Quality intervals over 50 ms |
+| --- | ---: | ---: | ---: |
+| Balanced → Quality | 38.00 / 44.17 ms | 40.08 / 44.66 ms | 2 / 2 |
+| Quality → Balanced | 38.24 / 43.00 ms | 40.03 / 44.26 ms | 1 / 3 |
+
+Quality added 1.8–2.1 ms to the median in these pairs. The earlier Balanced pass was slower than either Quality pass, so treat the gap as specific to these runs. Both presets exceeded the 16.7 ms frame budget for 60 FPS in the heavy segment. This leaves shared work such as buffer preparation as the priority for follow-up.
 
 ## v0.2.0 candidate desktop checks
 
@@ -181,6 +190,8 @@ Both settings reached the same exterior. The two enabled runs matched one camera
 Experiment `ab10751` replayed the original Quality night inputs through frame 4490, then held that pose with zero device velocities and released buttons through 4820. It used the same US 01.00 checkpoint, RTX 4080 with NVIDIA 621.47, Quality settings, logo skip, image reuse, and guest reserve. Both pipeline caches and GPU buffer copying were off.
 
 Both runs reached the same view in both eyes at frames 4530 and 4750. The 164 frame-only intervals ending at 4581–4744 measured 34.89 / 37.37 and 33.99 / 37.24 ms median / p95. This is a new stationary workload. Its timings have their own baseline. Use the same held view and compare both captures when evaluating a renderer change.
+
+Isolated Windows build `f4a55ca` ran the single-lookup path first and its control second with the same settings, checkpoint, and frame window. Both stereo checkpoints matched visually. The candidate measured 36.11 / 46.22 ms median / p95 with three intervals over 50 ms. The control measured 33.65 / 36.31 ms with zero over 50 ms. This pair used one run order and cannot isolate a regression. The earlier comparisons also gave mixed medians, so the lookup shortcut stays experimental. The last-reader wakeup shortcut also stays experimental.
 
 ### Earlier experiments
 

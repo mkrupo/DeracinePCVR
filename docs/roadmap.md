@@ -6,7 +6,9 @@
 
 ## After the release
 
-1. **Improve Quality pacing.** Investigate sparse guest reads and range checks from the [buffer measurements](local-vr-progress.md#resource-buffer-measurements). Judge any gain with frame-only timing. Verify Quality on the [Balanced exterior route](local-vr-progress.md#balanced-night-exterior-on-the-published-zip) before comparing presets.
+Use US 01.00 for routine performance comparisons. Keep a short US 01.01 smoke check for release candidates and test affected versions when a change touches saves, logo skip, or another version-specific path.
+
+1. **Reduce buffer preparation work.** Both presets missed the 60 FPS budget in the [published exterior comparison](local-vr-progress.md#balanced-night-exterior-on-the-published-zip). Measure whether `BindBuffers` repeatedly validates or copies read-only ranges within a draw or dispatch. If there is enough repeated work, test a bounded way to reduce it while preserving guest mapping and write visibility. Compare with frame-only timing and verify the [fixed exterior view](local-vr-progress.md#fixed-view-night-exterior) in both eyes.
 2. **Verify normal play.** Check Continue, a newly earned 01.01 chapter save, quit and reload from the released ZIP. Track guest memory use and later-chapter stability on both US versions.
 3. **Locate the visible edge.** Capture the responsible draw and its coverage state before testing sample masks with the reset fix. The [shader trials](shadps4-backport-review.md#targeted-shader-candidates) also identify which NaN changes still lack evidence.
 
