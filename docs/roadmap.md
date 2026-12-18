@@ -8,7 +8,7 @@
 
 Use US 01.00 and a route verified with logo skip enabled for routine performance comparisons. Keep a short US 01.01 smoke check for release candidates and test affected versions when a change touches saves, logo skip, or another version-specific path.
 
-1. **Validate the mapped range cache.** The [fixed-view trial](local-vr-progress.md#mapped-range-cache-trial) saved about 1.4 ms at the median in both run orders, and the startup-enabled retest completed. Check Balanced and longer play before adopting it. Keep actual guest byte reads. Both presets still missed the 60 FPS budget in the [published exterior comparison](local-vr-progress.md#balanced-night-exterior-on-the-published-zip).
+1. **Validate the mapped range cache during ordinary play.** The [fixed-view trials](local-vr-progress.md#mapped-range-cache-trial) saved 1.2–1.7 ms at the median on Balanced and Quality, and startup-enabled desktop checks reached the intended scenes. Check sustained headset play before adopting it. Keep actual guest byte reads. Both presets still missed the 60 FPS budget in the [published exterior comparison](local-vr-progress.md#balanced-night-exterior-on-the-published-zip).
 2. **Verify normal play.** Check Continue, a newly earned 01.01 chapter save, quit and reload from the released ZIP. Track guest memory use and later-chapter stability on both US versions.
 3. **Locate the visible edge.** Capture the responsible draw and its coverage state before testing sample masks with the reset fix. The [shader trials](shadps4-backport-review.md#targeted-shader-candidates) also identify which NaN changes still lack evidence.
 

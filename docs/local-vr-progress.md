@@ -222,6 +222,17 @@ The cache saved about 1.4 ms at the median in both fixed views. Both runs comple
 
 A same-build off → on retest left the selected state active from startup. Both passes completed the route, including the frame that had crashed, and both stereo checkpoints matched across passes. In frames 4581–4744 the median / p95 went from 33.77 / 35.59 ms to 32.60 / 34.54 ms. The earlier crash did not recur in this pair. Balanced, longer play, and headset behavior remain unverified for this candidate.
 
+Balanced build `7147e11` used the same US 01.00 night checkpoint and the verified logos-shown menu prefix, then held the exterior pose from frame 5634 through 5964. Both caches and GPU buffer copying were off, and the Quality pool and reserve were inactive. Both gate orders finished, and stereo views were stationary at frames 5674 and 5894 within each run. As in the Quality test, each run settled at a different camera angle before its first switch. Cache phases covered frames 5725–5888, with 72 intervals per cache state after dropping the first five per 41-frame block.
+
+| Balanced run order | Flip median / p95 off → on | Handover median off → on |
+| --- | ---: | ---: |
+| Off → on → on → off | 31.79 / 34.13 → 30.12 / 33.13 ms | 31.93 → 30.03 ms |
+| On → off → off → on | 34.18 / 37.97 → 32.89 / 36.38 ms | 34.15 → 32.87 ms |
+
+Balanced saved 1.29–1.67 ms at the median in this workload. These were desktop runs with activation limited to the stationary exterior.
+
+With the cache active from startup, `b1d118d` completed the separate 4,200-frame Balanced classroom replay and reached the classroom at 4130. The item-inspection route finished in both cache states at `41f756c`, but the captures were dark after the pickup. Those runs omitted the recorded view reset. With that notification restored at frame 4821, build `e6d967c` completed both 5,003-frame passes. The inspection panel appeared in both eyes at 4910 and 4980 with the cache off and on. These replays cover startup, the classroom, and item inspection. Sustained headset play is still open.
+
 ### Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
