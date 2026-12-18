@@ -201,6 +201,16 @@ The probe sampled 28,958 of 468,056 draw or dispatch resource bindings over fram
 
 Follow-up `ffb8234` completed the same route with matching stereo captures and reproduced the draw-wide rates. Within a single shader stage, 7,487 of 340,610 validations (2.2%) and 4,991 of 283,012 uploads (1.8%) repeated, accounting for 2.7% of uploaded bytes. Most of the opportunity is between stages of the same draw. The same 164 frames included 10,660 direct compute dispatches with a valid pipeline, of which zero had an empty group dimension. Stefan’s zero-group guard therefore has no work to remove in this window.
 
+Isolated probe `0bc79e0` compared the bytes already uploaded for 61,792 cross-stage repeats, including uniform padding, on the same Quality route and frame window. Both stereo checkpoints matched. All compared contents matched their first upload. The global guest mapping generation changed or was unstable during 454 comparisons. No repeated range overlapped a recorded writable buffer, storage image, color, depth or stencil range. The conservative filter excluded 61,777 comparisons for unresolved writes such as attachment metadata or DMA, leaving 15 comparisons clear of recorded blockers. Instrumentation raised the median to 127.47 ms and changes the conditions in which writes can race. The byte matches establish an observation in this run. They leave content reuse and asynchronous guest write visibility unverified.
+
+### Mapped range cache trial
+
+Isolated `f6a89a8` used the existing generation-checked guest validation cache to remember positive containment within one mapped VMA. Guest byte copies continued validating and reading under their normal shared lock. A Linux host harness passed boundary, overflow, owner, and concurrent invalidation checks under AddressSanitizer and UndefinedBehaviorSanitizer. These checks cover the cache helper.
+
+The off → on Windows pair used the same US 01.00 Quality fixed exterior, checkpoint, driver, and settings as above. Both 4,820-frame passes reached the exterior. Frame-only median / p95 was 33.99 / 37.76 ms off and 30.52 / 33.48 ms on. The camera angles differed at both stereo checkpoints. The enabled run averaged about 138 fewer draws per frame near the measurement window, so the pair cannot establish a frame-time gain. The attempted reverse order at `1021b87` used the same renderer source and crashed in `nvoglv64.dll` at replay frame 3539 with the cache enabled. It ended before the control started. The cache remains experimental and the driver crash cause is unconfirmed.
+
+Validation mode at `5d653dc` checked proposed hits against the mapped VMA under the lock when the mapping generation remained the same. It always returned the original calculation. All 4,820 frames completed with no mismatch or crash, and both stereo checkpoints matched the off pass. This covers the validation mode. The enabled path still needs a matched timing comparison and a stability check.
+
 ### Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
