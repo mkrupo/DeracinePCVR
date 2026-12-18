@@ -6,7 +6,7 @@
 
 ## After the release
 
-Use US 01.00 for routine performance comparisons. Keep a short US 01.01 smoke check for release candidates and test affected versions when a change touches saves, logo skip, or another version-specific path.
+Use US 01.00 and a route verified with logo skip enabled for routine performance comparisons. Keep a short US 01.01 smoke check for release candidates and test affected versions when a change touches saves, logo skip, or another version-specific path.
 
 1. **Reduce buffer preparation work.** Both presets missed the 60 FPS budget in the [published exterior comparison](local-vr-progress.md#balanced-night-exterior-on-the-published-zip). Measure whether `BindBuffers` repeatedly validates or copies read-only ranges within a draw or dispatch. If there is enough repeated work, test a bounded way to reduce it while preserving guest mapping and write visibility. Compare with frame-only timing and verify the [fixed exterior view](local-vr-progress.md#fixed-view-night-exterior) in both eyes.
 2. **Verify normal play.** Check Continue, a newly earned 01.01 chapter save, quit and reload from the released ZIP. Track guest memory use and later-chapter stability on both US versions.

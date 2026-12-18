@@ -6,7 +6,7 @@ Run the Windows harness from a [source checkout](https://github.com/mkrupo/Derac
 
 The v0.2.0 `tools/vr/replay.ps1` harness uses its own settings for recording and playback. It removes `skip_intro` and custom environment entries, sets 75% output, enables shader depth copies, and sets the extra guest reserve and depth-image reuse to zero. A depth-reuse comparison explicitly changes reuse between passes. The driver cache and GPU buffer copying depend on the input settings. Inspect the run’s `settings.txt` and `pc-vr/user/log/shad_log.txt` before comparing timings. Use a [separate ZIP extraction](windows-build.md#build-from-source) for release validation.
 
-The [Quality night profiles](local-vr-progress.md#quality-night-exterior-after-v020) used a separate experimental harness with logo skip and the Quality reserve enabled. The original recording depends on logo skip. For a stock replay, record with logos shown and confirm the exterior in both eyes before timing. The old Balanced attempts using the Quality inputs stayed in the title menu.
+For routine performance work, use a recording verified with logo skip enabled. The [Quality night profiles](local-vr-progress.md#quality-night-exterior-after-v020) used that setting with the Quality reserve enabled. The original recording depends on logo skip. Keep a logos-shown recording for packaged-default checks. The old Balanced attempts using the Quality inputs stayed in the title menu.
 
 The [later Balanced replay](local-vr-progress.md#balanced-night-exterior-on-the-published-zip) reached the arches with a different menu sequence and logos shown. Its evidence frames are 5634 and 5714. Keep its frame numbers separate from the original recording.
 
