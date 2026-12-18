@@ -193,6 +193,14 @@ Both runs reached the same view in both eyes at frames 4530 and 4750. The 164 fr
 
 Isolated Windows build `f4a55ca` ran the single-lookup path first and its control second with the same settings, checkpoint, and frame window. Both stereo checkpoints matched visually. The candidate measured 36.11 / 46.22 ms median / p95 with three intervals over 50 ms. The control measured 33.65 / 36.31 ms with zero over 50 ms. This pair used one run order and cannot isolate a regression. The earlier comparisons also gave mixed medians, so the lookup shortcut stays experimental. The last-reader wakeup shortcut also stays experimental.
 
+### Repeated buffer preparation
+
+On December 18, isolated Windows build `d350321` ran a frame-only control followed by a counter pass on the same US 01.00 fixed exterior with logo skip, Quality, `resolution=game`, the image pool and guest reserve enabled, and both pipeline caches and GPU buffer copying off. Both completed 4,820 frames and showed the same exterior in both eyes at 4530 and 4750. The control measured 34.58 / 37.03 ms median / p95. Measure performance changes against frame-only controls.
+
+The probe sampled 28,958 of 468,056 draw or dispatch resource bindings over frames 4581–4744. Within each binding, 68,300 of 340,437 read-only range validations (20.1%) repeated the exact address and requested length. For actual CPU uploads to the stream buffer, 65,814 of 282,876 calls (23.3%) repeated the address, length and storage versus uniform path. These accounted for 35.2% of the sampled uploaded bytes. The counter records matching addresses. Any reuse would need to account for intervening writes, remaps, uniform padding and Vulkan stream lifetime.
+
+Follow-up `ffb8234` completed the same route with matching stereo captures and reproduced the draw-wide rates. Within a single shader stage, 7,487 of 340,610 validations (2.2%) and 4,991 of 283,012 uploads (1.8%) repeated, accounting for 2.7% of uploaded bytes. Most of the opportunity is between stages of the same draw. The same 164 frames included 10,660 direct compute dispatches with a valid pipeline, of which zero had an empty group dimension. Stefan’s zero-group guard therefore has no work to remove in this window.
+
 ### Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
