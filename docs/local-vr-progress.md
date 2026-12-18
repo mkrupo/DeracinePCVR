@@ -220,6 +220,8 @@ Isolated build `532fa72` left the cache off through the first exterior capture, 
 
 The cache saved about 1.4 ms at the median in both fixed views. Both runs completed without a crash. This measures a gain in the stationary exterior. The earlier driver crash preceded this activation window, so startup and ordinary-play stability remain open.
 
+A same-build off → on retest left the selected state active from startup. Both passes completed the route, including the frame that had crashed, and both stereo checkpoints matched across passes. In frames 4581–4744 the median / p95 went from 33.77 / 35.59 ms to 32.60 / 34.54 ms. The earlier crash did not recur in this pair. Balanced, longer play, and headset behavior remain unverified for this candidate.
+
 ### Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
