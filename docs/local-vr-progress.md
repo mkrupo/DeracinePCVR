@@ -10,6 +10,13 @@ These desktop timings came from one Windows PC. Use the same game version, build
 
 Earlier local RC1 `6861c81` used an explicit cache override. Two US 01.00 Quality OpenXR sessions ran with the cache active at 300% and 75% output. Both exited normally and wrote driver caches. The player reported chapter progression after relaunch. This does not cover US 01.01 chapter progression or the repackaged candidate.
 
+Local v0.2.1-rc.2 ZIP from `3b078bd`, SHA-256 `fc619b18f2db74e176f9a1885ad41c78a7e21a9f59468f6cf1926735b34c3f43`. All 430 launcher checks passed, including Default and the cache opt-out. The archive passed CRC, tracked-file and executable digest checks. Separate desktop extractions ran on the RTX 4080 with NVIDIA 621.47, 4x MSAA limit, 75% output, frame logging, copied checkpoints and initially empty Vulkan driver caches. Neither run set a manual mapped range override. Both logged the cache enabled, saved a driver cache and preserved the copied game and system saves.
+
+1. US 01.01 Balanced, logos shown, 4200 frames. Frame 4130 showed the classroom.
+2. US 01.00 Quality, logo skip, 4820 frames on the fixed night route. Captures at 4530 and 4750 matched the earlier exterior viewpoint. The test wrapper stopped early. The emulator continued through the final input and a separate monitor closed the lab window and verified the results. The wrapper exit is unverified.
+
+These are desktop checks. RC2 still needs headset testing and a new chapter save followed by quit and reload.
+
 Loading experiments stayed in a separate checkout. On US 01.00 Quality, doubling the loading widget dimensions left the lettering nearly unchanged. A full-resolution headset panel gave little visible improvement. Reducing both streaming budgets to 2 ms extended Continue from 23.73 to 31.95 seconds on a Chapter 5 desktop replay. Raising them to 8 ms in an earlier pair did not shorten the frame count. The exact readiness time remains unknown. Keep the original loading visuals, audio and timing.
 
 ## Compatibility

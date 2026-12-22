@@ -8,8 +8,9 @@
 
 Use US 01.00 and a route verified with logo skip enabled for routine performance comparisons. Keep a short US 01.01 smoke check for release candidates and test affected versions when a change touches saves, logo skip, or another version-specific path.
 
-1. **Check the packaged candidate.** Verify that the launcher enables the mapped range cache on Balanced and Quality without a manual override. Confirm Default leaves it off. See the [candidate evidence](local-vr-progress.md#v021-release-candidate).
-2. **Check normal play on the final ZIP.** Continue, earn a chapter save, quit and reload from a copy. US 01.01 progression remains unverified. Keep the published v0.2.0 ZIP available for rollback.
+The [RC2 desktop checks](local-vr-progress.md#v021-release-candidate) verified automatic cache activation on both presets. Launcher tests covered Default and the opt-out.
+
+**Check normal play on the final ZIP.** Continue, earn a chapter save, quit and reload from a copy on the headset. US 01.01 progression remains unverified. Keep the published v0.2.0 ZIP available for rollback.
 
 ## Deferred work
 
