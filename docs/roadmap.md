@@ -1,16 +1,14 @@
 # Déraciné PCVR roadmap
 
-## v0.2.0 release
+## v0.2.1 stable
 
-[Windows v0.2.0](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.2.0) at `408ecc2` supports CUSA11919 01.00 and 01.01. CUSA11747 remains open for testing. See [coverage and limitations](local-vr-progress.md#compatibility) and the [publishing run](https://github.com/mkrupo/DeracinePCVR/actions/runs/49901267402).
+[Windows v0.2.1](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.2.1) enables mapped range reuse for Balanced and Quality and fixes memory protection handling for every preset. It retains the original loading visuals and timing. [v0.2.0](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.2.0) is the previous baseline.
 
-## v0.2.1 release checks
+[Local RC2 checks](local-vr-progress.md#v021-release-candidate) cover both supported US versions on desktop and two US 01.00 Quality headset sessions with progression and relaunch. Check a newly earned 01.01 chapter save followed by quit and reload. EU CUSA11747 remains open for testing. The CI package is a separate build.
 
-Use US 01.00 and a route verified with logo skip enabled for routine performance comparisons. Keep a short US 01.01 smoke check for release candidates and test affected versions when a change touches saves, logo skip, or another version-specific path.
+Use US 01.00 and a route verified with logo skip enabled for routine performance comparisons. Keep a US 01.01 smoke check for release candidates.
 
-[Local RC2 results](local-vr-progress.md#v021-release-candidate) cover both desktop presets and two US 01.00 Quality headset sessions with progression and relaunch. A newly earned US 01.01 chapter save followed by quit and reload remains unverified. Keep that limitation in the release notes. The local ZIP and any future CI package are separate builds.
-
-## Picking up the loading experiments
+## v0.3.0 exploration
 
 Start with the [visual findings and timing table](local-vr-progress.md#loading-screen-experiments) and the [replay guide](vr-replay.md). The trial overrides are local. A fresh clone includes the evidence summary and reproduction parameters. It does not include game data, private recordings or experimental binaries.
 

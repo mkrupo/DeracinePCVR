@@ -1,6 +1,6 @@
 # Verification and performance findings
 
-The published baseline is v0.2.0 at `408ecc2`. GitHub Actions built the Windows ZIP, verified its checksum and attestation, and published it with the checksum file. Only documentation changed between the Index candidate `caf7da5` and the tag. The GitHub ZIP is a separate build. [Published release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.2.0) · [Publishing run](https://github.com/mkrupo/DeracinePCVR/actions/runs/49901267402)
+The previous published baseline was v0.2.0 at `408ecc2`. GitHub Actions built the Windows ZIP, verified its checksum and attestation, and published it with the checksum file. Only documentation changed between the Index candidate `caf7da5` and the tag. The GitHub ZIP is a separate build. [Published release](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.2.0) · [Publishing run](https://github.com/mkrupo/DeracinePCVR/actions/runs/49901267402)
 
 These desktop timings came from one Windows PC. Use the same game version, build, save, scene, settings, and frame range when comparing a change. Replay completion confirms input delivery. Captures confirm what the game actually did. Test headset pacing separately. [Replay guide](vr-replay.md)
 

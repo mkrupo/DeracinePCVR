@@ -5,7 +5,7 @@ Install a published `DeracinePCVR-<version>-Windows-x64.zip` by extracting it to
 The matching `.zip.sha256` checks the download. `build-info.json` inside the ZIP identifies the source commit, executable digest, and pinned dependencies. With the GitHub CLI installed, verify that GitHub Actions produced the ZIP for this repository. [GitHub attestation guide](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 ```powershell
-$zip = '.\DeracinePCVR-v0.2.0-Windows-x64.zip'
+$zip = '.\DeracinePCVR-v0.2.1-Windows-x64.zip'
 Get-FileHash $zip -Algorithm SHA256
 gh attestation verify $zip --repo mkrupo/DeracinePCVR --signer-workflow mkrupo/DeracinePCVR/.github/workflows/build-windows.yml
 ```
@@ -14,7 +14,7 @@ Set `$zip` to the version you downloaded and compare the reported hash with the 
 
 ## Build from source
 
-Use a separate Windows Git checkout of `mkrupo/DeracinePCVR` on `vr-improvements`. Install Git, Python 3, and Visual Studio 2022 with the Desktop development with C++ workload, Clang tools, Windows SDK, and CMake tools for Windows. The verified build uses [Vulkan SDK 1.4.363.0](https://vulkan.lunarg.com/sdk/home/). Its installer sets `VULKAN_SDK` for a new command prompt.
+Use a separate Windows Git checkout of `mkrupo/DeracinePCVR` on `main`. Install Git, Python 3, and Visual Studio 2022 with the Desktop development with C++ workload, Clang tools, Windows SDK, and CMake tools for Windows. The verified build uses [Vulkan SDK 1.4.363.0](https://vulkan.lunarg.com/sdk/home/). Its installer sets `VULKAN_SDK` for a new command prompt.
 
 From the checkout in a Windows command prompt, run
 
@@ -32,7 +32,7 @@ bash tools/make-release.sh "$(git rev-parse HEAD)"
 
 The packager checks that `build-info.json` matches both the executable and the checkout, then uses the tracked launcher and defaults to create the ZIP and its checksum under `build/release/`. Extract the ZIP to a new folder for testing. Use your own game dump and local copies of any needed system modules.
 
-Windows CI installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds. When a maintainer pushes a version tag, CI builds and attests the versioned ZIP. The publishing job verifies the checksum and attestation before attaching the ZIP and checksum to the release. Versions ending in `-rc.N` publish as prereleases. [Windows CI workflow](https://github.com/mkrupo/DeracinePCVR/blob/vr-improvements/.github/workflows/build-windows.yml)
+Windows CI installs that SDK with its published checksum, uses the same recipe, and uploads `deracine-pcvr-windows-<source SHA>` for successful builds. When a maintainer pushes a version tag, CI builds and attests the versioned ZIP. The publishing job verifies the checksum and attestation before attaching the ZIP and checksum to the release. Versions ending in `-rc.N` publish as prereleases. [Windows CI workflow](https://github.com/mkrupo/DeracinePCVR/blob/main/.github/workflows/build-windows.yml)
 
 Run the existing launcher test from Windows PowerShell for a check using synthetic data.
 

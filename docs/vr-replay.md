@@ -1,6 +1,6 @@
 # Named VR replays
 
-Run the Windows harness from a [source checkout](https://github.com/mkrupo/DeracinePCVR/tree/vr-improvements/tools/vr), with a separate build, an independent game copy, and a disposable copy of the starting save. The examples use US 01.00. When testing 01.01, use its own fully updated game copy and verify that the same inputs reach the intended scene. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory. [Measurements](local-vr-progress.md)
+Run the Windows harness from a [source checkout](https://github.com/mkrupo/DeracinePCVR/tree/main/tools/vr), with a separate build, an independent game copy, and a disposable copy of the starting save. The examples use US 01.00. When testing 01.01, use its own fully updated game copy and verify that the same inputs reach the intended scene. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory. [Measurements](local-vr-progress.md)
 
 ## What the replay changes
 

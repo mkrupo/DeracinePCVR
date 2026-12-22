@@ -1,6 +1,6 @@
 # Déraciné PCVR contributor instructions
 
-Work on `vr-improvements` in the `mkrupo/DeracinePCVR` fork. Use your own Git identity and leave commits local for review. The maintainers of [Stefan’s upstream project](https://github.com/stefan0704/DeracinePCVR) handle their own branches.
+Work on `main` in the `mkrupo/DeracinePCVR` fork. Use your own Git identity and leave commits local for review. The maintainers of [Stefan’s upstream project](https://github.com/stefan0704/DeracinePCVR) handle their own branches.
 
 - Make focused commits. Credit the original author and link the exact revision or pull request when adapting upstream code.
 - Build and run experiments from a separate checkout or test folder with a copy of the starting save. Keep game dumps, firmware, keys, saves, and capture logs out of Git and build artifacts.
