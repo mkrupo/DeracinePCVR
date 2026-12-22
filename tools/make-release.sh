@@ -59,6 +59,7 @@ files = (
     "games/PUT YOUR GAME HERE.txt",
     "pc-vr/launch.ps1",
     "tools/vr/make-logo-overlay.py",
+    "tools/vr/pcvr_pak.py",
     "pc-vr/settings.txt",
     "pc-vr/pkgtool/LICENSE.txt",
     "pc-vr/pkgtool/LibOrbisPkg.dll",

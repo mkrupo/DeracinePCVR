@@ -323,7 +323,21 @@ December 23 follow-up in the separate desktop build `2f2d815` used the same US 0
 
 At frame 760, the same blue threshold of 16 gave median 4 × 4 points in B and 5 × 5 in C. Pixels above 128 increased from 724 to 1,445. Opening flip p95 was 18.26 and 18.34 ms respectively. Check glare before choosing a larger size. D removed 30 intervals from each panel relative to C, but the variable final stall offset the gain on Continue. Time from Continue through 120 flips after stereo was 25.085 s in C and 25.410 s in D. These single passes cannot establish a consistent end-to-end benefit.
 
-**Next checks.** Compare B and C for flicker, clock readability and glare. Compare C and D for the tick, fades and first visible interactive scene. Test a real chapter transition and reload from a copied save. Repeat with a cold cache, slower streaming and US 01.01 before generalizing. If a cue gets cut off, revert the timing change independently. For a larger reduction, timestamp the last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
+The tester ran C then D on RC2 `3b078bd` using separate US 01.00 Quality copies of stage `16_10`, RTX 4080, NVIDIA 621.47, 75% output, 8x MSAA limit, logo skip, 9 m panel and matching 13,815,571-byte cache seeds. Both logs confirm OpenXR focus and cache writes. The tester preferred D’s shorter wait, heard no audio issue and had no clear preference between the two particle sizes. These sessions used temporary lab overlays, separate from the stock RC2 settings.
+
+### Loading overlay prototype
+
+**Local v0.3.0 exploration, outside the v0.2.1 release.** From a source checkout, use a separate US 01.00 game copy with no sibling update or mod folder, a copied save and a trusted locally installed 64-bit Oodle DLL. Close the game before changing settings. Example for the half-second wait with the smaller of the two experimental particle sizes, using Windows PowerShell with Python 3.
+
+```powershell
+py -3 .\tools\vr\make-loading-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll" --size 1.6 --wait 0.5
+```
+
+Omit either argument to leave that part original. Particle choices are `1.6` and `2.2`, delay choices are `1` and `0.5` seconds. The generator verifies the tested base metadata and requested entries. It creates a sibling folder named after the game folder with `-mods` appended. Every launcher using that game path will see those files. To revert or run another trial, move the generated folder aside before the next launch. Keep generated files private. No game archive needs editing.
+
+The diagnostic build `2f2d815` found both files through the existing mod directory lookup. Using the same US 01.00 desktop route and seed as the B–D comparison, the 1.6× and 0.5 s combination measured 9.342 s at frames 441–980 and 22.531 s at 1553–2723. Frame 760 showed 4 × 4 median points. Frame 3400 showed the snowy exterior. The copied save matched after 3,700 inputs. Separately, all size and wait combinations matched the earlier individual files byte for byte where enabled. The logo generator retained its original output. An existing mod folder and the updated 01.01 copy were rejected.
+
+**Next checks.** Repeat with a cold cache, slower streaming and an actual chapter transition. Verify tick, fades, the first visible interactive scene, save and reload. Check the updated game independently before expanding support. For a larger reduction, timestamp the last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
 
 ## Earlier experiments
 
