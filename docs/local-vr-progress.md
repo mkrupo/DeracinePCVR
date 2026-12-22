@@ -233,6 +233,10 @@ Balanced saved 1.29–1.67 ms at the median in this workload. These were desktop
 
 With the cache active from startup, `b1d118d` completed the separate 4,200-frame Balanced classroom replay and reached the classroom at 4130. The item-inspection route finished in both cache states at `41f756c`, but the captures were dark after the pickup. Those runs omitted the recorded view reset. With that notification restored at frame 4821, build `e6d967c` completed both 5,003-frame passes. The inspection panel appeared in both eyes at 4910 and 4980 with the cache off and on. These replays cover startup, the classroom, and item inspection. Sustained headset play is still open.
 
+On December 22, the isolated `e6d967c` headset trial ran US 01.00 at Balanced from the copied night checkpoint on the Valve Index and RTX 4080. The OpenXR session reached focused, and the log confirms 200% render scale, logo skip, and the mapped range cache active from startup. The tester reported that it looked and felt normal. The run lasted 1 minute 36 seconds, included roughly 40 seconds under gameplay load, and exited normally. It wrote an 11,938,681-byte Vulkan driver cache. The busiest five-second report near the end averaged 23.9 rendered FPS. This is a short live smoke check without a matched cache-off run.
+
+A separate US 01.01 desktop smoke check at `ea05769` completed all 4,200 frames at Balanced with the mapped range cache active from startup. Both pipeline caches and GPU buffer copying were off. Both eyes showed the same opening-room viewpoint as the published ZIP check at 4130. This covers startup on the updated game. Longer play and chapter progression with the candidate remain open.
+
 ### Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
