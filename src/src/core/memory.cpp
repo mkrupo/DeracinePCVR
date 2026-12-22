@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <cstdlib>
 #include "common/alignment.h"
 #include "common/assert.h"
 #include "common/debug.h"
@@ -10,6 +11,7 @@
 #include "common/elf_info.h"
 #include "core/emulator_settings.h"
 #include "core/file_sys/fs.h"
+#include "core/guest_cpu/guest_memory_validation_cache.h"
 #include "core/libraries/kernel/memory.h"
 #include "core/libraries/kernel/orbis_error.h"
 #include "core/libraries/kernel/process.h"
@@ -109,6 +111,18 @@ u64 MemoryManager::ClampRangeSize(VAddr virtual_addr, u64 size) {
         return 0;
     }
 
+    static const bool cache_ranges = [] {
+        const char* setting = std::getenv("SHADPS4_MAPPED_RANGE_CACHE");
+        const bool enabled = setting && setting[0] == '1';
+        LOG_INFO(Render_Vulkan, "Mapped range cache enabled: {}", enabled);
+        return enabled;
+    }();
+    static thread_local GuestCpu::GuestMemoryValidationCache mapped_ranges;
+    if (cache_ranges &&
+        mapped_ranges.Contains(this, mapping_generation.Load(), virtual_addr, size, 0)) {
+        return size;
+    }
+
     std::shared_lock lk{mutex};
     if (vma_map.empty() || !IsValidMapping(virtual_addr)) {
         return 0;
@@ -122,6 +136,12 @@ u64 MemoryManager::ClampRangeSize(VAddr virtual_addr, u64 size) {
     const auto& first_area = vma->second;
     if (virtual_addr < first_area.base || virtual_addr >= first_area.base + first_area.size) {
         return 0;
+    }
+    if (cache_ranges) {
+        // Cache only positive containment in a single mapped VMA. Guest byte copies
+        // still validate and read the backing under their normal shared lock.
+        mapped_ranges.Store(this, mapping_generation.Load(), first_area.base,
+                            first_area.base + first_area.size, 0);
     }
     u64 clamped_size = first_area.base + first_area.size - virtual_addr;
     VAddr expected_next_base = first_area.base + first_area.size;
