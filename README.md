@@ -26,6 +26,6 @@ Balanced and Quality send 75% of each rendered dimension to OpenXR by default. C
 
 ## Project
 
-[Release roadmap](docs/roadmap.md) · [Performance findings](docs/local-vr-progress.md) · [Contributor workflow](AGENTS.md) · [License and credits](THIRD-PARTY-NOTICES.md)
+[Release roadmap](docs/roadmap.md) · [Performance findings](docs/local-vr-progress.md) · [Loading experiments](docs/local-vr-progress.md#loading-screen-experiments) · [Contributor workflow](AGENTS.md) · [License and credits](THIRD-PARTY-NOTICES.md)
 
 Built on Stefan’s Déraciné adaptation, bigmak94’s AstroQuest OpenXR bridge, and shadPS4. [Déraciné upstream](https://github.com/stefan0704/DeracinePCVR) · [AstroQuest](https://github.com/bigmak94/AstroQuest) · [shadPS4](https://github.com/shadps4-emu/shadPS4)

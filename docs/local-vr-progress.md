@@ -15,9 +15,11 @@ Local v0.2.1-rc.2 ZIP from `3b078bd`, SHA-256 `fc619b18f2db74e176f9a1885ad41c78a
 1. US 01.01 Balanced, logos shown, 4200 frames. Frame 4130 showed the classroom.
 2. US 01.00 Quality, logo skip, 4820 frames on the fixed night route. Captures at 4530 and 4750 matched the earlier exterior viewpoint. The test wrapper stopped early. The emulator continued through the final input and a separate monitor closed the lab window and verified the results. The wrapper exit is unverified.
 
-These are desktop checks. RC2 still needs headset testing and a new chapter save followed by quit and reload.
+The same RC2 ZIP also passed two player-reported US 01.00 Quality headset sessions on the RTX 4080 with NVIDIA 621.47. Both logs identify `3b078bd`, OpenXR focus, 2880 × 3240 base resolution per eye, 2160 × 2432 output, a 9 m panel, logo skip and automatic mapped range reuse. The local profile requested 8x MSAA. The first run started without a driver cache and saved 13,774,793 bytes. The relaunch seeded exactly that size and wrote 13,815,571 bytes on exit. The last periodic frame reports were at 491 and 100 seconds respectively.
 
-Loading experiments stayed in a separate checkout. On US 01.00 Quality, doubling the loading widget dimensions left the lettering nearly unchanged. A full-resolution headset panel gave little visible improvement. Reducing both streaming budgets to 2 ms extended Continue from 23.73 to 31.95 seconds on a Chapter 5 desktop replay. Raising them to 8 ms in an earlier pair did not shorten the frame count. The exact readiness time remains unknown. Keep the original loading visuals, audio and timing.
+The tester reported successful play and relaunch. The copied profile advanced from stage `15_20` before testing to `16_10` after both runs. No snapshot between sessions establishes which run wrote the new stage. US 01.01 headset progression on RC2 remains open.
+
+See [loading screen experiments](#loading-screen-experiments) for the separate visual and timing trials. None of those changes shipped in RC2.
 
 ## Compatibility
 
@@ -224,7 +226,7 @@ Isolated `f6a89a8` used the existing generation-checked guest validation cache t
 
 The off → on Windows pair used the same US 01.00 Quality fixed exterior, checkpoint, driver, and settings as above. Both 4,820-frame passes reached the exterior. Frame-only median / p95 was 33.99 / 37.76 ms off and 30.52 / 33.48 ms on. The camera angles differed at both stereo checkpoints. The enabled run averaged about 138 fewer draws per frame near the measurement window, so the pair cannot establish a frame-time gain. The attempted reverse order at `1021b87` used the same renderer source and crashed in `nvoglv64.dll` at replay frame 3539 with the cache enabled. It ended before the control started. The cache remains experimental and the driver crash cause is unconfirmed.
 
-Validation mode at `5d653dc` checked proposed hits against the mapped VMA under the lock when the mapping generation remained the same. It always returned the original calculation. All 4,820 frames completed with no mismatch or crash, and both stereo checkpoints matched the off pass. This covers the validation mode. The enabled path still needs a matched timing comparison and a stability check.
+Validation mode at `5d653dc` checked proposed hits against the mapped VMA under the lock when the mapping generation remained the same. It always returned the original calculation. All 4,820 frames completed with no mismatch or crash, and both stereo checkpoints matched the off pass. This covered validation mode only. The following runs measured the enabled path.
 
 Isolated build `532fa72` left the cache off through the first exterior capture, then switched within each 4,820-frame run. The two runs used off → on → on → off and on → off → off → on over frames 4581–4744. The comparison omits the first five intervals per 41-frame block, leaving 72 intervals per cache state in each run. Both stereo views stayed fixed within each run. The runs landed at different camera angles before the first switch, while the cache was still off in both.
 
@@ -233,9 +235,9 @@ Isolated build `532fa72` left the cache off through the first exterior capture, 
 | Off → on → on → off | 31.99 / 33.48 → 30.60 / 33.09 ms | 31.91 → 30.74 ms |
 | On → off → off → on | 33.61 / 35.05 → 32.15 / 33.93 ms | 33.64 → 32.26 ms |
 
-The cache saved about 1.4 ms at the median in both fixed views. Both runs completed without a crash. This measures a gain in the stationary exterior. The earlier driver crash preceded this activation window, so startup and ordinary-play stability remain open.
+The cache saved about 1.4 ms at the median in both fixed views. Both runs completed without a crash. This measures a gain in the stationary exterior. The earlier driver crash preceded this activation window, so these runs could not test that failure.
 
-A same-build off → on retest left the selected state active from startup. Both passes completed the route, including the frame that had crashed, and both stereo checkpoints matched across passes. In frames 4581–4744 the median / p95 went from 33.77 / 35.59 ms to 32.60 / 34.54 ms. The earlier crash did not recur in this pair. Balanced, longer play, and headset behavior remain unverified for this candidate.
+A same-build off → on retest left the selected state active from startup. Both passes completed the route, including the frame that had crashed, and both stereo checkpoints matched across passes. In frames 4581–4744 the median / p95 went from 33.77 / 35.59 ms to 32.60 / 34.54 ms. The earlier crash did not recur in this pair. See [RC2 checks](#v021-release-candidate) for subsequent headset and Balanced coverage.
 
 Balanced build `7147e11` used the same US 01.00 night checkpoint and the verified logos-shown menu prefix, then held the exterior pose from frame 5634 through 5964. Both caches and GPU buffer copying were off, and the Quality pool and reserve were inactive. Both gate orders finished, and stereo views were stationary at frames 5674 and 5894 within each run. As in the Quality test, each run settled at a different camera angle before its first switch. Cache phases covered frames 5725–5888, with 72 intervals per cache state after dropping the first five per 41-frame block.
 
@@ -252,7 +254,62 @@ On December 22, the isolated `e6d967c` headset trial ran US 01.00 at Balanced fr
 
 A separate US 01.01 desktop smoke check at `ea05769` completed all 4,200 frames at Balanced with the mapped range cache active from startup. Both pipeline caches and GPU buffer copying were off. Both eyes showed the same opening-room viewpoint as the published ZIP check at 4130. This covers startup on the updated game. Longer play and chapter progression with the candidate remain open.
 
-### Earlier experiments
+## Loading screen experiments
+
+**Status.** The 9 m panel is in the launcher. Everything below was tested separately from RC2. The diagnostic commits are local identifiers and may be absent from a clone. No game assets, saves, overlays or raw traces are required to read these findings. Use a separate game copy and a copied checkpoint for any reproduction.
+
+### What draws the image
+
+- **Depth.** In `src/src/core/vr/openxr_host.cpp`, search for `panel.pose.position.z`. OpenXR shows one half of a finished side-by-side image to both eyes. Increasing the distance also increases the physical width and height in proportion. This changes perceived depth while preserving angular size and pixel count.
+- **Stars.** The US 01.00 loading clock actor `o2070_LoadingClock_BP` references the particle effect `Sfx/particle/16010_NowLoadingWatch_OverAllEffect`. Its materials reference `Sfx/tex/flare` (128 × 128) and `Sfx/tex/flare_soft` (256 × 256). The point sizes observed below make larger texture files a low priority. A global material edit could affect unrelated scenes.
+- **Clock and date.** The shared level `Maps/Master/m00/m00_90_00_00_PL` references the clock actor and `NowLoadingFront_BP`. The clock already uses a skeletal mesh. `NowLoadingFrontWidget` references text blocks, `MgsFont_Caption` and a separate second-hand icon. A single background replacement cannot improve all three. Other loading variants and game versions may use different paths.
+
+### Visual trials
+
+US 01.00, RTX 4080, NVIDIA 621.47, Quality at 300%, 75% output unless stated, 60 FPS cap, 8x MSAA limit, logo skip, mapped range reuse, depth image reuse and Vulkan driver cache on. Serialized preload and GPU buffer copying were off.
+
+1. **Headset output.** SteamVR build `2d8f51a` used stage `15_20` and identical 11,002,409-byte cache seeds. Normal 2160 × 2432 per eye ran first, then 2880 × 3248 on panels only. Both returned to normal gameplay output. The tester saw at most a slight improvement. From accepted panel to first successful stereo submission, pre-menu took 10.846 and 10.840 s, Continue 23.049 and 22.625 s. Leave the swapchain alone.
+2. **Widget canvas.** Desktop build `2f2d815` used the first 3,700 inputs of the Quality night recording from a copy of stage `15_20` with a 10,492,462-byte driver cache seed. After a normal signal trace, changing only DrawSize from 1920 × 1200 to 3840 × 2400 removed the usual rise in 1920 × 1200 target binds during Continue. The date and time looked unchanged. Mean absolute green-channel differences in the 5760 × 3240 left capture at x 1080–1709, y 1920–2089 were 0.012, 0.115 and 0.280 on a 0–255 scale at frames 2000, 2350 and 2610. Capture schedules and profiling differed. A new trial needs higher glyph rasterization density at the same apparent size, including both date positions during animation.
+3. **Particle size.** The same desktop build, route and seed ran a fresh control followed by a local 1.6× particle size trial. Only the first two components of the five GPU emitters’ `MiscScale` and three present `MiscBias` vectors changed in effect 16010. This scales the rendered points without replacing the texture. Captures were at 640, 760, 880, 2350 and 3400. Both replays completed and preserved the copied saves.
+
+At frame 760, count eight-connected regions with blue above 16 in the left half of the 5760 × 3240 left capture, excluding the top 80 rows. Both runs had 260 regions. Median bounding boxes grew from 3 × 3 to 4 × 4 pixels. At blue above 128, total bright pixels rose from 244 to 946. At frame 880 the lower threshold gave 360 and 361 regions respectively. At 2350, stars beside the clock also grew. These snapshots establish a shared effect and increased brightness. They cannot establish reduced flicker, sharper lettering or improved headset comfort.
+
+### Where loading time goes
+
+To reproduce the timing probe, timestamp transitions of `hmd_frame.is_2d_sbs` at entry to `Presenter::PrepareHmdFrame` in `src/src/video_core/renderer_vulkan/vk_presenter.cpp`. Use the monotonic flip clock and frame ID. Measure from the first 2D frame to the next stereo frame. Sample cumulative guest file reads every 30 frames and at transitions. Read durations on different threads can overlap. A return to stereo can precede a visible scene, so check the captures as well. Desktop and headset endpoints differ.
+
+The following desktop pairs used the same `2f2d815` setup and seeded cache as the widget trial. Each changed both `s.AsyncLoadingTimeLimit` and `s.LevelStreamingActorsUpdateTimeLimit` in the isolated game copy, then restored normal settings for the control. The generated engine configuration confirmed the requests. Both runs in the first pair captured frame 3400. The second pair also captured 2610 and 2730.
+
+| Run order | Pre-menu intervals | Continue frames | Continue intervals | Continue seconds |
+| --- | ---: | --- | ---: | ---: |
+| 8 ms | 627 | 1552–2809 | 1257 | 23.869 |
+| Normal | 627 | 1553–2810 | 1257 | 24.192 |
+| 2 ms | 626 | 1552–3362 | 1810 | 31.945 |
+| Normal | 626 | 1552–2810 | 1258 | 23.733 |
+
+At 8 ms, bulk reads ended roughly four seconds earlier with no change in interval count. At 2 ms the panel lasted longer and both eyes were still black at 3400. A separate 2 ms signal trace showed the exterior by 3680. Both normal controls needed separate checks after their wrappers exited. Completion logs, captures, cache writes and copied saves were verified. The timing is consistent with both scripted waits and a loading dependency. A quiet file trace cannot identify the last readiness event.
+
+**Shader stalls.** The normal signal trace spanned Continue frames 1550–2809. Over the final 60 flip intervals (3.624 s), GPU command processor shader and graphics pipeline spans covered 1.065 s after merging overlaps. Within 969 ms of shader compilation, 859 ms went into translation, including 322 ms for SSA preparation and rewrite and 240 ms for early IR passes. The largest flip gap ended at 2786 and lasted 930 ms. Use [compile trace analysis](vr-replay.md#attribute-the-baseline-hitch) with `--start-frame 1551 --end-frame 2809` for that gap. The slower streaming trace had only 137 shader modules in its final 60 intervals versus 545 normally. Compare matching shader inputs and viewpoints before attributing changes to compilation. See the [earlier trials](#earlier-experiments) before revisiting SSA.
+
+### One-second delay trial
+
+The loading level's event graph contains a literal 2.0 s `Delay` near `CheckLoadingType` as well as separate fade-related delays. For the timing trials, the only level change was the literal duration in a temporary local override of `m00_90_00_00_PL`. The two particle trials used the effect settings described above. No playback rate, sound file, fade configuration or readiness check was edited. Do not assume that this wait is disposable or that it controls every transition.
+
+Run order below includes the particle comparison above. Each run used `2f2d815`, the same 3,700 inputs, copied stage `15_20`, cache seed and five capture frames. Each completed with unchanged copied saves. The last capture showed the snowy exterior. The last column uses flip timestamps from Continue through 60 intervals before the first stereo frame, excluding the variable burst of compilation near the end.
+
+| Local condition | Opening frames | Seconds | Continue frames | Seconds | Continue excluding last 60 intervals (s) |
+| --- | --- | ---: | --- | ---: | ---: |
+| Original, 2 s | 444–1070 | 10.842 | 1552–2811 | 24.618 | 20.118 |
+| Larger particles, 2 s | 441–1067 | 10.850 | 1552–2813 | 24.091 | 20.121 |
+| Original particles, 2.5 s | 442–1098 | 11.359 | 1552–2843 | 24.126 | 20.650 |
+| Original particles, 1 s | 442–1009 | 9.835 | 1552–2751 | 23.314 | 19.138 |
+| Larger particles, 1 s | 441–1006 | 9.809 | 1553–2752 | 22.986 | 19.124 |
+
+Adding half a second added 30 opening and 32 Continue intervals. Reducing the delay by one second removed 59 and 60 intervals respectively. The longer setting still had a shorter total Continue time than the control, illustrating why a single wall-time comparison can mislead. Budget about one second per observed panel on this route. This does not show faster asset loading.
+
+**Before considering an option**, compare the original against the combined trial on a headset. Check star flicker and glare, both date positions, the clock tick and fade through the first visible interactive scene. Test a real chapter transition and reload from a copied save. Repeat with a cold cache, slower streaming and US 01.01 before generalizing. If a cue gets cut off, revert the timing change independently. For a larger reduction, timestamp the actual last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
+
+## Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
 - Render scale. On the earlier US 01.00 baseline (`8cd99db`, twelve 120-frame reports), Balanced → Quality buffer preparation averaged 6.39 → 6.34 ms while textures rose from 3.28 to 5.42 ms. Later traces linked the increase to descriptor misses and image bookkeeping, including depth-alias retirement.
