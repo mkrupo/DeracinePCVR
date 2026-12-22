@@ -307,7 +307,23 @@ Run order below includes the particle comparison above. Each run used `2f2d815`,
 
 Adding half a second added 30 opening and 32 Continue intervals. Reducing the delay by one second removed 59 and 60 intervals respectively. The longer setting still had a shorter total Continue time than the control, illustrating why a single wall-time comparison can mislead. Budget about one second per observed panel on this route. This does not show faster asset loading.
 
-**Before considering an option**, compare the original against the combined trial on a headset. Check star flicker and glare, both date positions, the clock tick and fade through the first visible interactive scene. Test a real chapter transition and reload from a copied save. Repeat with a cold cache, slower streaming and US 01.01 before generalizing. If a cue gets cut off, revert the timing change independently. For a larger reduction, timestamp the actual last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
+### Larger particles and shorter waits
+
+Two private headset trials ran in order on RC2 `3b078bd`, US 01.00, stage `16_10`, Quality, RTX 4080, NVIDIA 621.47, 9 m panel, 8x MSAA limit, logo skip, 75% output and identical 13,815,571-byte driver cache seeds. A used the original settings. B used 1.6× particle size and the 1 s delay. Both reached OpenXR focus and saved the driver cache on exit. The player preferred B and described the transition as smoother. Both variables changed together. Periodic headset reports span multiple scenes and cannot establish a frame pacing gain.
+
+**Texture scope.** The two flare materials are also referenced by `Sfx/particle/02020_ConversationSpirit_Loop`. A global texture substitution can change other scenes. For custom artwork, isolate the material reference in the loading effect first and check the new sprite at its final pixel footprint. The 128 × 128 flare is stored as PF_DXT5 and the 256 × 256 soft flare as PF_DXT1 in the US 01.00 copy. No texture replacement was tested.
+
+December 23 follow-up in the separate desktop build `2f2d815` used the same US 01.00 Quality setup, RTX 4080, NVIDIA 621.47, 10,492,462-byte seed, stage `15_20`, 3,700 inputs and five captures as the one-second trial. One pass per condition ran in the order shown. All three reached the snowy exterior at frame 3400 and preserved the copied saves. Durations use 2D entry to stereo. The last column stops 60 flips before stereo.
+
+| Test | Size and wait | Opening frames | Seconds | Continue frames | Seconds | Continue excluding last 60 intervals (s) |
+| --- | --- | --- | ---: | --- | ---: | ---: |
+| B repeat | 1.6×, 1 s | 442–1007 | 9.801 | 1552–2752 | 22.875 | 19.108 |
+| C | 2.2×, 1 s | 440–1007 | 9.827 | 1551–2752 | 22.893 | 19.132 |
+| D | 2.2×, 0.5 s | 440–977 | 9.309 | 1551–2722 | 22.987 | 18.630 |
+
+At frame 760, the same blue threshold of 16 gave median 4 × 4 points in B and 5 × 5 in C. Pixels above 128 increased from 724 to 1,445. Opening flip p95 was 18.26 and 18.34 ms respectively. Check glare before choosing a larger size. D removed 30 intervals from each panel relative to C, but the variable final stall offset the gain on Continue. Time from Continue through 120 flips after stereo was 25.085 s in C and 25.410 s in D. These single passes cannot establish a consistent end-to-end benefit.
+
+**Next checks.** Compare B and C for flicker, clock readability and glare. Compare C and D for the tick, fades and first visible interactive scene. Test a real chapter transition and reload from a copied save. Repeat with a cold cache, slower streaming and US 01.01 before generalizing. If a cue gets cut off, revert the timing change independently. For a larger reduction, timestamp the last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
 
 ## Earlier experiments
 

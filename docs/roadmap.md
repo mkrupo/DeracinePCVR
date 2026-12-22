@@ -14,7 +14,7 @@ Use US 01.00 and a route verified with logo skip enabled for routine performance
 
 Start with the [visual findings and timing table](local-vr-progress.md#loading-screen-experiments) and the [replay guide](vr-replay.md). The trial overrides are local. A fresh clone includes the evidence summary and reproduction parameters. It does not include game data, private recordings or experimental binaries.
 
-1. **Check the two promising changes in VR.** A wider particle effect reached the opening stars and the clock surround. A shorter scripted wait saved about one second per observed panel in desktop replay. Keep the two changes independently reversible. Verify brightness, flicker, clock audio, fades and chapter progression before considering an opt-in feature.
+1. **Compare one setting at a time in VR.** The player preferred 1.6× particles with a 1 s wait to the original. [The next comparisons](local-vr-progress.md#larger-particles-and-shorter-waits) isolate 2.2× particles and a 0.5 s wait. Check glare near the clock, flicker, clock audio, fades and chapter progression. Keep the two settings independently reversible. A global flare replacement could also change conversation scenes.
 2. **For sharper text**, test glyph rendering at higher density while holding layout and apparent size fixed. A larger widget canvas and higher headset output alone gave little benefit. The clock already uses a 3D model. A different pose or blue aura would require checking each transition and is still a design idea.
 3. **For shorter loads**, measure game readiness and animation completion together. Larger streaming budgets did not shorten the measured frame count. A change that only shifts a stall into the first gameplay frames is not a win.
 
