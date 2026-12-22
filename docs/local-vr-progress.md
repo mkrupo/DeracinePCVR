@@ -4,6 +4,14 @@ The published baseline is v0.2.0 at `408ecc2`. GitHub Actions built the Windows 
 
 These desktop timings came from one Windows PC. Use the same game version, build, save, scene, settings, and frame range when comparing a change. Replay completion confirms input delivery. Captures confirm what the game actually did. Test headset pacing separately. [Replay guide](vr-replay.md)
 
+## v0.2.1 release candidate
+
+`0c1da53` enables mapped range reuse through the launcher on Balanced and Quality for the two verified US builds. The [fixed-view tests](#mapped-range-cache-trial) saved roughly 1.2–1.7 ms at the median on the test PC. Heavy scenes can still miss 60 FPS. Guest byte copies retain their original validation and lock. All presets include `c89f1f6`, which preserves the original mapping type when protection changes merge adjacent areas.
+
+Earlier local RC1 `6861c81` used an explicit cache override. Two US 01.00 Quality OpenXR sessions ran with the cache active at 300% and 75% output. Both exited normally and wrote driver caches. The player reported chapter progression after relaunch. This does not cover US 01.01 chapter progression or the repackaged candidate.
+
+Loading experiments stayed in a separate checkout. On US 01.00 Quality, doubling the loading widget dimensions left the lettering nearly unchanged. A full-resolution headset panel gave little visible improvement. Reducing both streaming budgets to 2 ms extended Continue from 23.73 to 31.95 seconds on a Chapter 5 desktop replay. Raising them to 8 ms in an earlier pair did not shorten the frame count. The exact readiness time remains unknown. Keep the original loading visuals, audio and timing.
+
 ## Compatibility
 
 | Version | Evidence |

@@ -42,6 +42,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps
 
 The Windows build runs these checks before compiling. For release validation, use a separate extraction of the exact ZIP for each game version. Start with packaged settings and a copy of the starting save. Verify launch, Continue, a new chapter save, normal quit and reload. Record the ZIP hash, build SHA and any overrides alongside the results. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback.
 
+## Mapped range cache
+
+Starting with v0.2.1, the launcher enables the cache on Balanced and Quality for CUSA11919 01.00 and 01.01. Default leaves it off. To compare the same preset without the cache, add `env=SHADPS4_MAPPED_RANGE_CACHE=0` to `pc-vr/settings.txt` and restart. Remove the line to restore the preset. The emulator keeps this cache in memory. There is no cache file to delete.
+
 ## Optional opening-logo skip
 
 Generate the local overlay from a complete extracted CUSA11919 01.00 or 01.01 dump. Run the included tool from the Windows package directory with 64-bit Python and a compatible Oodle DLL already installed on your PC. Replace the example paths with your own.

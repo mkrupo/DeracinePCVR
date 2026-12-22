@@ -12,7 +12,9 @@ Play FromSoftware’s PSVR adventure on Windows with an OpenXR headset and two m
 2. Put your own Déraciné dump in `games/`. Use the complete extracted folder containing `eboot.bin` or a base-game PKG.
 3. Start your headset runtime and run `Play Deracine VR.bat`. The ZIP starts on **Default**. We recommend selecting **Balanced** for your first session, then clicking **Play**.
 
-Version 0.2.0 supports **US Déraciné (CUSA11919) 01.00 and 01.01**. Both versions reached the classroom on desktop with the published ZIP and passed short Index sessions on the release candidate. The EU edition (CUSA11747) is open to testers. [Compatibility and test coverage](docs/local-vr-progress.md#compatibility)
+**v0.2.1 release candidate.** Balanced and Quality now reuse validated memory ranges to reduce CPU work in busy scenes. A memory protection fix also applies to Default. Loading visuals and timing are unchanged. [Test results and limits](docs/local-vr-progress.md#v021-release-candidate)
+
+Published version 0.2.0 supports **US Déraciné (CUSA11919) 01.00 and 01.01**. Both versions reached the classroom on desktop with the published ZIP and passed short Index sessions on the release candidate. The EU edition (CUSA11747) is open to testers. [Compatibility and test coverage](docs/local-vr-progress.md#compatibility)
 
 | Preset | What it does |
 | --- | --- |
