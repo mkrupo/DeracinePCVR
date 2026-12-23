@@ -261,7 +261,7 @@ A separate US 01.01 desktop smoke check at `ea05769` completed all 4,200 frames 
 ### What draws the image
 
 - **Depth.** In `src/src/core/vr/openxr_host.cpp`, search for `panel.pose.position.z`. OpenXR shows one half of a finished side-by-side image to both eyes. Increasing the distance also increases the physical width and height in proportion. This changes perceived depth while preserving angular size and pixel count.
-- **Stars.** The US 01.00 loading clock actor `o2070_LoadingClock_BP` references the particle effect `Sfx/particle/16010_NowLoadingWatch_OverAllEffect`. Its materials reference `Sfx/tex/flare` (128 × 128) and `Sfx/tex/flare_soft` (256 × 256). The point sizes observed below make larger texture files a low priority. A global material edit could affect unrelated scenes.
+- **Stars.** The US 01.00 loading clock actor `o2070_LoadingClock_BP` references both `Sfx/particle/16010_NowLoadingWatch_OverAllEffect` and `16011_NowLoadingWatch_OverAllEffect_Reverse`. Their materials reference `Sfx/tex/flare` (128 × 128) and `Sfx/tex/flare_soft` (256 × 256). The point sizes observed below make larger texture files a low priority. A global material edit could affect unrelated scenes.
 - **Clock and date.** The shared level `Maps/Master/m00/m00_90_00_00_PL` references the clock actor and `NowLoadingFront_BP`. The clock already uses a skeletal mesh. `NowLoadingFrontWidget` references text blocks, `MgsFont_Caption` and a separate second-hand icon. A single background replacement cannot improve all three. Other loading variants and game versions may use different paths.
 
 ### Visual trials
@@ -327,17 +327,54 @@ The tester ran C then D on RC2 `3b078bd` using separate US 01.00 Quality copies 
 
 ### Loading overlay prototype
 
-**Local v0.3.0 exploration, outside the v0.2.1 release.** From a source checkout, use a separate US 01.00 game copy with no sibling update or mod folder, a copied save and a trusted locally installed 64-bit Oodle DLL. Close the game before changing settings. Example for the half-second wait with the smaller of the two experimental particle sizes, using Windows PowerShell with Python 3.
+**Local v0.3.0 exploration, outside the v0.2.1 release.** From a source checkout, use a separate US 01.00 or fully merged 01.01 game copy with no sibling update or mod folder, a copied save and a trusted locally installed 64-bit Oodle DLL. Close the game before changing settings. Example for the half-second wait with both directions at 2.2×, using Windows PowerShell with Python 3.
 
 ```powershell
-py -3 .\tools\vr\make-loading-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll" --size 1.6 --wait 0.5
+py -3 .\tools\vr\make-loading-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll" --size 2.2 --past-size 2.2 --wait 0.5
 ```
 
-Omit either argument to leave that part original. Particle choices are `1.6` and `2.2`, delay choices are `1` and `0.5` seconds. The generator verifies the tested base metadata and requested entries. It creates a sibling folder named after the game folder with `-mods` appended. Every launcher using that game path will see those files. To revert or run another trial, move the generated folder aside before the next launch. Keep generated files private. No game archive needs editing.
+Use `--size` for opening and future particles, `--past-size` for reverse particles and `--wait` for the shared scripted wait. Omitted options retain the original behavior. Earlier commands that specify only `--size` still leave the reverse effect alone. Particle choices are `1.6` and `2.2`, delay choices are `1` and `0.5` seconds. The generator verifies the tested game metadata and requested entries. It creates a sibling folder named after the game folder with `-mods` appended. Every launcher using that game path will see those files. To revert or run another trial, move the generated folder aside before the next launch. Keep generated files private. No game archive needs editing.
 
-The diagnostic build `2f2d815` found both files through the existing mod directory lookup. Using the same US 01.00 desktop route and seed as the B–D comparison, the 1.6× and 0.5 s combination measured 9.342 s at frames 441–980 and 22.531 s at 1553–2723. Frame 760 showed 4 × 4 median points. Frame 3400 showed the snowy exterior. The copied save matched after 3,700 inputs. Separately, all size and wait combinations matched the earlier individual files byte for byte where enabled. The logo generator retained its original output. An existing mod folder and the updated 01.01 copy were rejected.
+The diagnostic build `2f2d815` found both files through the existing mod directory lookup. Using the same US 01.00 desktop route and seed as the B–D comparison, the 1.6× and 0.5 s combination measured 9.342 s at frames 441–980 and 22.531 s at 1553–2723. Frame 760 showed 4 × 4 median points. Frame 3400 showed the snowy exterior. The copied save matched after 3,700 inputs. Separately, all size and wait combinations matched the earlier individual files byte for byte where enabled. The logo generator retained its original output. The first prototype refused an existing mod folder and only accepted US 01.00.
 
-**Next checks.** Repeat with a cold cache, slower streaming and an actual chapter transition. Verify tick, fades, the first visible interactive scene, save and reload. Check the updated game independently before expanding support. For a larger reduction, timestamp the last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
+#### Past and future particles
+
+On December 23, two desktop runs from the published v0.2.1 ZIP (`cb6caba`) used private overlays, US 01.00, a copied stage `16_20` save, RTX 4080, NVIDIA 621.47, Quality 300%, 100% output setting, 8× MSAA limit, 60 FPS cap and logo skip. Each fresh extraction started without a saved Vulkan driver cache. OS and vendor caches were uncontrolled. Both ran the same 3,700 inputs through Continue into the library and preserved the copied save. D ran first (2.2× opening and future, 0.5 s wait). The next run also applied 2.2× to effect 16011.
+
+At frame 2350 the median width of gold points rose from 2 to 4 pixels (133 and 138 regions). At frame 760 the opening median was 5 pixels in both. Use the first 2880 columns of the 5760 × 3240 left source, rows 0–1879, excluding columns 1050–1789. Count eight-connected regions with red above 50 and both dimensions at most 30 pixels. This measures a different threshold from the earlier blue comparison. Runtime benefit and headset readability remain unmeasured.
+
+The three files from `--size 2.2 --past-size 2.2 --wait 0.5` matched the replay files byte for byte from both US copies. Unit tests cover the 27 combinations. A 01.01 reverse transition still needs a play check.
+
+#### Clock and date density
+
+The loading mesh `o2070` references the same `i0500_Inst` body material as the item model `i0500`. The two meshes reference different glass materials. The loading glass `i0500_glass` references 2048 × 2048 color, mask, normal and roughness maps. The 256 × 256 flare does not determine dial detail. Texture dimensions alone cannot establish the resolution of the face in the rendered image. Leave shared materials alone.
+
+The desktop trials below used the same US 01.00 stage, ZIP, hardware, settings, cache policy and 3,700 inputs as the two-color run above. Both effects stayed at 2.2× and the wait at 0.5 s. Capture source frames 1900, 2100, 2350 and 2600 plus frame 3400 after the panel. `Presenter::PrepareHmdFrame` reads back the source before final headset composition. `openxr_host.cpp` uses half the swapchain width and the full height on one panel visible to both eyes. Desktop captures cannot verify headset sharpness.
+
+1. In a separate lab overlay, change `NowLoadingFront_BP` DrawSize to 3840 × 2400 and halve the front actor root scale in `m00_90_00_00_PL` from 0.05 to 0.025. Double the canvas slot offsets and dimensions in `NowLoadingFrontWidget`, including both copies of the layout. Set the ten text block font sizes explicitly to 48. Frame 1900 shifted the date by about 355 source pixels.
+2. Repeat the two-color control with unchanged typography. Scaling only the horizontal position keys and tangents in the 20 transform sections in the next trial left the same offset.
+3. In the final trial scale the corresponding 20 compiled curve copies as well. Keep key times, other transform channels and audio unchanged. All four runs completed and preserved the copied saves. At frame 2350 the two time labels occupied x 720–986 and 1247–1512 in the control, 718–987 and 1245–1514 in the final trial. Count columns with at least 11 green values above 105 in rows 2010–2079 of the left half, grouping gaps up to 40 columns and ignoring groups of 20 columns or fewer.
+
+In rows 1915–2086 of that half, keep eight-connected regions larger than 120 pixels with green above 75. At frame 2350 mean green in the selection rose from 135.0 to 150.5 on a 0–255 scale. Mean green gradient magnitude (central differences) fell from 51.3 to 48.4. This threshold can include particles and ornamentation. The result supports a brightness change. It leaves perceived sharpness open.
+
+This lab overlay modifies the same level as the wait setting. A future generator must compose the two changes before packing. It also needs separate verification of the larger widget package. The particle tool only handles single-block entries.
+
+#### Empty Vulkan driver cache comparison
+
+The two US copies had identical effect and level entries, including their export data. After verifying both pairs of hashes, a trial accepted the merged 01.01 metadata as well. These four desktop runs used diagnostic `2f2d815` in the order shown, RTX 4080, NVIDIA 621.47, Quality at 300%, 75% output, 8x MSAA limit, logo skip, mapped range reuse and fresh user folders with no saved Vulkan driver cache. The OS and vendor caches were not cleared. Each run replayed the same 3,700 inputs from a copy of the US 01.00 stage `15_20` save and preserved the copied files. Frame 3400 showed the snowy exterior in each run.
+
+| US build and condition | Opening frames | Seconds | Continue frames | Seconds | Continue through 120 more flips (s) |
+| --- | --- | ---: | --- | ---: | ---: |
+| 01.00 original | 441–1066 | 11.009 | 1551–2809 | 24.377 | 26.657 |
+| 01.00 D | 441–978 | 9.526 | 1550–2718 | 22.612 | 24.960 |
+| 01.01 original | 442–1068 | 11.002 | 1550–2810 | 24.870 | 27.287 |
+| 01.01 D | 443–977 | 9.535 | 1551–2719 | 22.961 | 25.468 |
+
+D used 2.2× particles and a 0.5 s wait. The original ran first in both pairs, and the final stalls vary. The observed reduction persisted 120 flips beyond stereo. These runs do not establish when the player first gains control or validate new chapter saves.
+
+A subsequent US 01.00 stress replay used D with both streaming budgets reduced to 2 ms and the earlier 10,492,462-byte driver cache seed. With the same desktop build, hardware and route, pre-menu ran from frame 441 to 979 (9.368 s) and Continue from 1551 to 3429 (31.904 s). Frame 3680 showed the snowy exterior. The copied save still matched. A shorter scripted delay did not prevent the panel extending under slower streaming. Do not promise a fixed saving.
+
+**Next checks.** Test a chapter transition and reload in the headset, especially on 01.01. Verify tick, fades and the first visible interactive scene. For a larger reduction, timestamp the last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
 
 ## Earlier experiments
 

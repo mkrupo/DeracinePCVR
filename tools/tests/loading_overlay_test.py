@@ -1,6 +1,7 @@
 """Exercise the local loading prototype without a game, decoder or Windows runtime."""
 
 import importlib.util
+from itertools import product
 from pathlib import Path
 import struct
 import sys
@@ -19,7 +20,9 @@ class LoadingTest(unittest.TestCase):
     def test_independent_controls(self):
         def read(pak, decoder, stem, hashes):
             data = bytearray(45000)
-            if stem == loading.EFFECT:
+            if stem in (loading.EFFECT, loading.REVERSE):
+                expected = loading.EFFECT_HASHES if stem == loading.EFFECT else loading.REVERSE_HASHES
+                self.assertEqual(hashes, expected)
                 for i in loading.SIZE_OFFSETS:
                     struct.pack_into("<ff", data, i, 0.25, 0.25)
             else:
@@ -30,27 +33,70 @@ class LoadingTest(unittest.TestCase):
         with mock.patch.object(loading, "read_package", read), mock.patch.object(
             loading, "pack_package", lambda mount, stem, files: files[".uexp"]
         ):
-            for size in ("original", "1.6", "2.2"):
-                for wait in ("original", "1", "0.5"):
-                    with self.subTest(size=size, wait=wait):
-                        files = loading.build(None, None, size, wait)
-                        self.assertEqual(len(files), (size != "original") + (wait != "original"))
-                        if size != "original":
-                            data = files["gameproject-ps4_997_P.pak"]
-                            for i in loading.SIZE_OFFSETS:
-                                x, y = struct.unpack_from("<ff", data, i)
-                                self.assertAlmostEqual(x, float(size) / 4)
-                                self.assertEqual(y, x)
-                        if wait != "original":
-                            data = files["gameproject-ps4_998_P.pak"]
-                            self.assertEqual(struct.unpack_from("<f", data, loading.DELAY_OFFSET),
-                                             (float(wait),))
+            sizes = ("original", "1.6", "2.2")
+            for size, past, wait in product(sizes, sizes, ("original", "1", "0.5")):
+                with self.subTest(size=size, past=past, wait=wait):
+                    files = loading.build(None, None, size, wait, past_size=past)
+                    for suffix, factor in ((997, size), (996, past)):
+                        name = f"gameproject-ps4_{suffix}_P.pak"
+                        if factor == "original":
+                            self.assertNotIn(name, files)
+                            continue
+                        expected = bytearray(45000)
+                        for offset in loading.SIZE_OFFSETS:
+                            value = float(factor) / 4
+                            struct.pack_into("<ff", expected, offset, value, value)
+                        self.assertEqual(files.pop(name), expected)
+                    if wait != "original":
+                        data = files.pop("gameproject-ps4_998_P.pak")
+                        self.assertEqual(struct.unpack_from("<f", data, loading.DELAY_OFFSET),
+                                         (float(wait),))
+                    self.assertFalse(files)
 
     def test_unknown_content(self):
         with mock.patch.object(loading, "read_package", return_value=(b"", {".uexp": bytes(45000)})):
+            with self.assertRaises(ValueError):
+                loading.build(None, None, "original", "original", past_size="2.2")
             for size, wait in (("2.2", "original"), ("original", "0.5")):
                 with self.assertRaises(ValueError):
                     loading.build(None, None, size, wait)
+
+    def test_unknown_game_is_rejected_before_decoder(self):
+        with tempfile.TemporaryDirectory() as temp:
+            game = Path(temp) / "game"
+            (game / "sce_sys").mkdir(parents=True)
+            (game / "eboot.bin").touch()
+            (game / "sce_sys/param.sfo").write_bytes(b"untested")
+            args = ["trial", "--game", str(game), "--oodle", "unused", "--size", "1.6"]
+            with mock.patch.object(sys, "argv", args), mock.patch.object(
+                loading, "oodle_decoder"
+            ) as decoder, mock.patch("sys.stderr"):
+                with self.assertRaises(SystemExit) as result:
+                    loading.main()
+                self.assertEqual(result.exception.code, 1)
+                decoder.assert_not_called()
+            self.assertFalse((Path(temp) / "game-mods").exists())
+
+    def test_past_only_cli(self):
+        with tempfile.TemporaryDirectory() as temp:
+            game = Path(temp) / "game"
+            (game / "sce_sys").mkdir(parents=True)
+            (game / "eboot.bin").touch()
+            (game / "sce_sys/param.sfo").write_bytes(b"test")
+            args = ["trial", "--game", str(game), "--oodle", "unused", "--past-size", "2.2"]
+            name = "gameproject-ps4_996_P.pak"
+            with mock.patch.object(sys, "argv", args), mock.patch.object(
+                loading, "SFO_HASHES", {loading.hashlib.sha256(b"test").hexdigest()}
+            ), mock.patch.object(loading, "oodle_decoder", return_value=None), mock.patch.object(
+                loading, "build", return_value={name: b"reverse"}
+            ) as build, mock.patch("sys.stdout"):
+                loading.main()
+            directory = Path("gameproject/content/paks")
+            build.assert_called_once_with(game.resolve() / directory / "gameproject-ps4.pak",
+                                          None, "original", "original", "2.2")
+            target = Path(temp) / "game-mods" / directory
+            self.assertEqual(list(target.iterdir()), [target / name])
+            self.assertEqual((target / name).read_bytes(), b"reverse")
 
     def test_no_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -64,7 +110,7 @@ class LoadingTest(unittest.TestCase):
             existing.write_bytes(b"private")
             args = ["trial", "--game", str(game), "--oodle", "unused", "--wait", "1"]
             with mock.patch.object(sys, "argv", args), mock.patch.object(
-                loading, "SFO_HASH", loading.hashlib.sha256(b"test").hexdigest()
+                loading, "SFO_HASHES", {loading.hashlib.sha256(b"test").hexdigest()}
             ), mock.patch.object(loading, "oodle_decoder") as decoder, mock.patch("sys.stderr") as err:
                 with self.assertRaises(SystemExit) as result:
                     loading.main()
