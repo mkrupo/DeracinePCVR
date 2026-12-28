@@ -403,6 +403,19 @@ The shorter hold removed 91 intervals and 1.159 s through stereo in this pair. B
 
 All five replays completed and preserved the copied saves. One pass per condition, no headset or audio evidence, no other stages or 01.01 timing verification. This is a private experiment. Keep the 0.5 s level delay and the shortened date hold separate in reports. Before integration compare the normal and shorter holds in the headset, including clock synchronization and both date directions. Measure fade onset at a finer interval and first response to an input before claiming faster play.
 
+#### Combined hold and typography trials
+
+On December 28 the tester liked F’s denser text and found G’s timing acceptable, with a possible left-side particle issue on G. Both headset logs show OpenXR focus and two 9 m panel entries and a 5760 × 3248 swapchain. The particle overlay hashes match. In private desktop captures at frame 2350 the F and G variants had respectively 69/64 and 72/73 small regions to the left/right of the clock. Use red above 50, eight-connected components at most 30 × 30, source rows 900–1879 and columns 700–1039 and 1744–2083. These snapshots cannot rule out a transient headset artifact.
+
+December 29, private overlays on published `cb6caba`. US 01.00 stage `16_20`, library Continue, 3,700 inputs, RTX 4080, NVIDIA 621.47, Quality 300%, 100% output, 60 FPS cap, 8× MSAA limit, sharpening 0.35, logo skip, both particle directions 2.2× and level delay 0.5 s. Fresh extractions without saved Vulkan driver caches, OS and vendor caches uncontrolled. Run order was initial H+I, initial J, F, corrected H+I and corrected J. Each replay completed and preserved the copied saves.
+
+- **H+I** combines G’s shorter date hold with 5760 × 3600 DrawSize, original world scale divided by three, font size 72 and tripled slot dimensions, offsets, horizontal keys and tangents including the compiled copies. Initial captures at 1900, 2100, 2350, 2440, 2510 and 3400. Add 2260, 2320, 2340 and 2360 for the corrected pair.
+- **J** uses identical files and capture frames with `antialias=0`. The launcher sets `SHADPS4_RESOLVE_AA`, affecting both the blit helper and presenter for the entire test session. MSAA and sharpening settings stay fixed. A headset preference would still need a separate panel-only test before changing any defaults.
+- **F** retains 2× density and the original 11 s animation. Capture 2350, 2410, 2430, 2440, 2450, 2470 and 3400 to check the outgoing date during its later movement.
+
+In the initial pair at 1900 the [same source mask](#clock-and-date-density) spanned x 1153–1629 in both new runs, versus 1154–1628 in the prior F capture. H+I mean green rose from F’s 151.5 to 156.2 while mean gradient fell from 50.09 to 47.71. The source precedes headset processing. Neither those numbers nor the desktop mirror establish a headset improvement.
+**Superseded timing variant.** G and the initial pair left the outgoing 6:00 p.m. visible after the date vanished (2350). In F at the corresponding point (2440) the time had faded. Matching only 9.5 and 11.0 s missed four 9.499999046325684 s opacity keys and 16 single 9.25 s transform keys across the authored and compiled data. Move those keys earlier by the same 1.5 s, retaining their interpolation. This shifts the opacity keys to just before 8 s. Do not reuse the original shortened widget. In the left source rectangle x 1650–2149, y 2010–2079 at frame 2350, pixels above 75 green fell from 3,055 in the first H+I to 25 in corrected H+I and 85 in corrected J. F at 2440 had 26. The library comparison covers the gold transition. Check the blue direction, timing and headset readability separately.
+
 ## Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
