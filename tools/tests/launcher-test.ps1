@@ -361,6 +361,8 @@ function Show-Form($form) {
     $skip = @($form.Controls.Find("skip_intro", $true))
     $loading = @($form.Controls.Find("enhanced_loading", $true))
     Check "Loading switch requires the complete local overlay" ($loading.Length -eq 1) $supportsLoading
+    $hint = @($tabs.TabPages[2].Controls | Where-Object { $_.Text -like "*Set up loading screens.bat*" })
+    Check "Setup hint appears only before preparation on supported versions" ($hint.Length -eq 1) ($supportsDriverCache -and -not $supportsLoading)
     if ($loading.Length -eq 1) {
         Check "Enhanced screens start checked" $loading[0].Checked $true
         $loading[0].Checked = $false

@@ -908,6 +908,9 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         $controls.enhanced_loading = Add-OptionToggle $pages.Game $pending "enhanced_loading" `
             "Enhanced loading screens" "1" $menuY
         $menuY += 34
+    } elseif ($supportsDriverCache) {
+        Add-OptionText $pages.Game "For enhanced loading screens, run Set up loading screens.bat." ($menuY + 4) 516 26
+        $menuY += 34
     }
     $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
     if ($supportsDriverCache) {
