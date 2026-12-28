@@ -39,7 +39,7 @@ def read_package(pak_path, decompress, stem, hashes):
             encrypted = index[entry + 68]
             if (method != 4 or blocks != 1 or encrypted or start != position + 73 or
                     not (0 <= position < start < end <= offset) or
-                    end - start != packed_size or not (0 < packed_size < raw_size <= 65536)):
+                    end - start != packed_size or not (0 < packed_size < raw_size <= 256 * 1024)):
                 raise ValueError("Archive entry layout did not match")
             pak.seek(start)
             data = decompress(pak.read(packed_size), raw_size)

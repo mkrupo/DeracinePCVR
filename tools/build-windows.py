@@ -52,6 +52,8 @@ def main():
         },
         'cmake_options': OPTIONS,
     }
+    subprocess.run([sys.executable, '-B', str(ROOT / 'tools/tests/loading_overlay_test.py')],
+                   check=True, env=env)
     powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
     subprocess.run([str(powershell), '-NoProfile', '-NonInteractive', '-STA',
                     '-ExecutionPolicy', 'Bypass', '-File', str(ROOT / 'tools/tests/launcher-test.ps1')],

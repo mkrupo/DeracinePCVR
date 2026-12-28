@@ -84,6 +84,44 @@ function Set-RenderProfile([string]$profile) {
     }
 }
 
+function Test-LoadingOverlay([string]$userFolder, [string]$gameFolder) {
+    $directory = Join-Path $userFolder "loading-overlay"
+    if (-not (Test-Path -LiteralPath $directory -PathType Container)) { return $false }
+    foreach ($suffix in @("-mods", "-UPDATE", "-patch")) {
+        if (Test-Path -LiteralPath ($gameFolder + $suffix)) { return $false }
+    }
+    # Match the exact US builds and all five outputs of make-loading-overlay.py.
+    $expected = @(
+        "09da57be7a851084a124ea786a0aa26b8c1deee4a348ce87a5baf3738ecace48",
+        "0b4bf9911765be7b025bea5cc165c2f68db5967121970e03f2ed23ad00edebf8",
+        "f65b686fdc82c9fac6877f3d5223a45909db3c2cd32edeefa1baa095fac3d1cc",
+        "8f6c29205b21e757e6e422e45a8d2cfc5edadeb138c27353f887248702131adf",
+        "204d80da03809f6d3da169089e7b3a3a24593f0ed60ed2802995f12a4704c2ca"
+    )
+    try {
+        $sfo = Join-Path $gameFolder "sce_sys\param.sfo"
+        if ((Get-FileHash -LiteralPath $sfo -Algorithm SHA256 -ErrorAction Stop).Hash -notin @(
+            "16bec4304a10b892ce16afb6645441b875445ee77e230d3734180bd05dfbd83a",
+            "6bba04381eb272a2b1cb8796654fa2226e504527bf1eeef6cd1829e64b233299"
+        )) { return $false }
+        for ($i = 0; $i -lt $expected.Count; $i++) {
+            $name = "gameproject-ps4_{0}_P.pak" -f (994 + $i)
+            if (Test-Path -LiteralPath (Join-Path $gameFolder "gameproject\content\paks\$name")) { return $false }
+            $pak = Join-Path $directory $name
+            if ((Get-FileHash -LiteralPath $pak -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected[$i]) {
+                return $false
+            }
+        }
+        return $true
+    } catch { return $false }
+}
+
+function Set-LoadingOverlay([bool]$available) {
+    $env:SHADPS4_DERACINE_LOADING = if ($available -and (Setting "enhanced_loading" "1") -eq "1") {
+        "1"
+    } else { $null }
+}
+
 function Test-LogoOverlay([string]$userFolder) {
     $pak = Join-Path $userFolder "logo-overlay\gameproject-ps4_999_P.pak"
     if (-not (Test-Path -LiteralPath $pak -PathType Leaf)) { return $false }
@@ -796,7 +834,8 @@ function Get-OptionValue($control) {
 }
 
 function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
-                      [string]$profile = "default", [bool]$supportsDriverCache = $false) {
+                      [string]$profile = "default", [bool]$supportsDriverCache = $false,
+                      [bool]$supportsLoading = $false) {
     $form = New-LauncherDialog "Déraciné Options" 594 424
     $form.Name = "options"
     $tabs = New-Object System.Windows.Forms.TabControl
@@ -865,6 +904,11 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         $controls.skip_intro = Add-OptionToggle $pages.Game $pending "skip_intro" "Skip opening logos" "0" 84
     }
     $menuY = if ($supportsLogoSkip) { 118 } else { 84 }
+    if ($supportsLoading) {
+        $controls.enhanced_loading = Add-OptionToggle $pages.Game $pending "enhanced_loading" `
+            "Enhanced loading screens" "1" $menuY
+        $menuY += 34
+    }
     $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
     if ($supportsDriverCache) {
         $cacheY = $menuY + 34
@@ -913,7 +957,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     } finally { $form.Dispose() }
 }
 
-function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false) {
+function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$supportsLoading = $false) {
     $supportsRenderProfiles = Test-VerifiedDeracineBuild $info["TITLE_ID"] $info["APP_VER"]
     $artPath = Join-Path $root "docs\screenshots\deracine_vr_gameplay.jpg"
     $image = $null
@@ -975,7 +1019,7 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false) {
     $options.SetBounds(24, $height - 51, 104, 32)
     $options.Add_Click({
         $profile = if ($supportsRenderProfiles) { $profiles[$graphics.SelectedIndex] } else { "default" }
-        Show-Options $pending $supportsLogoSkip $profile $supportsRenderProfiles
+        Show-Options $pending $supportsLogoSkip $profile $supportsRenderProfiles $supportsLoading
     })
     $form.Controls.Add($options)
 
@@ -1040,9 +1084,10 @@ if ($gameFolder.Length + 1 + $longestInside -gt 259) {
 }
 
 $supportsRenderProfiles = Test-VerifiedDeracineBuild $info["TITLE_ID"] $info["APP_VER"]
+$supportsLoading = $supportsRenderProfiles -and (Test-LoadingOverlay (Join-Path $here "user") $gameFolder)
 $supportsLogoSkip = $supportsRenderProfiles -and (Test-LogoOverlay (Join-Path $here "user"))
 if (-not $NoMenu -and (Setting "menu" "1") -ne "0") {
-    if (-not (Show-Menu $info $supportsLogoSkip)) { exit 0 }
+    if (-not (Show-Menu $info $supportsLogoSkip $supportsLoading)) { exit 0 }
 }
 $renderProfile = Get-RenderProfile $info["TITLE_ID"] $info["APP_VER"]
 
@@ -1112,6 +1157,7 @@ foreach ($pair in $extraEnv) {
 Set-RenderProfile $renderProfile
 Set-GraphicsOverrides
 Set-GameOptimizations $supportsRenderProfiles
+Set-LoadingOverlay $supportsLoading
 $env:SHADPS4_DERACINE_SKIP_OPENING_LOGOS = if ($supportsLogoSkip -and (Setting "skip_intro" "0") -eq "1") {
     "1"
 } else { $null }

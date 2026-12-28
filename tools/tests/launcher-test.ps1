@@ -303,6 +303,11 @@ $env:SHADPS4_SHADER_DEPTH_ALIAS = $null
 Set-GameOptimizations $false
 Check "An unverified build keeps its original depth-copy path" ([bool]$env:SHADPS4_SHADER_DEPTH_ALIAS) $false
 
+Check "Missing loading assets leave original screens active" (Test-LoadingOverlay $base $base) $false
+Set-LoadingOverlay $true
+Check "Prepared loading screens default to enabled" $env:SHADPS4_DERACINE_LOADING "1"
+Set-LoadingOverlay $false
+Check "Missing assets clear inherited override" ([bool]$env:SHADPS4_DERACINE_LOADING) $false
 Check "No overlay is available in an empty user folder" (Test-LogoOverlay $base) $false
 $overlayFolder = Join-Path $base "logo-overlay"
 [void][System.IO.Directory]::CreateDirectory($overlayFolder)
@@ -331,7 +336,7 @@ function Show-Form($form) {
         if ($script:visitOptions) {
             $graphics.SelectedIndex = 2
             Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "300% render scale. Busy scenes can feel less fluid."
-            Show-Options $pending $supportsLogoSkip "quality" $supportsRenderProfiles
+            Show-Options $pending $supportsLogoSkip "quality" $supportsRenderProfiles $supportsLoading
         }
         if ($script:cancelPlay) { return [System.Windows.Forms.DialogResult]::Cancel }
         return [System.Windows.Forms.DialogResult]::OK
@@ -354,6 +359,12 @@ function Show-Form($form) {
     $depth = $form.Controls.Find("loading_panel_distance", $true)[0]
     $fov = $form.Controls.Find("fov", $true)[0]
     $skip = @($form.Controls.Find("skip_intro", $true))
+    $loading = @($form.Controls.Find("enhanced_loading", $true))
+    Check "Loading switch requires the complete local overlay" ($loading.Length -eq 1) $supportsLoading
+    if ($loading.Length -eq 1) {
+        Check "Enhanced screens start checked" $loading[0].Checked $true
+        $loading[0].Checked = $false
+    }
     $driverCache = @($form.Controls.Find("vk_driver_cache", $true))
     Check "The supported game exposes the driver cache option" ($driverCache.Length -eq 1) $supportsDriverCache
     Check "Options offers four desktop modes" $view.Items.Count 4
@@ -438,7 +449,10 @@ Check "Closing Play starts no game" (Show-Menu @{ TITLE_ID = "CUSA11919"; APP_VE
 Check "Closing Play discards all staged changes" (Get-Content $SettingsFile -Raw) $beforeOptions
 
 $script:cancelPlay = $false
-Check "The updated game starts with the staged options" (Show-Menu @{ TITLE_ID = "CUSA11919"; APP_VER = "01.01" } $true) $true
+Check "The updated game starts with the staged options" (Show-Menu @{ TITLE_ID = "CUSA11919"; APP_VER = "01.01" } $true $true) $true
+Check "Play saves original loading preference" (Setting "enhanced_loading") "0"
+Set-LoadingOverlay $true
+Check "Disabling enhanced screens restores original presentation" ([bool]$env:SHADPS4_DERACINE_LOADING) $false
 Check "Play saves Quality" (Setting "graphics") "quality"
 Check "Play saves the logo setting" (Setting "skip_intro") "1"
 Check "Play retains the default graphics cache" (Setting "vk_driver_cache" "1") "1"

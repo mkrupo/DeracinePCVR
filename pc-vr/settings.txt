@@ -15,6 +15,9 @@ dynamic=0
 # Game render scale for CUSA11919 01.00 and 01.01: default, balanced (200%), or quality (300%).
 graphics=default
 
+# Active after running Set up loading screens.bat. Set to 0 for original visuals and timing.
+enhanced_loading=1
+
 # Loading screen depth in meters. Default: 9. Use 0 for original presentation.
 #loading_panel_distance=9
 
@@ -34,7 +37,8 @@ aniso=1
 
 # Multi-Sample Anti-Aliasing (MSAA: 1, 2, 4, 8)
 msaa=4
-antialias=0
+# Blank uses the emulator default (on).
+antialias=
 
 # Desktop mirror: "stereo", "spectator" (single eye), "combined", or "off" for headset frames.
 desktop_view=stereo
