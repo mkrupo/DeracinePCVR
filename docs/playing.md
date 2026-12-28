@@ -8,7 +8,19 @@ Use 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, and an OpenXR heads
 4. Start your headset and make its runtime active for OpenXR. Use SteamVR for Index or Vive, VDXR for Virtual Desktop, or the Meta Quest Link runtime for Link.
 5. Run `Play Deracine VR.bat`, choose a preset, and click **Play**.
 
-The launcher remembers your game path and settings. Keep a copy of `pc-vr/user/home/` when moving to a new installation.
+## Update from an earlier release
+
+1. Close the game. Back up the entire `pc-vr/user/home/` folder, or the custom home directory if you configured one.
+2. Extract the new ZIP separately. Copy the contents of the old home into the new `pc-vr/user/home/`. Bring over your own system modules, fonts and optional `logo-overlay/` if used. Leave the new launcher, configuration and caches in place.
+3. Select the same game and reapply your preferred options. Keep the old folder until you have checked **Continue**, quit normally and reloaded. Saves in separate folders do not sync.
+
+## Enhanced loading screens
+
+With the game closed, run **Set up loading screens.bat** in the new folder. Select your extracted US game’s `eboot.bin`, then a trusted `oo2core_*_win64.dll` from your own local game installation. Setup runs code from that DLL. Use 64-bit Python 3 with Tk. If you have a PKG, let the launcher unpack it first. [Command-line setup](windows-build.md#loading-screen-setup)
+
+Setup creates five files in `pc-vr/user/loading-overlay/` and leaves the game and saves alone. **Options → Game → Enhanced loading screens** starts checked. Uncheck it, select **Done** and click **Play** to use the original particles, dates and waits. The 9 m viewing distance and opening logos have separate controls.
+
+If the option is missing, check that setup finished for a supported US copy. Use a clean game folder without sibling `-mods`, `-UPDATE` or `-patch` folders. Old trial mods can still change the game independently. A missing or mismatched overlay disables the option. To rebuild, close the game and move the old `loading-overlay/` folder aside. You can skip setup entirely.
 
 ## Controls
 
@@ -30,9 +42,9 @@ Balanced and Quality use 75% of each rendered dimension. Choose **100%** to send
 | --- | --- |
 | **Graphics** | Headset output scale, sharpening, edge smoothing, and the game’s MSAA limit. |
 | **Headset** | Frame-rate cap, field of view, and loading-screen distance. Start with the 60 FPS cap. On Index, 120 Hz in SteamVR pairs evenly with it. Loading images appear at 9 m by default. |
-| **Game** | Language, launcher startup, graphics cache, and optional opening-logo skip. The cache is on by default for both US versions. It saves when you quit normally and can reduce compilation hitches after relaunch. You can turn it off here. |
+| **Game** | Language, launcher startup, enhanced loading screens, graphics cache and optional opening-logo skip. The cache is on by default for both US versions. It saves when you quit normally and can reduce compilation hitches after relaunch. You can turn it off here. |
 | **Desktop mirror** | Stereo, spectator views, or **Off while in VR**. Off skips the mirror on headset frames. The desktop window remains available for fallback and quitting. |
 
-**Done** returns to the launcher. **Play** saves and applies changes. [Set up the optional logo skip](windows-build.md#optional-opening-logo-skip)
+**Done** returns to the launcher. **Play** saves and applies changes. To restore a hidden launcher, set `menu=1` in `pc-vr/settings.txt`. [Set up the optional logo skip](windows-build.md#optional-opening-logo-skip)
 
 Use a separate installation folder when testing CUSA11747. Include the title ID, game version, headset, runtime, and build SHA from `build-info.json` in compatibility reports.

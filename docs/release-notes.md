@@ -1,11 +1,23 @@
-## Rendering performance and memory stability
+## Déraciné PCVR v0.3.0 · Loading screens
 
-- **Balanced and Quality** now reuse validated memory ranges on US CUSA11919 01.00 and 01.01. Matched desktop tests in a busy night exterior saved about 1.2–1.7 ms per frame at the median on an RTX 4080. Heavy scenes can still fall below 60 FPS.
-- **All presets** preserve the original memory mapping type when protection changes merge adjacent regions. Default keeps range reuse off.
-- Loading visuals, audio and timing are unchanged. The experimental loading options remain outside this release.
+The new loading screens render dates at twice the resolution, keep the direction arrows aligned and enlarge both blue and gold particles. A shorter date hold and a 0.5 s scripted wait leave the clock and ticking at their original pace. Actual time to gameplay varies by scene. Headset edge smoothing now follows the emulator default, on, and remains adjustable under **Options → Graphics**.
 
-The release candidate passed desktop replays on both US versions and headset play with progression and relaunch on 01.00. A new 01.01 chapter save and reload remain unverified. The EU edition is still open for testing.
+### First installation
 
-Extract the ZIP to a new folder. Back up `pc-vr/user/home/` before moving saves and select your own game files. For 01.01, use a complete extracted copy with the update applied.
+1. Download **DeracinePCVR-v0.3.0-Windows-x64.zip** and extract it to a new folder.
+2. Put your own complete game in `games/`. Use the folder containing `eboot.bin` or a base-game PKG. US CUSA11919 01.00 and merged 01.01 are supported.
+3. Start your OpenXR runtime and run **Play Deracine VR.bat**. Try **Balanced** for a sharper image.
 
-[Setup and controls](https://github.com/mkrupo/DeracinePCVR/blob/v0.2.1/docs/playing.md) · [Download verification](https://github.com/mkrupo/DeracinePCVR/blob/v0.2.1/docs/windows-build.md) · [Test coverage](https://github.com/mkrupo/DeracinePCVR/blob/v0.2.1/docs/local-vr-progress.md#v021-release-candidate)
+### Updating and keeping your save
+
+Close the game, back up `pc-vr/user/home/` or your custom save location, and extract the ZIP separately. Copy the contents of the old home into the new `pc-vr/user/home/`. Bring your own system modules, fonts and optional logo overlay if used. Select the same game and reapply your settings. Keep the old folder until Continue and a fresh reload work.
+
+### Enable the new screens
+
+After extraction of the game, close it and run **Set up loading screens.bat** once. Select your game’s `eboot.bin` and a trusted local `oo2core_*_win64.dll`. Setup uses 64-bit Python 3 with Tk. Neither the game nor the decoder is included.
+
+**Options → Game → Enhanced loading screens** starts checked after setup. Uncheck it and click **Done → Play** to restore original visuals and timing. Without setup the original screens work as usual. Opening-logo skip is independent.
+
+Desktop replays covered both US versions. The loading configuration was tried in a headset on US 01.00. A new 01.01 chapter save and reload and the EU edition remain unverified.
+
+[Player guide](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.0/docs/playing.md) · [Verify the download](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.0/docs/windows-build.md) · [Evidence and limits](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.0/docs/local-vr-progress.md)

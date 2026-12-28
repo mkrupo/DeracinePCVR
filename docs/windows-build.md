@@ -5,7 +5,7 @@ Install a published `DeracinePCVR-<version>-Windows-x64.zip` by extracting it to
 The matching `.zip.sha256` checks the download. `build-info.json` inside the ZIP identifies the source commit, executable digest, and pinned dependencies. With the GitHub CLI installed, verify that GitHub Actions produced the ZIP for this repository. [GitHub attestation guide](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 ```powershell
-$zip = '.\DeracinePCVR-v0.2.1-Windows-x64.zip'
+$zip = '.\DeracinePCVR-v0.3.0-Windows-x64.zip'
 Get-FileHash $zip -Algorithm SHA256
 gh attestation verify $zip --repo mkrupo/DeracinePCVR --signer-workflow mkrupo/DeracinePCVR/.github/workflows/build-windows.yml
 ```
@@ -14,7 +14,7 @@ Set `$zip` to the version you downloaded and compare the reported hash with the 
 
 ## Build from source
 
-Use a separate Windows Git checkout of `mkrupo/DeracinePCVR` on `main`. Install Git, Python 3, and Visual Studio 2022 with the Desktop development with C++ workload, Clang tools, Windows SDK, and CMake tools for Windows. The verified build uses [Vulkan SDK 1.4.363.0](https://vulkan.lunarg.com/sdk/home/). Its installer sets `VULKAN_SDK` for a new command prompt.
+Use a separate Windows Git checkout of `mkrupo/DeracinePCVR` at the desired release tag, or `vr-improvements` for development. Install Git, Python 3, and Visual Studio 2022 with the Desktop development with C++ workload, Clang tools, Windows SDK, and CMake tools for Windows. The verified build uses [Vulkan SDK 1.4.363.0](https://vulkan.lunarg.com/sdk/home/). Its installer sets `VULKAN_SDK` for a new command prompt.
 
 From the checkout in a Windows command prompt, run
 
@@ -40,11 +40,21 @@ Run the existing launcher test from Windows PowerShell for a check using synthet
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
 ```
 
-The Windows build runs these checks before compiling. For release validation, use a separate extraction of the exact ZIP for each game version. Start with packaged settings and a copy of the starting save. Verify launch, Continue, a new chapter save, normal quit and reload. Record the ZIP hash, build SHA and any overrides alongside the results. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback.
+The Windows build runs these checks and `python -B tools/tests/loading_overlay_test.py` before compiling. For release validation, use a separate extraction of the exact ZIP for each game version. Start with packaged settings and a copy of the starting save. Verify launch, Continue, a new chapter save, normal quit and reload. Record the ZIP hash, build SHA and any overrides alongside the results. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback.
 
 ## Mapped range cache
 
 Starting with v0.2.1, the launcher enables the cache on Balanced and Quality for CUSA11919 01.00 and 01.01. Default leaves it off. To compare the same preset without the cache, add `env=SHADPS4_MAPPED_RANGE_CACHE=0` to `pc-vr/settings.txt` and restart. Remove the line to restore the preset. The emulator keeps this cache in memory. There is no cache file to delete.
+
+## Loading screen setup
+
+From the extracted ZIP, run **Set up loading screens.bat** or use 64-bit Python 3 with your own trusted decoder. Replace the sample paths.
+
+```powershell
+py -3 .\tools\vr\make-loading-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll"
+```
+
+The default target is this release’s `pc-vr/user/loading-overlay/`. Use `--user` to select another PCVR user folder. Setup checks the US metadata, source entries and generated hashes. A repeat run accepts identical files and refuses to replace other contents. The launcher checks the five hashes on launch. See [setup and rollback](playing.md#enhanced-loading-screens).
 
 ## Optional opening-logo skip
 

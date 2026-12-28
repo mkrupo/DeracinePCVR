@@ -2,13 +2,26 @@
 
 Run the Windows harness from a [source checkout](https://github.com/mkrupo/DeracinePCVR/tree/main/tools/vr), with a separate build, an independent game copy, and a disposable copy of the starting save. The examples use US 01.00. When testing 01.01, use its own fully updated game copy and verify that the same inputs reach the intended scene. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory. [Measurements](local-vr-progress.md)
 
+## Reference scenes
+
+These are recipes for making your own comparisons. The repository includes the replay tools. V1 recordings store head and hand poses, velocities, buttons and triggers per frame. They contain no level or checkpoint. Use your own game and a copy of your own save. Keep recordings, home folders and headset calibration private.
+
+| Scene | Starting point and action | What to inspect |
+| --- | --- | --- |
+| Early classroom | Continue an early classroom save with logos shown. | Confirm the room appears in both eyes. The reference ran 4,200 inputs and checked frame 4130. |
+| Past, gold | Continue from the indoor checkpoint with the globe (`16_20`). | Watch the left arrow and the date and time fade, listen for regular ticking and check the room after loading. |
+| Future, blue | Continue from the snowy exterior checkpoint (`15_20`). | Check the opposite arrow and date direction, particle coverage on both sides and the snowy exterior. |
+| Night exterior | Continue after the music hall, face the outside arches and hold the view still for several seconds. | Capture the same arches in both eyes before and after a timing window. Record a separate menu sequence if the other preset misses Continue. |
+
+The two [loading comparisons](archive/through-v021.md#original-and-restored-arrow-layout) used Quality, 100% output, logo skip and 3,700 inputs. Inspect the opening at 760, arrow around 2260 with enhancements or 2440 without, and the scene at 3400. The historical [night timing windows](archive/through-v021.md#mapped-range-cache-trial) were 4581–4744 at Quality with logo skip and 5725–5888 at Balanced with logos shown. Those windows used the original loading screens. Re-establish frame numbers from captures for every new recording or timing change.
+
 ## What the replay changes
 
-The v0.2.0 `tools/vr/replay.ps1` harness uses its own settings for recording and playback. It removes `skip_intro` and custom environment entries, sets 75% output, enables shader depth copies, and sets the extra guest reserve and depth-image reuse to zero. A depth-reuse comparison explicitly changes reuse between passes. The driver cache and GPU buffer copying depend on the input settings. Inspect the run’s `settings.txt` and `pc-vr/user/log/shad_log.txt` before comparing timings. Use a [separate ZIP extraction](windows-build.md#build-from-source) for release validation.
+The `tools/vr/replay.ps1` harness uses its own settings for recording and playback. It removes `skip_intro` and custom environment entries, sets 75% output, enables shader depth copies, and sets the extra guest reserve and depth-image reuse to zero. A depth-reuse comparison explicitly changes reuse between passes. The driver cache and GPU buffer copying depend on the input settings. Inspect the run’s `settings.txt` and `pc-vr/user/log/shad_log.txt` before comparing timings. Use a [separate ZIP extraction](windows-build.md#build-from-source) for release validation.
 
-For routine performance work, use a recording verified with logo skip enabled. The [Quality night profiles](local-vr-progress.md#quality-night-exterior-after-v020) used that setting with the Quality reserve enabled. The original recording depends on logo skip. Keep a logos-shown recording for packaged-default checks. The old Balanced attempts using the Quality inputs stayed in the title menu.
+The harness copies neither local overlay folder. Use a logos-shown recording with this harness. For timing-sensitive routes recorded with logo skip or enhanced loading, launch a separate extracted ZIP with matching overlays, settings, copied home and `SHADPS4_REPLAY_VR_ROUTE`. Verify the overlay messages in the log. The [Quality night profiles](archive/through-v021.md#quality-night-exterior-after-v020) used that setting with the Quality reserve enabled. The original recording depends on logo skip. Keep a logos-shown recording for packaged-default checks. The old Balanced attempts using the Quality inputs stayed in the title menu.
 
-The [later Balanced replay](local-vr-progress.md#balanced-night-exterior-on-the-published-zip) reached the arches with a different menu sequence and logos shown. Its evidence frames are 5634 and 5714. Keep its frame numbers separate from the original recording.
+The [later Balanced replay](archive/through-v021.md#balanced-night-exterior-on-the-published-zip) reached the arches with a different menu sequence and logos shown. Its evidence frames are 5634 and 5714. Keep its frame numbers separate from the original recording.
 
 ## Record a first route
 
