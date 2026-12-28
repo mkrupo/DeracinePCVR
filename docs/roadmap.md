@@ -14,7 +14,7 @@ Start with the [visual findings and timing table](local-vr-progress.md#loading-s
 
 1. **Validate the [loading prototype](local-vr-progress.md#loading-overlay-prototype).** The headset tester preferred the 0.5 s wait and heard no audio issue. There was no clear preference between 1.6× and 2.2× particles. Keep the controls independent and opt-in. Check both the blue and gold effects in the headset, including a real chapter transition and a cold start, before considering a launcher option. Global flare replacements could also change conversation scenes.
 2. **For sharper text**, compare the [private higher-density widget trial](local-vr-progress.md#clock-and-date-density) with the two-color control in the headset. Check both directions, the moving date labels and clipping before integrating it. A larger widget canvas and higher headset output alone gave little benefit. The clock already uses a 3D model. A different pose or blue aura would require checking each transition and is still a design idea.
-3. **For shorter loads**, measure game readiness and animation completion together. Larger streaming budgets did not shorten the measured frame count. A change that only shifts a stall into the first gameplay frames is not a win.
+3. **For shorter loads**, validate the [shorter date hold](local-vr-progress.md#does-the-date-animation-hold-up-continue) separately from the level delay. Check ticking and date movement in the headset. Measure first visible scene and first accepted input. Larger streaming budgets showed little benefit on the library route. A change that only shifts a stall into the first gameplay frames is not a win.
 
 ## Deferred work
 

@@ -374,7 +374,34 @@ D used 2.2× particles and a 0.5 s wait. The original ran first in both pairs, a
 
 A subsequent US 01.00 stress replay used D with both streaming budgets reduced to 2 ms and the earlier 10,492,462-byte driver cache seed. With the same desktop build, hardware and route, pre-menu ran from frame 441 to 979 (9.368 s) and Continue from 1551 to 3429 (31.904 s). Frame 3680 showed the snowy exterior. The copied save still matched. A shorter scripted delay did not prevent the panel extending under slower streaming. Do not promise a fixed saving.
 
-**Next checks.** Test a chapter transition and reload in the headset, especially on 01.01. Verify tick, fades and the first visible interactive scene. For a larger reduction, timestamp the last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
+**Open questions after the snow route.** Test a chapter transition and reload in the headset, especially on 01.01. Verify tick, fades and the first visible interactive scene. For a larger reduction, timestamp the last level-ready event and animation completion against the first interactive frame. The level references `IsLevelVisible` through `IsAllLoadingLevelLoading` and also checks `IsAnimEnd`. The exact order of completion is unmeasured.
+
+#### Does the date animation hold up Continue?
+
+Yes on the US 01.00 stage `16_20` library replay. The level delay and the date animation are separate. The [earlier delay test](#one-second-delay-trial) varied the literal near `CheckLoadingType`. All five runs below kept that delay at 0.5 s, the original text layout, both particle sizes at 2.2× and the usual playback rate. They used separate game and save copies, without editing audio, fade settings or level readiness logic.
+
+December 28, 2026. Private diagnostic build `2f2d815` (ZIP SHA-256 `ea85484cf312c6ae4f402ea979509125d2088330c4f845ed338bf95283798612`), RTX 4080, NVIDIA 621.47, Quality 300%, 75% output target, 8× MSAA limit, 60 FPS cap, logo skip, mapped range reuse and depth reuse. Each desktop extraction started without a saved Vulkan driver cache. OS and vendor caches were uncontrolled. Replay the first 3,700 inputs of the Quality night recording from the library checkpoint. Time by flip timestamps from 2D entry to stereo, also stopping 60 intervals earlier to reduce the effect of variable stalls. Runs are in order within each table.
+
+First, change only the four 11 s playback upper bounds in `NowLoadingFrontWidget` to 12 s. Keep all keys in place. Capture frames 2350, 2600, 2850, 3400 and 3680.
+
+| Playback end | Opening frames | Continue frames | Continue (s) | Excluding last 60 (s) |
+| --- | --- | --- | ---: | ---: |
+| 11 s | 439–975 | 1552–2732 | 21.348 | 18.787 |
+| 12 s | 439–974 | 1550–2794 | 22.067 | 19.764 |
+
+An extra second added 64 Continue intervals and removed one opening interval. In both runs frame 2850 was dark despite stereo output. The 11 s control recorded another 434 MB in the first 240 flips after stereo versus 112 MB in the earlier snowy exterior control (1553–2810). This prompted a second streaming test on the library route.
+
+For the second batch, shorten the hold between the 7 s color key and the 9.5 s horizontal movement. Move the 9.5 and 11 s key times to 8 and 9.5 s respectively, including compiled copies and corresponding section and playback bounds. Preserve the final 1.5 s movement duration. Compare against original widget timing and then try the short version with both streaming budgets at 8 ms. Capture 2350, 2510, 2850, every 60 frames from 2970 to 3450, 3550 and 3680.
+
+| Condition | Continue frames | Continue (s) | Excluding last 60 (s) | MB read in next 240 flips | Flip p95 over next 400 (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Short hold | 1550–2638 | 20.205 | 17.215 | 413.8 | 24.77 |
+| Original hold | 1552–2731 | 21.364 | 18.752 | 433.0 | 24.15 |
+| Short hold with 8 ms budgets | 1552–2639 | 19.894 | 17.232 | 422.2 | 24.96 |
+
+The shorter hold removed 91 intervals and 1.159 s through stereo in this pair. Both normal-budget captures were dark at 2850 and the room was recognizable at 2970. At frame 2970 the short trial was brighter (23.0% versus 8.5% of samples above 25 green, sampling every eighth row and column in the first 2880 columns of the 5760 × 3240 left source). Frame 2970 arrived 25.884 and 25.574 s after panel entry respectively. Earlier stereo does not establish earlier control or an exact visible-time saving. With 8 ms budgets, the longest stretch of unchanged sampled read bytes during Continue grew from 390 to 600 intervals. Post-panel read volume and pacing were similar and the room was still dark at 2850. Keep normal streaming budgets.
+
+All five replays completed and preserved the copied saves. One pass per condition, no headset or audio evidence, no other stages or 01.01 timing verification. This is a private experiment. Keep the 0.5 s level delay and the shortened date hold separate in reports. Before integration compare the normal and shorter holds in the headset, including clock synchronization and both date directions. Measure fade onset at a finer interval and first response to an input before claiming faster play.
 
 ## Earlier experiments
 
