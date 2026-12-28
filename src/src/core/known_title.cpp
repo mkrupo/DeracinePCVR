@@ -41,7 +41,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 std::filesystem::path deracine_render_ini;
-std::filesystem::path deracine_logo_pak;
+std::vector<std::filesystem::path> deracine_overlays;
 constexpr std::string_view DeracineLogoPakName = "gameproject-ps4_999_P.pak";
 
 // Astro Bot Rescue Mission, CUSA12392. Where things are in each build of it that is known from
@@ -1538,44 +1538,63 @@ u32 PrepareDeracineRenderProfile(std::string_view serial, std::string_view versi
     return scale == "300" ? 300 : 200;
 }
 
-void PrepareDeracineLogoOverlay(std::string_view serial, std::string_view version,
+void PrepareDeracineOverlays(std::string_view serial, std::string_view version,
                                 const std::filesystem::path& user_folder) {
-    deracine_logo_pak.clear();
+    deracine_overlays.clear();
+    if (!SupportsDeracinePcvrFeatures(serial, version)) {
+        return;
+    }
+    std::error_code error;
+    const char* loading = std::getenv("SHADPS4_DERACINE_LOADING");
+    if (loading && std::string_view{loading} == "1") {
+        // The panel scale and the widget must always be mounted together.
+        for (int id = 994; id <= 998; ++id) {
+            const auto path = user_folder / "loading-overlay" /
+                              fmt::format("gameproject-ps4_{}_P.pak", id);
+            if (!std::filesystem::is_regular_file(path, error)) {
+                deracine_overlays.clear();
+                LOG_WARNING(Core, "Incomplete Déraciné loading overlay");
+                break;
+            }
+            deracine_overlays.push_back(path);
+        }
+        if (!deracine_overlays.empty()) {
+            LOG_INFO(Core, "Déraciné loading overlay enabled");
+        }
+    }
     const char* enabled = std::getenv("SHADPS4_DERACINE_SKIP_OPENING_LOGOS");
-    if (!enabled || std::string_view{enabled} != "1" ||
-        !SupportsDeracinePcvrFeatures(serial, version)) {
+    if (!enabled || std::string_view{enabled} != "1") {
         return;
     }
     const auto pak = user_folder / "logo-overlay" / DeracineLogoPakName;
-    std::error_code error;
     if (std::filesystem::is_regular_file(pak, error)) {
-        deracine_logo_pak = pak;
+        deracine_overlays.push_back(pak);
         LOG_INFO(Core, "Déraciné opening logo overlay enabled");
     } else {
         LOG_WARNING(Core, "The local Déraciné opening logo overlay could not be opened");
     }
 }
 
-const std::filesystem::path& DeracineLogoOverlay(std::string_view guest_directory) {
-    static const std::filesystem::path empty;
-    if (!deracine_logo_pak.empty()) {
+std::span<const std::filesystem::path> DeracineOverlays(std::string_view guest_directory) {
+    if (!deracine_overlays.empty()) {
         const auto directory = Common::ToLower(guest_directory);
         if (directory == "/app0/gameproject/content/paks" ||
             directory == "/hostapp/gameproject/content/paks") {
-            return deracine_logo_pak;
+            return deracine_overlays;
         }
     }
-    return empty;
+    return {};
 }
 
 std::filesystem::path SceneFile(std::string_view guest_path, std::filesystem::path host_path) {
-    if (!deracine_logo_pak.empty() && Common::ToLower(guest_path).ends_with("_999_p.pak")) {
+    if (!deracine_overlays.empty() && Common::ToLower(guest_path).ends_with("_p.pak")) {
         const auto separator = guest_path.rfind('/');
-        if (separator != std::string_view::npos &&
-            Common::ToLower(guest_path.substr(separator + 1)) == "gameproject-ps4_999_p.pak") {
-            const auto& overlay = DeracineLogoOverlay(guest_path.substr(0, separator));
-            if (!overlay.empty()) {
-                return overlay;
+        if (separator != std::string_view::npos) {
+            const auto name = Common::ToLower(guest_path.substr(separator + 1));
+            for (const auto& overlay : DeracineOverlays(guest_path.substr(0, separator))) {
+                if (Common::ToLower(overlay.filename().string()) == name) {
+                    return overlay;
+                }
             }
         }
     }

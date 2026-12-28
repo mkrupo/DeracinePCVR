@@ -4,6 +4,7 @@
 #pragma once
 
 #include <filesystem>
+#include <span>
 #include <string_view>
 
 #include "common/types.h"
@@ -67,10 +68,10 @@ u32 PrepareDeracineRenderProfile(std::string_view serial, std::string_view versi
                                  const std::filesystem::path& existing_ini,
                                  const std::filesystem::path& temp_folder);
 
-/// Exposes an opt-in, locally prepared logo archive to the game's package loader.
-void PrepareDeracineLogoOverlay(std::string_view serial, std::string_view version,
+/// Exposes locally prepared loading and logo archives to the game's package loader.
+void PrepareDeracineOverlays(std::string_view serial, std::string_view version,
                                 const std::filesystem::path& user_folder);
-const std::filesystem::path& DeracineLogoOverlay(std::string_view guest_directory);
+std::span<const std::filesystem::path> DeracineOverlays(std::string_view guest_directory);
 
 /// Called when the title's executable is in memory, before any of it runs: the sizes the title
 /// draws at, and the memory it sets aside for that, are written into it where they are larger,

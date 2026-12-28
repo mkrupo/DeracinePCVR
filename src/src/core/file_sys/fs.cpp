@@ -257,13 +257,12 @@ void MntPoints::IterateDirectory(std::string_view guest_directory,
         }
     }
 
-    const auto& logo_overlay = KnownTitle::DeracineLogoOverlay(
-        RemoveTrailingSlashes(std::string{guest_directory}));
-    if (!logo_overlay.empty()) {
-        const auto name = logo_overlay.filename();
+    const auto directory = RemoveTrailingSlashes(std::string{guest_directory});
+    for (const auto& overlay : KnownTitle::DeracineOverlays(directory)) {
+        const auto name = overlay.filename();
         if (!std::filesystem::exists(base_path / name) &&
             !std::filesystem::exists(patch_path / name) && !std::filesystem::exists(mod_path / name)) {
-            callback(logo_overlay, true);
+            callback(overlay, true);
         }
     }
 }
