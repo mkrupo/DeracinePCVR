@@ -28,6 +28,26 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def check_defaults(path, data):
+    # The ZIP uses only tracked templates. Stop if anyone saved a local profile over one.
+    if path == "pc-vr/settings.txt":
+        if re.search(r"(?im)^\s*(game|env)\s*=", data.decode("utf-8-sig")):
+            raise SystemExit("Remove local game and environment overrides from packaged settings.")
+    elif path == "pc-vr/user/config.json":
+        general = json.loads(data)["General"]
+        if any(general[key] for key in ("home_dir", "font_dir", "install_dirs", "sys_modules_dir",
+                                        "addon_install_dir")):
+            raise SystemExit("Remove host paths from packaged defaults.")
+    elif path == "pc-vr/user/users.json":
+        users = json.loads(data)["Users"]["user"]
+        for index, user in enumerate(users):
+            name = "shadPS4" if index == 0 else f"shadPS4-{index + 1}"
+            if (user["user_name"] != name or user["user_id"] != 1000 + index or
+                    user["np_date_of_birth"] != "1994-01-01" or
+                    any(value for key, value in user.items() if key.startswith("shadnet_"))):
+                raise SystemExit("Restore the generic offline users before packaging.")
+
+
 executable = Path(executable)
 build_info = executable.with_name("build-info.json")
 metadata = json.loads(build_info.read_text(encoding="utf-8"))
@@ -43,17 +63,9 @@ files = (
     "Play Deracine VR.bat",
     "Set up loading screens.bat",
     "README.md",
-    "AGENTS.md",
-    "DEVELOPMENT.md",
-    "HANDOFF_V0.21.0.md",
-    "docs/local-vr-progress.md",
     "docs/playing.md",
-    "docs/roadmap.md",
-    "docs/shadps4-backport-review.md",
     "docs/screenshots/deracine_vr_gameplay.jpg",
-    "docs/screenshots/deracine_vr_performance.jpg",
     "docs/windows-build.md",
-    "docs/vr-replay.md",
     "src/.gitmodules",
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
@@ -80,6 +92,7 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
         bundle.write(build_info, f"{name}/build-info.json")
         for path in files:
             data = subprocess.check_output(["git", "show", f"HEAD:{path}"])
+            check_defaults(path, data)
             bundle.writestr(f"{name}/{path}", data)
         for directory in ("savedata", "trophy", "inputs"):
             bundle.writestr(f"{name}/pc-vr/user/home/1000/{directory}/", b"")

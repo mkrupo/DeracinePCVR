@@ -4,6 +4,15 @@ games/*
 
 # Emulator user data, logs and saves
 pc-vr/user/log/
+/pc-vr/user/eye_scan/
+/pc-vr/user/vk-driver-cache-*.bin
+/pc-vr/user/fonts/
+vr-route.txt
+vr-routes.json
+initial-home/
+MGS_GameData_*
+MGS_SystemData_*
+*.pak
 pc-vr/user/sys_modules/
 /pc-vr/user/logo-overlay/
 /pc-vr/user/loading-overlay/
