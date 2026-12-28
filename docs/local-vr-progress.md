@@ -416,6 +416,21 @@ December 29, private overlays on published `cb6caba`. US 01.00 stage `16_20`, li
 In the initial pair at 1900 the [same source mask](#clock-and-date-density) spanned x 1153–1629 in both new runs, versus 1154–1628 in the prior F capture. H+I mean green rose from F’s 151.5 to 156.2 while mean gradient fell from 50.09 to 47.71. The source precedes headset processing. Neither those numbers nor the desktop mirror establish a headset improvement.
 **Superseded timing variant.** G and the initial pair left the outgoing 6:00 p.m. visible after the date vanished (2350). In F at the corresponding point (2440) the time had faded. Matching only 9.5 and 11.0 s missed four 9.499999046325684 s opacity keys and 16 single 9.25 s transform keys across the authored and compiled data. Move those keys earlier by the same 1.5 s, retaining their interpolation. This shifts the opacity keys to just before 8 s. Do not reuse the original shortened widget. In the left source rectangle x 1650–2149, y 2010–2079 at frame 2350, pixels above 75 green fell from 3,055 in the first H+I to 25 in corrected H+I and 85 in corrected J. F at 2440 had 26. The library comparison covers the gold transition. Check the blue direction, timing and headset readability separately.
 
+#### Original and restored arrow layout
+
+The tester saw little difference in loading text between H+I and J, with a possible sharpness gain in J’s menu. Keep the usual edge smoothing. The previous density checks missed part of the layout. Arrow_Past and Arrow_Future have nested slots with inherited dimensions. Scaling only explicitly stored offsets shifted the past arrow right and up, and compressed it vertically. In the 5760 × 3240 left source the original 32-pixel arrow became about 16 pixels high at 2× and 11 at 3×. F, H+I and J are superseded.
+
+On December 29, 2026 compare two separate US 01.00 game copies with published v0.2.1 `cb6caba`. K uses unmodified loading assets and waits. L combines the corrected shorter animation, 0.5 s level delay, 2.2× particles in both directions and 2× typography. On top of the earlier 2× changes, explicitly set the missing widths to 200 for both arrow containers and their text slots, and the missing heights to 60 for the two second-hand images. Preserve the center anchors, alignment and direction. Leave clock model, materials and audio files unchanged.
+
+Replay order was L then K on copied stage `16_20`, followed by L then K on copied `15_20`. Each ran the first 3,700 inputs of the Quality night recording in a fresh desktop extraction without a saved Vulkan driver cache. OS and vendor caches were uncontrolled. RTX 4080, NVIDIA 621.47, Quality 300%, 100% output, 60 FPS cap, 8× MSAA limit, sharpening 0.35, default smoothing, 9 m panel preference and logo skip in both. The reference isolates loading content under the same PCVR renderer. It cannot establish an exact match to the original console presentation.
+
+| Condition | Capture frames |
+| --- | --- |
+| K | 760, 1990, 2190, 2350, 2440, 2500, 2530, 2690, 3400 |
+| L | 760, 1900, 2100, 2260, 2320, 2350, 2510, 3400 |
+
+All four runs finished with unchanged save contents. Compare K frame 2440 to L frame 2260. In the first half of each 5760 × 3240 left source, search for the highest green-channel Pearson correlation over shifts of ±8 columns and ±6 rows. Use rows 1990–2023, columns 1074–1185 for the past and 1594–1705 for the future. Best L shifts were (0, 0) and (−1, 0) pixels respectively, with correlations of 0.921 and 0.943. In both directions the main arrow component spanned rows 1991–2022 at green above 60. This verifies sampled layout, not pixel identity or the full animation. The face spans roughly 250 source pixels. Compare hand movement, ticking, fade and readability in the headset before integration. No headset audio comparison or US 01.01 check was performed for this pair.
+
 ## Earlier experiments
 
 - Startup hitch. Shader translation and Vulkan pipeline creation dominated the trace. Higher compiler optimization (`f4e307b`) and SSA shortcuts (`ae51a4e`, `a614736`) gave no repeatable gain.
