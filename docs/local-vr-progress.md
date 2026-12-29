@@ -2,6 +2,24 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## Renderer checks after v0.3.1
+
+On December 29, 2026 the published Windows ZIP and a local Release build of `ce41eb3` ran the [fixed night exterior](archive/through-v021.md#fixed-view-night-exterior) on US 01.00, RTX 4080, NVIDIA 621.47. Each run used a fresh extraction, the same copied checkpoint and 4,820 desktop inputs. Quality used the preset MSAA cap of eight, 75% output scale, stereo mirror, logo skip, original loading screens, mapped range cache and depth reuse. GPU buffer copying and the emulator pipeline cache were off. The Vulkan driver cache file started empty. OS and vendor caches were uncontrolled.
+
+The local builds isolate the two renderer files from [Stefan’s buffer changes](https://github.com/stefan0704/DeracinePCVR/commit/b171b6ea993612b79a89678d7bcc6408a1ef933d). Each cell gives median / nearest-rank p95 flip time in ms for 164 intervals ending at frames 4581–4744. The published baseline measured 32.65 / 35.58. Local runs went down the table, then back up.
+
+| Local build | Forward | Reverse |
+| --- | ---: | ---: |
+| Unchanged control | 32.50 / 35.63 | 32.80 / 35.11 |
+| Vertex and index barrier checks (`1c73e5a`) | 32.15 / 35.08 | 33.09 / 36.08 |
+| Restrict the initial lookup shortcut to unformatted uniform buffers (`d056563`) | 32.88 / 36.42 | 33.55 / 36.30 |
+
+The first local control had one 64.56 ms interval. No other timed run exceeded 50 ms in the window. Both eyes showed the same exterior at frames 4530 and 4750. All runs preserved the copied game save. The barrier result reversed across passes and the lookup restriction was slower in both. Keep the release defaults. The desktop comparison cannot establish headset behavior, long-session stability or a fix for a different scene.
+
+**Diagnostic only.** The first image counter was in `vk_runtime.cpp`, which is absent from this build’s Ninja graph. Discard its result. Local build `fdbc92c` counted the five image-barrier submission sites in `texture_cache/image.cpp`. Through flip 4820, 487,703 barriers in 482,809 nonempty batches included 151 multi-barrier batches and zero repeated image/subresource-range pairs within a batch. All 32,967 batches between flips 4580 and 4744 contained one barrier each. This gives no measured target for [shadPS4 #5652](https://github.com/shadps4-emu/shadPS4/pull/5652) here. Other Vulkan paths and dependencies across submissions were outside the count.
+
+Between those same flips the probe counted 4,564,366 bindings that would lose the initial shortcut and 816,972 vertex plus 459,084 index requests that would gain a barrier check. A check need not emit a barrier. These counters sample concurrent work at flip boundaries. Exclude both diagnostic runs from timing comparisons. All three trial changes remain confined to the local experiment checkout.
+
 ## v0.3.1 launcher integration
 
 `4fecaf9` adds in-menu preparation for the selected game. `b12a4c5` adds a confirmation dialog, a link to the [setup guide](playing.md#enhanced-loading-screens) and a visible restoration instruction. The emulator and five generated files are unchanged from v0.3.0. The installed files persist independently of the preference saved by **Play**.
