@@ -59,3 +59,8 @@ move_z=-0.135
 
 # Swap hands: 0 (default), 1 (swap hands: puts Right Hand on Right Quest controller, Left Hand on Left Quest controller)
 swap_hands=1
+
+# Back up complete saves before play and on normal exit. Keeps 20 automatic ZIPs.
+auto_backup=1
+# Optional absolute Windows drive path outside user/home. Blank uses pc-vr/Save backups.
+backup_folder=

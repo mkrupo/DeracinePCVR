@@ -66,3 +66,26 @@ Balanced and Quality use 75% of each rendered dimension. Choose **100%** to send
 **Done** returns to the launcher. **Play** saves and applies changes. To restore a hidden launcher, set `menu=1` in `pc-vr/settings.txt`. [Set up the optional logo skip](windows-build.md#optional-opening-logo-skip)
 
 Use a separate installation folder when testing CUSA11747. Include the title ID, game version, headset, runtime, and build SHA from `build-info.json` in compatibility reports.
+
+## Checkpoints and diagnostics
+
+**Options → Backups** controls automatic ZIPs of the entire local `pc-vr/user/home` tree.
+The launcher checks for a Déraciné chapter and system file, then verifies each archived
+file against its source digest before keeping the new ZIP. Identical consecutive states
+share a checkpoint. Automatic rotation keeps 20 under `pc-vr/Save backups/Automatic`.
+**Back up now** writes a permanent copy under `Manual`. Both buttons use the saved
+location immediately. Set `backup_folder` in settings to an absolute path on another
+drive for protection against disk failure. Use a separate folder per installation.
+These archives can contain other profiles. Keep them private.
+
+To restore, close the launcher and game, extract to a temporary directory, move your
+current home to a new name, then copy the extracted home under pc-vr/user. Check that
+home/1000 is present before launching. Keep the previous copy until Continue succeeds.
+
+Only one launcher per installation can run. When replacing settings or updating config.json
+the launcher keeps the previous file with a .previous suffix. To undo a change, close
+the game and launcher, preserve the current file, then copy the previous file back.
+
+**Export session summary** writes a limited report to `pc-vr/diagnostics/share.json`.
+Review it before sharing. Local crash directories contain private raw logs.
+A failed or interrupted session does not trigger a post-play checkpoint.

@@ -1,0 +1,28 @@
+name: PCVR quick checks
+on:
+  pull_request:
+    branches: [vr-improvements, main]
+  push:
+    branches: [vr-improvements]
+permissions:
+  contents: read
+jobs:
+  launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python -B tools/tests/loading_overlay_test.py
+      - run: powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
+  views:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: |
+          for test in openxr_view spectator_view pad_gestures pad_source stick_finger console_language; do
+            g++ -std=c++23 -I src/src -I src/externals/openxr-sdk/include -I tools/tests "tools/tests/${test}_test.cpp" -o "$RUNNER_TEMP/$test"
+            "$RUNNER_TEMP/$test"
+          done
