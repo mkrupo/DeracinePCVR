@@ -65,6 +65,17 @@ function Get-RenderProfile([string]$titleId, [string]$version) {
     }
     return "default"
 }
+function Get-PresetMsaa([string]$profile) {
+    if ($profile -eq "quality") { return "8" }
+    return "4"
+}
+
+function Get-MsaaLimit([string]$profile) {
+    $limit = Setting "msaa" "preset"
+    if ($limit -eq "preset") { return Get-PresetMsaa $profile }
+    return $limit
+}
+
 function Get-PresetOutputScale([string]$profile) {
     if ($profile -in @("balanced", "quality")) { return "0.75" }
     return ""
@@ -946,6 +957,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     $form.Controls.Add($tabs)
 
     $controls = @{}
+    $presetMsaa = Get-PresetMsaa $profile
     $presetScale = Get-PresetOutputScale $profile
     $scaleChoice = "Automatic (game or configured size)"
     if ($presetScale) { $scaleChoice = "Preset ($([double]$presetScale * 100)%)" }
@@ -956,9 +968,10 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         @{ Key = "sharpen"; Label = "Headset sharpening"; Values = @("", "0", "0.2", "0.35", "0.4", "0.6");
            Names = @("Emulator default (0.4)", "Off", "Low (0.2)", "Standard (0.35)", "Medium (0.4)", "High (0.6)");
            Help = "Increase for crisper details. Lower it if edges develop halos." },
-        @{ Key = "msaa"; Label = "Game MSAA limit"; Values = @("", "1", "2", "4", "8");
-           Names = @("Game chooses", "Off", "2 samples", "4 samples", "8 samples");
-           Help = "Higher limits can smooth geometry edges where the game uses MSAA." },
+        @{ Key = "msaa"; Label = "Game MSAA limit"; Default = "preset";
+           Values = @("preset", "", "1", "2", "4", "8");
+           Names = @("Preset ($presetMsaa samples)", "Game chooses", "Off", "2 samples", "4 samples", "8 samples");
+           Help = "Limits the samples the game can request. Higher limits can increase GPU load." },
         @{ Key = "antialias"; Label = "Headset edge smoothing"; Values = @("", "0", "1");
            Names = @("Emulator default (on)", "Off", "On"); Help = "Smooths jagged edges in the image sent to the headset." }
     )
@@ -985,8 +998,8 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
 
     $controls.loading_panel_distance = Add-OptionChoice $pages.Headset $pending @{
         Key = "loading_panel_distance"; Label = "Loading screen distance"; Values = @("", "0", "3", "6", "9")
-        Names = @("Default (9 meters)", "Original", "3 meters", "6 meters", "9 meters")
-        Help = "Sets how far away loading images appear in the headset."
+        Names = @("Default (9 meters)", "Original (game depth)", "3 meters", "6 meters", "9 meters")
+        Help = "Original uses the game's stereo depth. The other options set a fixed distance."
     } 156
 
     $windowsLanguage = Get-LanguageName ([System.Globalization.CultureInfo]::CurrentUICulture.Name)
@@ -1235,7 +1248,8 @@ $env:SHADPS4_VR_SHARPEN = if ($sharpen -eq "") { "0.4" } else { $sharpen }
 if ((Setting "aniso") -ne "") { $env:SHADPS4_FORCE_ANISO = Setting "aniso" }
 $env:SHADPS4_VR_DESKTOP_VIEW = Get-DesktopView
 $env:SHADPS4_VR_DESKTOP_CROP = $(if ((Setting "desktop_crop" "0") -eq "1") { "1" } else { "0" })
-if ((Setting "msaa") -ne "") { $env:SHADPS4_MAX_MSAA = Setting "msaa" }
+$msaa = Get-MsaaLimit $renderProfile
+if ($msaa -ne "") { $env:SHADPS4_MAX_MSAA = $msaa }
 $antialias = Setting "antialias"
 if ($antialias -in @("0", "1")) { $env:SHADPS4_RESOLVE_AA = $antialias }
 if ((Setting "hands" "1") -eq "0") { $env:SHADPS4_XR_HANDS = "0" }

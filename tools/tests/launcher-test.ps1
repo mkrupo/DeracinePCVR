@@ -239,6 +239,15 @@ Check "The game's 28 languages are offered" $gameLanguages.Count 28
 Check "Each has a name" (@($gameLanguages | Where-Object { (Get-LanguageName $_) -eq "" -or (Get-LanguageName $_) -eq $_ }).Count) 0
 $script:settings = [ordered]@{}
 $SettingsFile = Join-Path $base 'menu-settings.txt'
+Check "Default MSAA cap" (Get-MsaaLimit "default") "4"
+Check "Balanced MSAA cap" (Get-MsaaLimit "balanced") "4"
+Check "Quality MSAA cap" (Get-MsaaLimit "quality") "8"
+$settings["msaa"] = "4"
+Check "Quality preserves explicit four samples" (Get-MsaaLimit "quality") "4"
+$settings["msaa"] = ""
+Check "Quality preserves game choice" (Get-MsaaLimit "quality") ""
+$settings["msaa"] = "preset"
+Check "Quality restores eight samples" (Get-MsaaLimit "quality") "8"
 Check "Render profile defaults to existing settings" (Get-RenderProfile "CUSA11919" "01.00") "default"
 $settings["graphics"] = "balanced"
 Check "Balanced profile is available on the supported base game" (Get-RenderProfile "CUSA11919" "01.00") "balanced"
@@ -400,6 +409,9 @@ function Show-Form($form) {
     Check "Options explains the full scale reference" $scale.Items[2] "100% of game render size"
     Check "FOV uses the same control as the other headset options" ($fov -is [System.Windows.Forms.ComboBox]) $true
     Check "Options offers Windows language and the game's 28" $language.Items.Count 29
+    $expectedMsaa = if ($profile -eq "quality") { "Preset (8 samples)" } else { "Preset (4 samples)" }
+    Check "Options explains the active MSAA cap" $form.Controls.Find("msaa", $true)[0].SelectedItem $expectedMsaa
+    Check "Original uses game depth" $depth.Items[1] "Original (game depth)"
     Check "Options names the 9 m default" $depth.Items[0] "Default (9 meters)"
     Check "Loading screen distance is grouped with headset options" $depth.Parent.Text "Headset"
     Check "Options retains custom sharpening" $form.Controls.Find("sharpen", $true)[0].SelectedItem "Custom (0.37)"

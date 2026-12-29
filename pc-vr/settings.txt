@@ -35,8 +35,9 @@ vk_driver_cache=1
 sharpen=0.35
 aniso=1
 
-# Multi-Sample Anti-Aliasing (MSAA: 1, 2, 4, 8)
-msaa=4
+# MSAA limit. Preset allows up to 8 samples on Quality and 4 otherwise.
+# Use 1, 2, 4 or 8 for a fixed limit. Blank leaves the choice to the game.
+msaa=preset
 # Blank uses the emulator default (on).
 antialias=
 
