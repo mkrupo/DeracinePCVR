@@ -321,6 +321,12 @@ $script:action = "configure"
 $script:visitOptions = $false
 $script:cancelPlay = $false
 
+$script:setupCalls = 0
+function Install-LoadingOverlay($owner, [string]$folder) {
+    $script:setupCalls++
+    return $script:setupCalls -gt 1
+}
+
 function Show-Form($form) {
     foreach ($control in $form.Controls) {
         Check "$($form.Name) fits $($control.Name) $($control.Text)" $form.ClientRectangle.Contains($control.Bounds) $true
@@ -360,15 +366,24 @@ function Show-Form($form) {
     $fov = $form.Controls.Find("fov", $true)[0]
     $skip = @($form.Controls.Find("skip_intro", $true))
     $loading = @($form.Controls.Find("enhanced_loading", $true))
-    Check "Loading switch requires the complete local overlay" ($loading.Length -eq 1) $supportsLoading
-    $hint = @($tabs.TabPages[2].Controls | Where-Object { $_.Text -like "*Set up loading screens.bat*" })
-    Check "Setup hint appears only before preparation on supported versions" ($hint.Length -eq 1) ($supportsDriverCache -and -not $supportsLoading)
-    if ($loading.Length -eq 1) {
+    Check "Supported US games offer enhanced loading" ($loading.Length -eq 1) $supportsUSOptions
+    if ($supportsLoading) {
         Check "Enhanced screens start checked" $loading[0].Checked $true
         $loading[0].Checked = $false
+    } elseif ($loading.Length -eq 1) {
+        Check "Setup starts unchecked" $loading[0].Checked $false
+        if ($script:setupCalls -eq 0) {
+            $loading[0].Checked = $true
+            Check "Declining setup restores the unchecked state" $loading[0].Checked $false
+            $loading[0].Checked = $true
+            Check "Successful setup checks the option" $loading[0].Checked $true
+            $loading[0].Checked = $false
+            $loading[0].Checked = $true
+            Check "Setup runs only until successful" $script:setupCalls 2
+        }
     }
     $driverCache = @($form.Controls.Find("vk_driver_cache", $true))
-    Check "The supported game exposes the driver cache option" ($driverCache.Length -eq 1) $supportsDriverCache
+    Check "The supported game exposes the driver cache option" ($driverCache.Length -eq 1) $supportsUSOptions
     Check "Options offers four desktop modes" $view.Items.Count 4
     Check "Options names the off mode" $view.Items[3] "Off while in VR"
     $autoScale = if ($profile -eq "default") { "Automatic (game or configured size)" } else { "Preset (75%)" }

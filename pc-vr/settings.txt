@@ -15,7 +15,7 @@ dynamic=0
 # Game render scale for CUSA11919 01.00 and 01.01: default, balanced (200%), or quality (300%).
 graphics=default
 
-# Active after running Set up loading screens.bat. Set to 0 for original visuals and timing.
+# Active after setup in Options > Game. Set to 0 for original visuals and timing.
 enhanced_loading=1
 
 # Loading screen depth in meters. Default: 9. Use 0 for original presentation.

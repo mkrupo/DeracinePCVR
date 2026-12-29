@@ -116,6 +116,53 @@ function Test-LoadingOverlay([string]$userFolder, [string]$gameFolder) {
     } catch { return $false }
 }
 
+function Select-LoadingDecoder($owner) {
+    $dialog = New-Object System.Windows.Forms.OpenFileDialog
+    $dialog.Title = "Select a trusted 64-bit Oodle decoder from your local game installation"
+    $dialog.Filter = "64-bit Oodle decoder (oo2core_*_win64.dll)|oo2core_*_win64.dll"
+    $dialog.CheckFileExists = $true
+    $dialog.RestoreDirectory = $true
+    try {
+        if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) {
+            return $dialog.FileName
+        }
+    } finally { $dialog.Dispose() }
+}
+
+function Install-LoadingOverlay($owner, [string]$folder) {
+    $message = "Prepare enhanced loading screens from the selected game now?`n`n" +
+        "Setup uses 64-bit Python 3 and runs code from the Oodle DLL you select. " +
+        "Choose only a trusted oo2core_*_win64.dll from your own local game installation.`n`n" +
+        "Setup saves the files immediately in pc-vr\user\loading-overlay. The game and saves stay unchanged."
+    if ((Show-Box $message "YesNo" "Question" "Button2") -ne "Yes") { return $false }
+    $tool = Join-Path $root "tools\vr\make-loading-overlay.py"
+    $python = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
+    $pyArgs = @("-3")
+    if (-not $python) {
+        $python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue
+        $pyArgs = @()
+    }
+    if (-not $python -or -not (Test-Path -LiteralPath $tool -PathType Leaf)) {
+        [void](Show-Box "Setup requires 64-bit Python 3 and the complete Windows release." "OK" "Warning")
+        return $false
+    }
+    $dll = Select-LoadingDecoder $owner
+    if (-not $dll) { return $false }
+    $owner.UseWaitCursor = $true
+    try {
+        $output = & $python.Source @pyArgs -E -s -B $tool --game $folder --oodle $dll 2>&1
+        if ($LASTEXITCODE -eq 0 -and (Test-LoadingOverlay (Join-Path $here "user") $folder)) {
+            return $true
+        }
+        $detail = ($output | Select-Object -Last 2 | Out-String).Trim()
+    } catch {
+        $detail = $_.Exception.Message
+    } finally { $owner.UseWaitCursor = $false }
+    [void](Show-Box ("Loading screen setup failed. The original screens remain available.`n`n" +
+                     $detail + "`n`nSee docs\playing.md for setup requirements.") "OK" "Warning")
+    return $false
+}
+
 function Set-LoadingOverlay([bool]$available) {
     $env:SHADPS4_DERACINE_LOADING = if ($available -and (Setting "enhanced_loading" "1") -eq "1") {
         "1"
@@ -834,7 +881,7 @@ function Get-OptionValue($control) {
 }
 
 function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
-                      [string]$profile = "default", [bool]$supportsDriverCache = $false,
+                      [string]$profile = "default", [bool]$supportsUSOptions = $false,
                       [bool]$supportsLoading = $false) {
     $form = New-LauncherDialog "Déraciné Options" 594 424
     $form.Name = "options"
@@ -904,16 +951,27 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         $controls.skip_intro = Add-OptionToggle $pages.Game $pending "skip_intro" "Skip opening logos" "0" 84
     }
     $menuY = if ($supportsLogoSkip) { 118 } else { 84 }
-    if ($supportsLoading) {
-        $controls.enhanced_loading = Add-OptionToggle $pages.Game $pending "enhanced_loading" `
-            "Enhanced loading screens" "1" $menuY
-        $menuY += 34
-    } elseif ($supportsDriverCache) {
-        Add-OptionText $pages.Game "For enhanced loading screens, run Set up loading screens.bat." ($menuY + 4) 516 26
+    if ($supportsUSOptions) {
+        $loading = Add-OptionToggle $pages.Game $pending "enhanced_loading" "Enhanced loading screens" "1" $menuY
+        $controls.enhanced_loading = $loading
+        if (-not $supportsLoading) {
+            $loading.Checked = $false
+            $loading.Text = "Enhanced loading screens (setup required)"
+            $loading.Add_CheckedChanged({
+                if ($this.Checked -and -not $this.Tag) {
+                    if (Install-LoadingOverlay $form $gameFolder) {
+                        $this.Tag = $true
+                        $this.Text = "Enhanced loading screens"
+                    } else {
+                        $this.Checked = $false
+                    }
+                }
+            })
+        }
         $menuY += 34
     }
     $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
-    if ($supportsDriverCache) {
+    if ($supportsUSOptions) {
         $cacheY = $menuY + 34
         $controls.vk_driver_cache = Add-OptionToggle $pages.Game $pending "vk_driver_cache" `
             "Reuse graphics cache" "1" $cacheY
@@ -955,7 +1013,9 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         if ((Show-Form $form) -ne [System.Windows.Forms.DialogResult]::OK) { return }
         foreach ($key in $controls.Keys) {
             $value = Get-OptionValue $controls[$key]
-            if ($value -ne $before[$key]) { $pending[$key] = $value }
+            if ($value -ne $before[$key] -or ($key -eq "enhanced_loading" -and $controls[$key].Tag)) {
+                $pending[$key] = $value
+            }
         }
     } finally { $form.Dispose() }
 }
@@ -1022,7 +1082,9 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$su
     $options.SetBounds(24, $height - 51, 104, 32)
     $options.Add_Click({
         $profile = if ($supportsRenderProfiles) { $profiles[$graphics.SelectedIndex] } else { "default" }
-        Show-Options $pending $supportsLogoSkip $profile $supportsRenderProfiles $supportsLoading
+        $ready = $supportsLoading -or ($supportsRenderProfiles -and
+            (Test-LoadingOverlay (Join-Path $here "user") $gameFolder))
+        Show-Options $pending $supportsLogoSkip $profile $supportsRenderProfiles $ready
     })
     $form.Controls.Add($options)
 
@@ -1091,6 +1153,8 @@ $supportsLoading = $supportsRenderProfiles -and (Test-LoadingOverlay (Join-Path 
 $supportsLogoSkip = $supportsRenderProfiles -and (Test-LogoOverlay (Join-Path $here "user"))
 if (-not $NoMenu -and (Setting "menu" "1") -ne "0") {
     if (-not (Show-Menu $info $supportsLogoSkip $supportsLoading)) { exit 0 }
+    # The player may have completed setup in Options during this launch.
+    $supportsLoading = $supportsRenderProfiles -and (Test-LoadingOverlay (Join-Path $here "user") $gameFolder)
 }
 $renderProfile = Get-RenderProfile $info["TITLE_ID"] $info["APP_VER"]
 
