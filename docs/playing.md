@@ -11,16 +11,33 @@ Use 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, and an OpenXR heads
 ## Update from an earlier release
 
 1. Close the game. Back up the entire `pc-vr/user/home/` folder, or the custom home directory if you configured one.
-2. Extract the new ZIP separately. Copy the contents of the old home into the new `pc-vr/user/home/`. Bring over your own system modules, fonts and optional `logo-overlay/` if used. Leave the new launcher, configuration and caches in place.
+2. Extract the new ZIP separately. Copy the contents of the old home into the new `pc-vr/user/home/`. Copy any required system modules, fonts and previously generated `logo-overlay/` or `loading-overlay/` folders under `pc-vr/user/`. Leave the new launcher, configuration and caches in place.
 3. Select the same game and reapply your preferred options. Keep the old folder until you have checked **Continue**, quit normally and reloaded. Saves in separate folders do not sync.
 
 ## Enhanced loading screens
 
-With the game closed, run **Set up loading screens.bat** in the new folder. Select your extracted US game’s `eboot.bin`, then a trusted `oo2core_*_win64.dll` from your own local game installation. Setup runs code from that DLL. Use 64-bit Python 3 with Tk. If you have a PKG, let the launcher unpack it first. [Command-line setup](windows-build.md#loading-screen-setup)
+This optional setting renders dates at twice the resolution, enlarges the blue and gold particles and shortens the scripted wait and date hold. The original clock and ticking retain their playback rates. The game works without this feature.
 
-Setup creates five files in `pc-vr/user/loading-overlay/` and leaves the game and saves alone. **Options → Game → Enhanced loading screens** starts checked. Uncheck it, select **Done** and click **Play** to use the original particles, dates and waits. The 9 m viewing distance and opening logos have separate controls.
+### One-time setup
 
-If the option is missing, check that setup finished for a supported US copy. Use a clean game folder without sibling `-mods`, `-UPDATE` or `-patch` folders. Old trial mods can still change the game independently. A missing or mismatched overlay disables the option. To rebuild, close the game and move the old `loading-overlay/` folder aside. You can skip setup entirely.
+1. Install 64-bit Python 3 if necessary. Use a complete extracted US game. If you have a PKG, let the launcher unpack it first.
+2. In v0.3.1, open **Options → Game** and select **Enhanced loading screens**. Review the description and click **Choose DLL…**. In v0.3.0, close the game, run **Set up loading screens.bat** and select the extracted game’s `eboot.bin`.
+3. Select a trusted 64-bit Oodle decoder from a game you have installed. Search its installation folder for `oo2core_*_win64.dll`, for example `oo2core_6_win64.dll`. The decoder decompresses the source files. Setup loads the DLL as executable code, so use a trusted installation and avoid standalone DLL downloads. If you do not have a compatible decoder, cancel setup.
+4. After verification, the option appears checked. Select **Done → Play** to save your preference.
+
+### What changes on disk
+
+Setup reads the selected game’s metadata and loading assets, verifies their hashes and writes five small archives to `pc-vr/user/loading-overlay/`. This happens when you select the DLL. The game files and saves remain unchanged. The decoder and generated files stay local. The **Setup guide** link opens this page on GitHub.
+
+### Restore the original loading screens
+
+Uncheck **Options → Game → Enhanced loading screens** and select **Done → Play**. The next launch uses the original visuals and timing. Check the box again to reuse the prepared files. Viewing distance and opening logos have separate controls.
+
+To remove the generated files completely, close the game and move `pc-vr/user/loading-overlay/` out of the installation. Keep `pc-vr/user/home/` in place.
+
+### Troubleshooting
+
+If setup fails, verify the game version and use a complete US copy without sibling `-mods`, `-UPDATE` or `-patch` folders. Old trial mods can affect the game independently. To replace a damaged overlay, close the game and move the existing `loading-overlay/` folder aside. [Standalone and command-line setup](windows-build.md#loading-screen-setup)
 
 ## Controls
 
