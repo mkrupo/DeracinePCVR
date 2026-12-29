@@ -53,12 +53,14 @@ The ZIP starts on **Default**. For a sharper image, try **Balanced** first. On e
 | Balanced | 1920 × 2160 | 1440 × 1632 |
 | Quality | 2880 × 3240 | 2160 × 2432 |
 
+**Game MSAA limit** follows the preset by default. Quality allows up to eight samples, Balanced and Default up to four. Actual use depends on the game and GPU. A manual selection persists across presets. Select **Preset** to restore automatic limits.
+
 Balanced and Quality use 75% of each rendered dimension. Choose **100%** to send the full rendered size. The renderer rounds output dimensions up to multiples of 16. Quality also reuses compatible depth images and can retain up to 256 MiB of idle GPU memory.
 
 | Options page | Settings |
 | --- | --- |
 | **Graphics** | Headset output scale, sharpening, edge smoothing, and the game’s MSAA limit. |
-| **Headset** | Frame-rate cap, field of view, and loading-screen distance. Start with the 60 FPS cap. On Index, 120 Hz in SteamVR pairs evenly with it. Loading images appear at 9 m by default. |
+| **Headset** | Frame-rate cap, field of view, and loading-screen distance. Start with the 60 FPS cap. On Index, 120 Hz in SteamVR pairs evenly with it. Loading images appear at 9 m by default. **Original (game depth)** uses the game’s stereo images without a fixed panel distance. |
 | **Game** | Language, launcher startup, enhanced loading screens, graphics cache and optional opening-logo skip. The cache is on by default for both US versions. It saves when you quit normally and can reduce compilation hitches after relaunch. You can turn it off here. |
 | **Desktop mirror** | Stereo, spectator views, or **Off while in VR**. Off skips the mirror on headset frames. The desktop window remains available for fallback and quitting. |
 

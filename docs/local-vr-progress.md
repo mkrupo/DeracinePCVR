@@ -6,7 +6,9 @@
 
 `4fecaf9` adds in-menu preparation for the selected game. `b12a4c5` adds a confirmation dialog, a link to the [setup guide](playing.md#enhanced-loading-screens) and a visible restoration instruction. The emulator and five generated files are unchanged from v0.3.0. The installed files persist independently of the preference saved by **Play**.
 
-On December 29, 2026 the Windows launcher suite passed 470 checks. Eight generator tests passed. A separate Windows test exercised the Options button, declined setup, cancelled file selection, generated all five files from US 01.00, disabled them in the same dialog, saved and re-enabled them after reopening. The test supplied confirmation and the decoder path programmatically. A visual inspection of the rendered Game tab and confirmation dialog covered one Windows display scale.
+In `bf3f636`, the packaged `msaa=preset` setting resolves to an eight-sample limit at Quality and four otherwise. Explicit limits take precedence. This is a ceiling in `vk_instance.cpp`. Actual sampling depends on the game and device. In `openxr_host.cpp`, zero selects the original stereo projection. Positive distances use a head-relative quad.
+
+On December 29, 2026 the Windows launcher suite passed 486 checks. Eight generator tests passed. A separate Windows test exercised the Options button, declined setup, cancelled file selection, generated all five files from US 01.00, disabled them in the same dialog, saved and re-enabled them after reopening. The test supplied confirmation and the decoder path programmatically. A visual inspection of the rendered Game tab and confirmation dialog covered one Windows display scale.
 
 ## v0.3.0 loading screens
 

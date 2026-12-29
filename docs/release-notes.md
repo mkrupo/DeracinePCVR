@@ -4,6 +4,8 @@
 
 The enhancements introduced in v0.3.0 increase the resolution of the date display, enlarge the blue and gold particles and shorten two scripted waits. Clock and audio playback rates remain unchanged. Actual time to gameplay varies by scene.
 
+**Graphics presets** now set the MSAA limit to eight samples on Quality and four on Balanced and Default. Manual selections take precedence. **Original (game depth)** uses the game’s stereo presentation. The default loading panel remains at 9 m.
+
 ### First installation
 
 1. Extract **DeracinePCVR-v0.3.1-Windows-x64.zip** into a new folder.
@@ -16,7 +18,7 @@ Close the game and back up `pc-vr/user/home/` or your custom save directory. Ext
 
 ### Optional loading enhancements
 
-Select **Options → Game → Enhanced loading screens**, confirm setup and select a trusted `oo2core_*_win64.dll` from your own local game installation. Setup requires 64-bit Python 3. The game and decoder are not included. Uncheck the option to restore the original screens. Select **Done → Play** to save the preference.
+Select **Options → Game → Enhanced loading screens**, click **Choose DLL…** and select a trusted `oo2core_*_win64.dll` from your own local game installation. Setup requires 64-bit Python 3. The game and decoder are not included. Uncheck the option to restore the original screens. Select **Done → Play** to save the preference.
 
 The loading configuration was tested on a headset with US 01.00 and by desktop replay on both US versions. A new 01.01 chapter save and reload and EU compatibility remain unverified.
 
