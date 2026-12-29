@@ -61,7 +61,6 @@ output.mkdir(parents=True, exist_ok=True)
 archive = output / f"{name}.zip"
 files = (
     "Play Deracine VR.bat",
-    "Set up loading screens.bat",
     "README.md",
     "docs/playing.md",
     "docs/screenshots/deracine_vr_gameplay.jpg",
@@ -71,10 +70,6 @@ files = (
     "THIRD-PARTY-NOTICES.md",
     "games/PUT YOUR GAME HERE.txt",
     "pc-vr/launch.ps1",
-    "tools/vr/make-logo-overlay.py",
-    "tools/vr/make-loading-overlay.py",
-    "tools/vr/loading_widget.py",
-    "tools/vr/pcvr_pak.py",
     "pc-vr/settings.txt",
     "pc-vr/pkgtool/LICENSE.txt",
     "pc-vr/pkgtool/LibOrbisPkg.dll",
@@ -90,6 +85,11 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
     with ZipFile(staged_zip, "w", ZIP_DEFLATED) as bundle:
         bundle.write(executable, f"{name}/pc-vr/shadps4.exe")
         bundle.write(build_info, f"{name}/build-info.json")
+        for name_part in ("pcvr-setup.exe", "ooz-source.zip"):
+            artifact = executable.with_name(name_part)
+            if metadata.get(name_part) != sha256(artifact):
+                raise SystemExit(f"Build manifest mismatch for {name_part}")
+            bundle.write(artifact, f"{name}/tools/vr/{name_part}")
         for path in files:
             data = subprocess.check_output(["git", "show", f"HEAD:{path}"])
             check_defaults(path, data)

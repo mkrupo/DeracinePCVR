@@ -331,7 +331,8 @@ $script:visitOptions = $false
 $script:cancelPlay = $false
 
 $setup = New-LoadingSetupDialog
-Check "Setup offers a guide before selecting any DLL" ($setup.Controls["loadingGuide"].Text) "Setup guide"
+Check "Setup offers a guide before generating files" ($setup.Controls["loadingGuide"].Text) "Setup guide"
+Check "Setup needs no external DLL selection" $setup.AcceptButton.Text "Set up"
 Check "Escape cancels loading setup" $setup.CancelButton.DialogResult "Cancel"
 Check "Setup initially focuses Cancel" $setup.ActiveControl.Text "Cancel"
 foreach ($item in $setup.Controls) {

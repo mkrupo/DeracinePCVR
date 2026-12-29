@@ -127,19 +127,6 @@ function Test-LoadingOverlay([string]$userFolder, [string]$gameFolder) {
     } catch { return $false }
 }
 
-function Select-LoadingDecoder($owner) {
-    $dialog = New-Object System.Windows.Forms.OpenFileDialog
-    $dialog.Title = "Select a trusted 64-bit Oodle decoder from your local game installation"
-    $dialog.Filter = "64-bit Oodle decoder (oo2core_*_win64.dll)|oo2core_*_win64.dll"
-    $dialog.CheckFileExists = $true
-    $dialog.RestoreDirectory = $true
-    try {
-        if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) {
-            return $dialog.FileName
-        }
-    } finally { $dialog.Dispose() }
-}
-
 function Add-LoadingGuide($parent, [int]$x, [int]$y) {
     $link = New-Object System.Windows.Forms.LinkLabel
     $link.Name = "loadingGuide"
@@ -166,11 +153,11 @@ function New-LoadingSetupDialog {
     $title.SetBounds(18, 14, 464, 32)
     $dialog.Controls.Add($title)
     Add-OptionText $dialog "Render dates at higher resolution, enlarge the particles and shorten the wait between scenes." 54 464 42
-    Add-OptionText $dialog "One-time setup uses 64-bit Python 3 and an Oodle decoder. Choose a trusted DLL from a game installed on this PC." 102 464 42
+    Add-OptionText $dialog "Setup creates five local files from the selected game. No downloads or additional software are required." 102 464 42
     Add-OptionText $dialog "You can switch back at any time. Your saves stay unchanged." 150 464 26
     Add-LoadingGuide $dialog 18 195
     $choose = New-Object System.Windows.Forms.Button
-    $choose.Text = "Choose DLL…"
+    $choose.Text = "Set up"
     $choose.SetBounds(258, 188, 128, 34)
     $choose.DialogResult = [System.Windows.Forms.DialogResult]::OK
     $dialog.Controls.Add($choose)
@@ -194,22 +181,14 @@ function Confirm-LoadingSetup($owner) {
 
 function Install-LoadingOverlay($owner, [string]$folder) {
     if (-not (Confirm-LoadingSetup $owner)) { return $false }
-    $tool = Join-Path $root "tools\vr\make-loading-overlay.py"
-    $python = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
-    $pyArgs = @("-3")
-    if (-not $python) {
-        $python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue
-        $pyArgs = @()
-    }
-    if (-not $python -or -not (Test-Path -LiteralPath $tool -PathType Leaf)) {
-        [void](Show-Box "Setup requires 64-bit Python 3 and the complete Windows release." "OK" "Warning")
+    $tool = Join-Path $root "tools\vr\pcvr-setup.exe"
+    if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) {
+        [void](Show-Box "The setup tool is missing. Extract the complete Windows release." "OK" "Warning")
         return $false
     }
-    $dll = Select-LoadingDecoder $owner
-    if (-not $dll) { return $false }
     $owner.UseWaitCursor = $true
     try {
-        $output = & $python.Source @pyArgs -E -s -B $tool --game $folder --oodle $dll 2>&1
+        $output = & $tool loading $folder (Join-Path $here "user") 2>&1
         if ($LASTEXITCODE -eq 0 -and (Test-LoadingOverlay (Join-Path $here "user") $folder)) {
             return $true
         }
