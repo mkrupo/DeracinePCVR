@@ -1,23 +1,23 @@
-## Déraciné PCVR v0.3.0 · Loading screens
+## Déraciné PCVR v0.3.1 · Integrated loading screen setup
 
-The new loading screens render dates at twice the resolution, keep the direction arrows aligned and enlarge both blue and gold particles. A shorter date hold and a 0.5 s scripted wait leave the clock and ticking at their original pace. Actual time to gameplay varies by scene. Headset edge smoothing now follows the emulator default, on, and remains adjustable under **Options → Graphics**.
+**Options → Game → Enhanced loading screens** now starts setup directly from the launcher. It uses the selected game, requests confirmation and verifies the generated files. Declining setup leaves the original screens available. Existing v0.3.0 overlays remain compatible.
+
+The enhancements introduced in v0.3.0 increase the resolution of the date display, enlarge the blue and gold particles and shorten two scripted waits. Clock and audio playback rates remain unchanged. Actual time to gameplay varies by scene.
 
 ### First installation
 
-1. Download **DeracinePCVR-v0.3.0-Windows-x64.zip** and extract it to a new folder.
-2. Put your own complete game in `games/`. Use the folder containing `eboot.bin` or a base-game PKG. US CUSA11919 01.00 and merged 01.01 are supported.
-3. Start your OpenXR runtime and run **Play Deracine VR.bat**. Try **Balanced** for a sharper image.
+1. Extract **DeracinePCVR-v0.3.1-Windows-x64.zip** into a new folder.
+2. Place your complete game dump in `games/` as a folder containing `eboot.bin` or as a base-game PKG. US CUSA11919 01.00 and merged 01.01 are supported.
+3. Start the OpenXR runtime, run **Play Deracine VR.bat**, choose a preset and click **Play**.
 
-### Updating and keeping your save
+### Updating from an earlier release
 
-Close the game, back up `pc-vr/user/home/` or your custom save location, and extract the ZIP separately. Copy the contents of the old home into the new `pc-vr/user/home/`. Bring your own system modules, fonts and optional logo overlay if used. Select the same game and reapply your settings. Keep the old folder until Continue and a fresh reload work.
+Close the game and back up `pc-vr/user/home/` or your custom save directory. Extract the ZIP separately and copy the contents of the old home into the new `pc-vr/user/home/`. Transfer any required system modules, fonts and existing `logo-overlay/` or `loading-overlay/` folders under `pc-vr/user/`. Select the same game and reapply your preferences. Retain the previous installation until you verify Continue and reload.
 
-### Enable the new screens
+### Optional loading enhancements
 
-After extraction of the game, close it and run **Set up loading screens.bat** once. Select your game’s `eboot.bin` and a trusted local `oo2core_*_win64.dll`. Setup uses 64-bit Python 3 with Tk. Neither the game nor the decoder is included.
+Select **Options → Game → Enhanced loading screens**, confirm setup and select a trusted `oo2core_*_win64.dll` from your own local game installation. Setup requires 64-bit Python 3. The game and decoder are not included. Uncheck the option to restore the original screens. Select **Done → Play** to save the preference.
 
-**Options → Game → Enhanced loading screens** starts checked after setup. Uncheck it and click **Done → Play** to restore original visuals and timing. Without setup the original screens work as usual. Opening-logo skip is independent.
+The loading configuration was tested on a headset with US 01.00 and by desktop replay on both US versions. A new 01.01 chapter save and reload and EU compatibility remain unverified.
 
-Desktop replays covered both US versions. The loading configuration was tried in a headset on US 01.00. A new 01.01 chapter save and reload and the EU edition remain unverified.
-
-[Player guide](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.0/docs/playing.md) · [Verify the download](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.0/docs/windows-build.md) · [Evidence and limits](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.0/docs/local-vr-progress.md)
+[Player guide](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/docs/playing.md) · [Download verification](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/docs/windows-build.md) · [Test coverage](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/docs/local-vr-progress.md)

@@ -5,7 +5,7 @@ Install a published `DeracinePCVR-<version>-Windows-x64.zip` by extracting it to
 The matching `.zip.sha256` checks the download. `build-info.json` inside the ZIP identifies the source commit, executable digest, and pinned dependencies. With the GitHub CLI installed, verify that GitHub Actions produced the ZIP for this repository. [GitHub attestation guide](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 ```powershell
-$zip = '.\DeracinePCVR-v0.3.0-Windows-x64.zip'
+$zip = '.\DeracinePCVR-v0.3.1-Windows-x64.zip'
 Get-FileHash $zip -Algorithm SHA256
 gh attestation verify $zip --repo mkrupo/DeracinePCVR --signer-workflow mkrupo/DeracinePCVR/.github/workflows/build-windows.yml
 ```
@@ -48,7 +48,7 @@ Starting with v0.2.1, the launcher enables the cache on Balanced and Quality for
 
 ## Loading screen setup
 
-From the extracted ZIP, run **Set up loading screens.bat** or use 64-bit Python 3 with your own trusted decoder. Replace the sample paths.
+The [launcher](playing.md#enhanced-loading-screens) uses the selected game and a native Windows file picker. For standalone setup, run **Set up loading screens.bat** with Python and Tk installed, or use the command below with 64-bit Python 3 and a trusted local decoder. Replace the sample paths.
 
 ```powershell
 py -3 .\tools\vr\make-loading-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll"

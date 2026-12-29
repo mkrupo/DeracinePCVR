@@ -1,16 +1,18 @@
 # Contributing to Déraciné PCVR
 
-I aim to keep the released build stable. If you want to take the project further, you’re welcome to fork it, fix a bug, try an improvement or [open an issue](https://github.com/mkrupo/DeracinePCVR/issues). Small corrections and reports from different headsets are useful too.
+Contributions may include compatibility reports, bug fixes, performance improvements, documentation and new features. Use [GitHub Issues](https://github.com/mkrupo/DeracinePCVR/issues) to report defects or discuss changes that affect compatibility or default behavior.
 
-## Send a change
+## Pull requests
 
-Fork this repository, branch from `vr-improvements` and open a focused pull request against that branch. Keep `main` for releases. Agent-assisted contributions are welcome. Read the changes yourself, credit any work you adapt and explain what you verified. See the [build guide](docs/windows-build.md) and [contributor workflow](AGENTS.md).
+Fork the repository, create a branch from `vr-improvements` and submit a focused pull request against that branch. The `main` branch tracks stable releases. Describe the change, credit any work adapted from other projects and document the verification performed. Agent-assisted contributions are accepted. Contributors remain responsible for reviewing the changes and reporting any limitations.
 
-## Show what happened
+## Verification
 
-- **Bug report** — Include the release or source SHA, game region and version, preset, headset and runtime, GPU and driver, and the shortest steps that reproduce the problem.
-- **Gameplay or rendering** — Revisit the same checkpoint before and after the change. Inspect both eyes at the same event. For changes to headset presentation, tracking, sound or controls, check them in the headset. If you need someone else to test, say which checks remain open.
-- **Performance** — Use a [repeatable route](docs/vr-replay.md#reference-scenes), match settings and cache state, and report the frame window, order, median and slow frames. Check the scene visually in a separate pass. A replay can finish in the menu.
-- **Docs or tools** — Check links or run the relevant tests. No headset session is needed for a spelling fix.
+- **Defects** — Include the release or source revision, game region and version, graphics preset, headset, runtime, GPU, driver and steps to reproduce the issue.
+- **Gameplay and rendering** — Compare the same checkpoint before and after the change. Inspect both eyes at the same event. Verify headset presentation, tracking, audio and controller changes on physical hardware. Identify any checks that still require another tester.
+- **Performance** — Use a [repeatable route](docs/vr-replay.md#reference-scenes), match settings and cache state, and report frame ranges, run order, median and 95th percentile. Verify the scene visually in a separate pass. Input completion alone cannot establish that the intended scene loaded.
+- **Documentation and tooling** — Validate affected links, commands and tests.
 
-Keep game files, keys, saves, raw tracking recordings and full logs private. Share a description, measurements or a short redacted excerpt. Check paths, account names and image metadata before posting.
+Keep game files, keys, saves, raw tracking recordings and full logs private. Provide scene descriptions, measurements or redacted excerpts. Review account names, file paths and image metadata before publication.
+
+[Contributor workflow](AGENTS.md) · [Build guide](docs/windows-build.md) · [Prior measurements](docs/local-vr-progress.md)

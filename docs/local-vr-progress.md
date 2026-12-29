@@ -2,6 +2,12 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## v0.3.1 launcher integration
+
+`4fecaf9` adds in-menu preparation for the selected game. `b12a4c5` adds a confirmation dialog, a link to the [setup guide](playing.md#enhanced-loading-screens) and a visible restoration instruction. The emulator and five generated files are unchanged from v0.3.0. The installed files persist independently of the preference saved by **Play**.
+
+On December 29, 2026 the Windows launcher suite passed 470 checks. Eight generator tests passed. A separate Windows test exercised the Options button, declined setup, cancelled file selection, generated all five files from US 01.00, disabled them in the same dialog, saved and re-enabled them after reopening. The test supplied confirmation and the decoder path programmatically. A visual inspection of the rendered Game tab and confirmation dialog covered one Windows display scale.
+
 ## v0.3.0 loading screens
 
 The launcher in `6a5d56d` selects the L configuration after local setup. `ee0a658` exposes the files to the game. With the game closed, generate the files using [the included tool](windows-build.md#loading-screen-setup). Repeating setup accepts identical files. Launch with and without **Enhanced loading screens** and check for `Déraciné loading overlay enabled` at Core info level. Keep the logo option and panel distance fixed.
@@ -26,6 +32,8 @@ December 29, 2026 · Local Windows build `6a5d56d`, ZIP SHA-256 `9e9f1b27d4f8370
 Replay the [3,700-input Continue sequence](vr-replay.md#reference-scenes) with copied checkpoints. Run order was 01.00 past, 01.00 future, merged 01.01 past, then 01.00 past with the option off and again with one invalid file. All five completed with unchanged copied game saves. The first three logged activation. The last two used stock screens while keeping logo skip. Check frame 760, enhanced 2260/2350 or stock 2440/2530, and the indoor room or snowy exterior at 3400. These are scene checks with image readbacks, unsuitable for timing comparisons.
 
 The final setup hint in `fbf1ab1` passed the Windows launcher suite (447 checks). Eight Python tests cover generation, failure and preservation of existing files. The player tested the L configuration before integration. No headset run of the final ZIP is recorded here.
+
+**Published package.** [Windows v0.3.0](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.3.0), `57825ef`, ZIP SHA-256 `e869e6491e719172331e20b76d27acbde80c1565b4a542b7087fa0ac7d5f9f1f`. A separate extraction repeated the US 01.00 past run above with identical settings, captures and starting checkpoint, a fresh driver cache and uncontrolled OS and vendor caches. All 3,700 inputs completed, both overlays activated and the copied game save remained unchanged.
 
 ## Compatibility
 

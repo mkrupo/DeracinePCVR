@@ -1,6 +1,6 @@
-# Maintenance after v0.3.0
+# Maintenance priorities
 
-The project can rest here. Use the [release guide](playing.md) for normal play. Reopen development for a reproducible issue or a comparison that answers a specific question. See [current findings and the trial archive](local-vr-progress.md) before repeating earlier experiments.
+The current release is intended for maintenance. Prioritize reproducible defects and controlled comparisons. See [current findings and the trial archive](local-vr-progress.md) before repeating earlier experiments.
 
 1. **Check compatibility during normal play.** On a separate US 01.01 copy, earn a new chapter save, quit and verify Continue. Check a blue transition in the headset with enhanced loading on. Record the title version, headset, runtime and build SHA. EU CUSA11747 still needs its own baseline.
 2. **Measure before shortening another wait.** Use the same save, direction, logo setting and cache state. Compare panel entry, first visible room, first accepted input and frame pacing after the fade. The previous streaming budget trials gave little reason to raise the defaults. Preserve clock and audio timing.
