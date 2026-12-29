@@ -2,6 +2,99 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 30, 2026 — maintenance candidate and CPU experiments
+
+Local only. Public v0.3.1 remains unchanged. Windows x64, US CUSA11919 01.00,
+RTX 4080, NVIDIA 621.47. The independent clean build of ce41eb3 succeeded.
+Maintenance candidate 47b45d7 passed 536 Windows launcher checks and eight Python
+tests. The packaged ZIP SHA-256 is
+`6ac4aae97884a4b4a29c841afcf3d781d4740413b7a220d180925d6b2c1a283d`.
+The original launcher suite passed on the same worker. The experimental Windows
+build 255e535 passed 550 launcher checks and eight Python tests. Both packages
+passed archive, build digest and tracked launcher verification. Replays ran from
+the corresponding build checkouts. No headset session or chapter progression
+test of either new package was performed.
+
+### Quality night workload
+
+Original loading, logo skip, 75% output, 8x MSAA limit, 60 FPS requested, stereo
+mirror, 1 GiB reserve and mapped range reuse. Fresh run folders, driver file
+cache and pipeline cache disabled, vendor and OS caches uncontrolled. Same copied
+checkpoint and 4,820 inputs. Median and nearest-rank p95 flip interval in ms for
+164 intervals ending at 4581–4744. All completed night jobs checked the copied
+MGS files. The first maintenance capture overlapped other GPU activity and was
+used only for visual checks. Timings started after that activity stopped.
+
+| Build and trial in run order | Median | p95 |
+| --- | ---: | ---: |
+| 47b45d7 maintenance | 32.41 | 35.80 |
+| 0c6bfe8 sparse off | 32.04 | 35.75 |
+| sparse on | 31.54 | 34.37 |
+| sparse on | 31.85 | 34.37 |
+| sparse off | 33.13 | 35.40 |
+| 255e535 control | 32.56 | 34.11 |
+| batch only | 32.64 | 35.70 |
+| packed shading only | 32.68 | 36.41 |
+| control | 32.65 | 34.13 |
+
+A fixed input pose does not guarantee a fixed world view. Samples through 4490
+include movement. Later device states are held constant. The same build with
+all candidates off can show either framing of the arches. Separate captures
+at 4530 and 4750 show two stable framings across runs. Final periodic draw
+counts near 2,700 and 2,840 are useful indicators, not exact frame-window
+measurements. The first sparse pair falls in different groups. Do not infer a
+percentage gain from the table. The precise origin of the difference remains
+unknown. Validate new changes with within-run switches and captures.
+
+### Observations and decisions
+
+- [BB-VR sparse copy reference](https://github.com/bldbrne-vr/bldbrne-vr/blob/7bf4faa9c871/source/src/core/memory.cpp).
+  SHADPS4_SPARSE_COPY_CACHE=1 reuses positive bounds while holding the existing
+  shared lock. The verify mode used original reads. The last periodic sample
+  showed 38,183,521 hits in 42 million checks, zero mismatches. The Linux cache
+  helper passed ASan and UBSan with leak detection disabled. This checks bounds
+  and generation invalidation, not full emulator execution.
+- [BB-VR grouped read reference](https://github.com/bldbrne-vr/bldbrne-vr/blob/7bf4faa9c871/source/src/video_core/renderer_vulkan/vk_rasterizer.cpp#L3047).
+  SHADPS4_BATCH_UNIFORMS=1 reserves at most 64 KiB before locking for up to
+  eight adjacent uniform reads. No clear win. Keep experimental.
+- The diagnostic run saw 3,086,109 repeated small index ranges in 3,286,901
+  eligible binds through 3.6 million binds. Repeated addresses do not establish
+  identical bytes. Check write frequency, barriers and live tracking before
+  promoting any ranges. Duplicate upload reuse and shadow streaming remain open.
+- The inherited single-eye scene predicate missed the observed 5760 x 3240
+  packed passes. The Quality option on 255e535 used a two-centre map with
+  supported 2x2 rates over 49% of the map. No gain demonstrated. Check visual
+  quality and UI in the headset before considering broader use. The inherited
+  spatial FSR pass uses a different title's shader. No validated motion-vector
+  and per-eye history path for temporal reconstruction was identified.
+- The separate Balanced baseline on 255e535 completed 5,776 inputs at 1920 x
+  2160 per eye with unchanged copied game and system data. This checks another
+  route, not a second optimization comparison. The Performance preset and
+  optional OpenXR cadence report still need physical testing. No timing
+  governor or game clock change was applied to the renderer.
+
+### Paired cache retest
+
+Local diagnostic build 2ef89a1 switched sparse bounds reuse inside the stationary
+night window. Both runs started with the optimization off. Captures at 4530 and
+4750 bracketed the window and showed the same framing within each run. Logs
+confirmed switches at flips 4580, 4621, 4662, 4703 and reset at 4744. Drop the
+first five intervals of each 41-frame block for concurrent work already in flight.
+Each state retains 72 intervals per run. Capture-enabled results belong to this
+paired test only. Both runs completed with unchanged copied saves.
+
+| Block order | Median off → on (ms) | p95 off → on (ms) | Handover median off → on (ms) |
+| --- | ---: | ---: | ---: |
+| Off, on, on, off | 31.93 → 30.84 | 34.10 → 32.51 | 31.69 → 30.78 |
+| On, off, off, on | 32.49 → 31.96 | 35.81 → 34.94 | 32.27 → 31.53 |
+
+These short comparisons support a modest improvement in this scene. The
+optimization stays opt-in pending another workload and longer headset tests.
+The switch markers confirm scheduling. Asynchronous queues, time-dependent
+animation and changes within the window are still possible. Future comparisons
+should include per-block draw counts and view transforms. Never use a matching
+input file alone as evidence of equal work.
+
 ## Renderer checks after v0.3.1
 
 On December 29, 2026 the published Windows ZIP and a local Release build of `ce41eb3` ran the [fixed night exterior](archive/through-v021.md#fixed-view-night-exterior) on US 01.00, RTX 4080, NVIDIA 621.47. Each run used a fresh extraction, the same copied checkpoint and 4,820 desktop inputs. Quality used the preset MSAA cap of eight, 75% output scale, stereo mirror, logo skip, original loading screens, mapped range cache and depth reuse. GPU buffer copying and the emulator pipeline cache were off. The Vulkan driver cache file started empty. OS and vendor caches were uncontrolled.
