@@ -498,6 +498,10 @@ Check "Play saves the logo setting" (Setting "skip_intro") "1"
 Check "Play retains the default graphics cache" (Setting "vk_driver_cache" "1") "1"
 Check "Play saves French" (Setting "language") "fr-FR"
 Check "Play saves 80 FPS" (Setting "fps") "80"
+Check "Forward the selected cap" (Get-FrameCap) "80"
+$settings.fps = '2000'
+Check "Reject unsupported cap" (Get-FrameCap) "60"
+$settings.fps = '80'
 Check "Play saves 90 percent field of view" (Setting "fov") "90"
 Check "Play saves combined eyes" (Get-DesktopView) "combined"
 Check "Play saves desktop crop" (Setting "desktop_crop") "1"

@@ -65,6 +65,11 @@ function Get-RenderProfile([string]$titleId, [string]$version) {
     }
     return "default"
 }
+function Get-FrameCap {
+    $value = Setting 'fps' '60'
+    if ($value -match '^\d{2,3}$' -and [int]$value -in $caps) { return [string][int]$value }
+    return '60'
+}
 function Get-PresetMsaa([string]$profile) {
     if ($profile -eq "quality") { return "8" }
     return "4"
@@ -1463,8 +1468,7 @@ if ($fovSetting -ne "100") { $env:SHADPS4_VR_FOV = $fovSetting }
 if ((Setting "fov_of" "headset") -ne "psvr") { $env:SHADPS4_VR_FOV_OF = "headset" }
 # fps: the most frames a second. (pace, the older way to say it: refreshes of the headset a
 # frame is given, 1 or more.)
-$fpsSetting = Setting "fps" "60"
-$env:SHADPS4_VR_FPS_CAP = "60"
+$env:SHADPS4_VR_FPS_CAP = Get-FrameCap
 $env:SHADPS4_VR_REFRESH_RATE = "120"
 $pace = Setting "pace" ""
 if ($pace -eq "1") { $env:SHADPS4_VR_FASTEST_PACE = "1"; $env:SHADPS4_VR_FPS_CAP = "" } elseif ($pace -ne "" -and $pace -ne "2") { $env:SHADPS4_VR_PACE = $pace }

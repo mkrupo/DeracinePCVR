@@ -55,3 +55,7 @@ settings.json
 # Agent local workspace customizations & skills downloads
 .agents/
 tools/download*
+/pc-vr/diagnostics/
+/pc-vr/Save backups/
+/pc-vr/settings.txt.previous
+/pc-vr/user/config.json.previous
