@@ -282,6 +282,7 @@ Check "Quality respects an existing reserve override" $env:SHADPS4_DERACINE_QUAL
 Check "Quality respects a depth image reuse override" $env:SHADPS4_DEPTH_ALIAS_REUSE "0"
 $env:SHADPS4_DEPTH_ALIAS_REUSE = $null
 $root = $top
+$here = $base
 $env:SHADPS4_XR_2D_PANEL_DISTANCE_M = $null
 $env:SHADPS4_VR_SCALE = $null
 Set-RenderProfile "default"
@@ -368,7 +369,7 @@ function Show-Form($form) {
 
     Check "Options opens its own dialog" $form.Name "options"
     $tabs = $form.Controls | Where-Object { $_ -is [System.Windows.Forms.TabControl] }
-    Check "Options groups controls by task" (($tabs.TabPages | ForEach-Object Text) -join ", ") "Graphics, Headset, Game, Desktop mirror"
+    Check "Options groups controls by task" (($tabs.TabPages | ForEach-Object Text) -join ", ") "Graphics, Headset, Game, Desktop mirror, Backups"
     foreach ($page in $tabs.TabPages) {
         foreach ($control in $page.Controls) {
             Check "$($page.Text) fits $($control.Name) $($control.Text)" ($control.Right -lt $tabs.Width -and $control.Bottom -lt ($tabs.Height - 24)) $true
@@ -518,6 +519,49 @@ Check "Options can restore Windows language" $pending["language"] "windows"
 Check "Options can disable crop again" $pending["desktop_crop"] "0"
 Check "Options can disable logo skip again" $pending["skip_intro"] "0"
 Check "Options can disable the driver cache again" $pending["vk_driver_cache"] "0"
+
+$source = Join-Path $base 'user\home'
+$folder = Join-Path $base 'backups'
+$save = Join-Path $source '1000\savedata\CUSA11919\SaveData'
+[void][IO.Directory]::CreateDirectory($save)
+Check 'Empty home skipped' (New-Checkpoint $source $folder) 'No save'
+[IO.File]::WriteAllText("$save\MGS_GameData_0", 'chapter one')
+$rejected = $false
+try { New-Checkpoint $source $folder } catch { $rejected = $true }
+Check 'Partial save rejected' $rejected $true
+[IO.File]::WriteAllText("$save\MGS_SystemData", 'profile')
+Check 'Archive verified' (New-Checkpoint $source $folder) 'Verified'
+Check 'Duplicate skipped' (New-Checkpoint $source $folder) 'Unchanged'
+Check 'Manual always saved' (New-Checkpoint $source $folder -Manual) 'Verified'
+[IO.File]::WriteAllText("$folder\Automatic\private.zip", 'unmanaged')
+foreach ($n in 2,3) {
+    [IO.File]::WriteAllText("$save\MGS_GameData_0", "chapter $n")
+    Check "Changed chapter $n" (New-Checkpoint $source $folder -Keep 1) 'Verified'
+}
+Check 'One managed ZIP' @(Get-AutomaticBackups "$folder\Automatic").Count 1
+Check 'Manual retained' @(Get-ChildItem "$folder\Manual").Count 1
+Check 'Unmanaged retained' ([IO.File]::Exists("$folder\Automatic\private.zip")) $true
+$rejected = $false
+try { New-Checkpoint $source "$folder\Automatic\private.zip" } catch { $rejected = $true }
+Check 'Invalid destination refused' $rejected $true
+$gate = Enter-Launcher $source
+$rejected = $false
+try { $other = Enter-Launcher $source } catch { $rejected = $true }
+finally { $gate.Dispose() }
+Check 'Concurrent launcher refused' $rejected $true
+(Enter-Launcher $source).Dispose()
+$SettingsFile = "$base\atomic.txt"
+[IO.File]::WriteAllText($SettingsFile, "# comment`r`nunknown=keep`r`nfps=40")
+Save-Settings @{fps='60'; graphics='balanced'}
+Check 'Atomic settings keep old file' ([IO.File]::ReadAllText("$SettingsFile.previous").EndsWith('fps=40')) $true
+Check 'Preserve comments and keys' ([IO.File]::ReadAllText($SettingsFile).Contains("# comment`r`nunknown=keep")) $true
+$rejected = $false
+try { Save-Settings @{fps="90`ninvalid=1"} } catch { $rejected = $true }
+Check 'Reject multiline settings' $rejected $true
+Check 'Failed write preserved new settings' ([IO.File]::ReadAllText($SettingsFile).Contains('fps=60')) $true
+[IO.File]::WriteAllText("$base\latest.json", '{"status":"Crash","runtime":"private","exitCode":-1}')
+Export-Session $base
+Check 'Summary excludes private runtime path' ([IO.File]::ReadAllText("$base\share.json").Contains('private')) $false
 
 [System.IO.Directory]::Delete($base, $true)
 "failed: $failed"

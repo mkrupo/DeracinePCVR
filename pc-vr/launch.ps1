@@ -234,20 +234,228 @@ function Set-GameOptimizations([bool]$supported) {
         "1"
     } else { $null }
 }
-# Writes key=value into the settings file: in place of the line that sets it, or at the end.
-function Save-Setting([string]$key, [string]$value) {
+function Write-AtomicText([string]$path, [string]$text, [bool]$bom = $true) {
+    $path = [IO.Path]::GetFullPath($path)
+    $tmp = "$path.$([Guid]::NewGuid().ToString('N')).tmp"
+    try {
+        [IO.File]::WriteAllText($tmp, $text, [Text.UTF8Encoding]::new($bom))
+        if ([IO.File]::ReadAllText($tmp) -cne $text) { throw "Write verification failed for $path" }
+        if ([IO.File]::Exists($path)) { [IO.File]::Replace($tmp, $path, "$path.previous") }
+        else { [IO.File]::Move($tmp, $path) }
+    } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
+}
+
+function Save-Settings([hashtable]$changes) {
+    if (!$changes.Count) { return }
     $lines = @()
-    if (Test-Path $SettingsFile) { $lines = @(Get-Content $SettingsFile) }
-    $done = $false
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i] -match ("^\s*" + [regex]::Escape($key) + "\s*=")) {
-            $lines[$i] = "$key=$value"
-            $done = $true
+    if ([IO.File]::Exists($SettingsFile)) { $lines = @([IO.File]::ReadAllLines($SettingsFile)) }
+    foreach ($key in $changes.Keys) {
+        $value = [string]$changes[$key]
+        if ($key -notmatch '^[a-z0-9_]+$' -or $value -match '[\r\n\x00]') { throw 'Invalid setting.' }
+        $done = $false
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match "^\s*$key\s*=") {
+                $lines[$i] = "$key=$value"
+                $done = $true
+            }
+        }
+        if (!$done) { $lines += "$key=$value" }
+    }
+    Write-AtomicText $SettingsFile (($lines -join "`r`n") + "`r`n")
+}
+function Save-Setting([string]$key, [string]$value) { Save-Settings @{$key = $value} }
+
+function Enter-Launcher([string]$folder) {
+    $path = [IO.Path]::GetFullPath($folder).TrimEnd('\').ToUpperInvariant()
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { $id = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($path))) }
+    finally { $hash.Dispose() }
+    $created = $false
+    $gate = [Threading.Mutex]::new($false, "Local\Deracine-$id", [ref]$created)
+    if (!$created) { $gate.Dispose(); throw 'The launcher is already open for this installation.' }
+    return $gate
+}
+function Assert-GameClosed([string]$exe) {
+    foreach ($running in Get-Process -Name shadps4 -ErrorAction SilentlyContinue) {
+        if (!$running.Path -or $running.Path -eq $exe) { throw 'Close the running game first.' }
+    }
+}
+
+function Get-BackupFolder {
+    $folder = Setting 'backup_folder' ''
+    if (!$folder) { return Join-Path $here 'Save backups' }
+    if ($folder -notmatch '^[A-Za-z]:[\\/]') { throw 'Use an absolute drive path for backup_folder.' }
+    return [IO.Path]::GetFullPath($folder)
+}
+function Get-AutomaticBackups([string]$folder) {
+    if ([IO.Directory]::Exists($folder)) {
+        Get-ChildItem -LiteralPath $folder -File -ErrorAction Stop |
+            Where-Object { $_.Name -cmatch '^pcvr-\d{8}-\d{9}-[a-f0-9]{12}\.zip$' } |
+            Sort-Object Name -Descending
+    }
+}
+function Test-Checkpoint([string]$zip, [hashtable]$expected) {
+    $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        $seen = @{}
+        foreach ($entry in $archive.Entries) {
+            if (!$expected.ContainsKey($entry.FullName) -or $seen.ContainsKey($entry.FullName)) { return $false }
+            $stream = $entry.Open()
+            try { $seen[$entry.FullName] = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+            finally { $stream.Dispose() }
+            if ($seen[$entry.FullName] -ne $expected[$entry.FullName]) { return $false }
+        }
+        return $seen.Count -eq $expected.Count
+    } finally { $archive.Dispose() }
+}
+function New-Checkpoint([string]$source, [string]$folder, [switch]$Manual, [int]$Keep = 20) {
+    $ErrorActionPreference = 'Stop'
+    if ($Keep -lt 1) { throw 'Invalid backup retention.' }
+    if (![IO.Directory]::Exists($source)) { return 'No save' }
+    $source = [IO.Path]::GetFullPath($source).TrimEnd('\')
+    if (([IO.Path]::GetFullPath($folder) + '\').StartsWith("$source\", [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Choose a backup directory outside home.'
+    }
+    $items = @(Get-ChildItem -LiteralPath $source -Force -Recurse)
+    if ($items | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) {
+        throw 'Cannot back up linked save paths.'
+    }
+    $files = @($items | Where-Object { !$_.PSIsContainer })
+    $games = @($files | Where-Object { $_.FullName -match '\\savedata\\CUSA(11919|11747)\\SaveData\\MGS_GameData_\d+$' })
+    if (!$games.Count) { return 'No save' }
+    foreach ($file in $games) {
+        if (!$file.Length -or !([IO.FileInfo]::new((Join-Path $file.DirectoryName 'MGS_SystemData'))).Length) {
+            throw 'Incomplete save. Previous checkpoints kept.'
         }
     }
-    if (-not $done) { $lines += "$key=$value" }
-    Set-Content -Path $SettingsFile -Value $lines -Encoding UTF8
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    Add-Type -AssemblyName System.IO.Compression
+    $expected = @{}
+    foreach ($file in $files) {
+        $key = 'home/' + $file.FullName.Substring($source.Length + 1).Replace('\','/')
+        $expected[$key] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+    }
+    $kind = if ($Manual) { 'Manual' } else { 'Automatic' }
+    $dest = Join-Path $folder $kind
+    [void][IO.Directory]::CreateDirectory($dest)
+    if (!$Manual) {
+        $last = Get-AutomaticBackups $dest | Select-Object -First 1
+        if ($last) {
+            try { if (Test-Checkpoint $last.FullName $expected) { return 'Unchanged' } }
+            catch { Write-Warning 'Previous ZIP unreadable. Creating a fresh checkpoint.' }
+        }
+    }
+    $name = 'pcvr-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmssfff') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,12)
+    $tmp = Join-Path $dest "$name.tmp"
+    try {
+        $archive = [IO.Compression.ZipFile]::Open($tmp, 'Create')
+        try {
+            foreach ($key in $expected.Keys) {
+                $file = Join-Path $source $key.Substring(5)
+                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file, $key)
+            }
+        } finally { $archive.Dispose() }
+        if (!(Test-Checkpoint $tmp $expected)) { throw 'Save changed or archive verification failed.' }
+        [IO.File]::Move($tmp, (Join-Path $dest "$name.zip"))
+    } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
+    if (!$Manual) {
+        Get-AutomaticBackups $dest | Select-Object -Skip $Keep | ForEach-Object { [IO.File]::Delete($_.FullName) }
+    }
+    return 'Verified'
 }
+
+function Invoke-AutoCheckpoint {
+    if ((Setting 'auto_backup' '1') -ne '1') { return 'Disabled' }
+    try { return New-Checkpoint (Join-Path $here 'user\home') (Get-BackupFolder) }
+    catch { Say "Backup failed. $($_.Exception.Message)" 'Yellow'; return 'Failed' }
+}
+function Write-SessionRecord([string]$state, $code, [string]$after) {
+    $ErrorActionPreference = 'Stop'
+    $revision = 'unknown'
+    foreach ($manifest in @("$here\build-info.json", "$root\build-info.json")) {
+        if ([IO.File]::Exists($manifest)) {
+            $sha = ([IO.File]::ReadAllText($manifest) | ConvertFrom-Json).source_sha
+            if ($sha -match '^[0-9a-f]{40}$') { $revision = $sha }
+            break
+        }
+    }
+    $record = [ordered]@{
+        source = $revision; title = $info['TITLE_ID']; version = $info['APP_VER']
+        startedUtc = $startedAt.ToUniversalTime().ToString('o')
+        seconds = [int]((Get-Date) - $startedAt).TotalSeconds
+        status = $state; exitCode = $code
+        graphics = $renderProfile; scale = $env:SHADPS4_VR_SCALE
+        msaa = $env:SHADPS4_MAX_MSAA; cap = $env:SHADPS4_VR_FPS_CAP
+        runtime = [IO.Path]::GetFileName($runtime)
+        before = $beforeBackup; after = $after
+        sparseCache = $env:SHADPS4_SPARSE_COPY_CACHE
+        messageCount = $shown.Count
+    }
+    $dir = Join-Path $here 'diagnostics'
+    [void][IO.Directory]::CreateDirectory($dir)
+    $text = $record | ConvertTo-Json
+    Write-AtomicText "$dir\latest.json" $text $false
+    if ($state -eq 'Crash') {
+        $crash = Join-Path $dir $startedAt.ToString('yyyyMMdd-HHmmssfff')
+        [void][IO.Directory]::CreateDirectory($crash)
+        [IO.File]::WriteAllText("$crash\session.json", $text)
+        foreach ($name in 'console.txt','console-errors.txt','shad_log.txt') {
+            $item = Join-Path $logDir $name
+            if ([IO.File]::Exists($item)) { [IO.File]::Copy($item, (Join-Path $crash $name)) }
+        }
+    }
+}
+function Export-Session([string]$folder) {
+    $record = [IO.File]::ReadAllText("$folder\latest.json") | ConvertFrom-Json
+    $safe = [ordered]@{}
+    foreach ($key in 'source','title','version','status','graphics','before','after') {
+        $v = [string]$record.$key
+        if ($v -match '^[a-zA-Z0-9. ]{1,40}$') { $safe[$key] = $v }
+    }
+    foreach ($key in 'exitCode','seconds','scale','msaa','cap','sparseCache','messageCount') {
+        $v = [string]$record.$key
+        if ($v -match '^-?\d+(\.\d+)?$') { $safe[$key] = $v }
+    }
+    Write-AtomicText "$folder\share.json" ($safe | ConvertTo-Json) $false
+}
+function Add-BackupPage($page, $controls, $pending) {
+    $controls.auto_backup = Add-OptionToggle $page $pending 'auto_backup' 'Back up before play and after a normal exit' '1' 10
+    Add-OptionText $page 'Keeps 20 automatic checkpoints. Manual copies stay until you remove them.' 42 506 40
+    $label = New-Object System.Windows.Forms.Label
+    $label.SetBounds(18, 82, 506, 42)
+    $label.Text = 'No automatic checkpoint yet.'
+    try {
+        $latest = Get-AutomaticBackups (Join-Path (Get-BackupFolder) 'Automatic') | Select-Object -First 1
+        if ($latest) { $label.Text = "Latest automatic checkpoint   $($latest.LastWriteTime)" }
+    } catch { $label.Text = 'Backup folder unavailable.' }
+    $page.Controls.Add($label)
+    foreach ($item in @('Back up now','Open backup folder','Export session summary')) {
+        $button = New-Object System.Windows.Forms.Button
+        $button.Text = $item
+        $button.SetBounds(18, (126 + 40 * ($page.Controls.Count - 3)), 216, 34)
+        $button.Add_Click({
+            try {
+                switch ($this.Text) {
+                    'Back up now' {
+                        Assert-GameClosed (Join-Path $here 'shadps4.exe')
+                        $result = New-Checkpoint (Join-Path $here 'user\home') (Get-BackupFolder) -Manual
+                        [void](Show-Box "Manual backup   $result")
+                    }
+                    'Open backup folder' {
+                        $dir = [IO.Directory]::CreateDirectory((Get-BackupFolder))
+                        Start-Process explorer.exe -ArgumentList ('"' + $dir.FullName + '"')
+                    }
+                    'Export session summary' {
+                        Export-Session "$here\diagnostics"
+                        [void](Show-Box "Share only $here\diagnostics\share.json. Other logs are private.")
+                    }
+                }
+            } catch { [void](Show-Box $_.Exception.Message 'OK' 'Warning') }
+        })
+        $page.Controls.Add($button)
+    }
+}
+
 Read-Settings
 
 # The sizes an eye can be drawn at: the console's smaller ones (for a headset with fewer pixels,
@@ -926,7 +1134,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     $tabs = New-Object System.Windows.Forms.TabControl
     $tabs.SetBounds(18, 16, 558, 346)
     $pages = @{}
-    foreach ($section in @("Graphics", "Headset", "Game", "Desktop mirror")) {
+    foreach ($section in @("Graphics", "Headset", "Game", "Desktop mirror", "Backups")) {
         $page = New-Object System.Windows.Forms.TabPage
         $page.Text = $section
         $page.UseVisualStyleBackColor = $true
@@ -936,6 +1144,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     $form.Controls.Add($tabs)
 
     $controls = @{}
+    Add-BackupPage $pages['Backups'] $controls $pending
     $presetMsaa = Get-PresetMsaa $profile
     $presetScale = Get-PresetOutputScale $profile
     $scaleChoice = "Automatic (game or configured size)"
@@ -1150,8 +1359,8 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$su
 
     try {
         if ((Show-Form $form) -ne [System.Windows.Forms.DialogResult]::OK) { return $false }
-        if ($supportsRenderProfiles) { Save-Setting "graphics" ($profiles[$graphics.SelectedIndex]) }
-        foreach ($key in $pending.Keys) { Save-Setting $key $pending[$key] }
+        if ($supportsRenderProfiles) { $pending.graphics = $profiles[$graphics.SelectedIndex] }
+        Save-Settings $pending
         Read-Settings
         return $true
     } finally {
@@ -1161,6 +1370,16 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$su
 }
 
 $emulator = Join-Path $here "shadps4.exe"
+try {
+    $launchGate = Enter-Launcher $here
+    Assert-GameClosed $emulator
+    Read-Settings
+} catch {
+    if (!$NoMenu) { [void](Show-Box $_.Exception.Message 'OK' 'Warning') }
+    Write-Error $_.Exception.Message
+    exit 1
+}
+try {
 if (-not [System.IO.File]::Exists($emulator)) {
     [void](Show-Box ("The emulator, shadps4.exe, is missing from`n" + $here + "`n`nExtract a Déraciné PCVR Windows build into its own folder. See the project README for build instructions.") "OK" "Error")
     exit 1
@@ -1318,9 +1537,9 @@ if (Test-Path $cfgPath) {
             $changed = $true
         }
         if ($changed) {
-            $cfgJson | ConvertTo-Json -Depth 10 | Set-Content $cfgPath
+            Write-AtomicText $cfgPath ($cfgJson | ConvertTo-Json -Depth 50) $false
         }
-    } catch {}
+    } catch { Say "Config update failed. $($_.Exception.Message)" "Yellow" }
 }
 
 # --- what is there ----------------------------------------------------------------------------
@@ -1391,6 +1610,11 @@ if (Test-Path $log) { Copy-Item $log (Join-Path $logDir "shad_log.prev.txt") -Fo
 
 # (In this console, with what it prints kept out of the way: a window style given here would
 # also be the game window's.)
+Assert-GameClosed $emulator
+$beforeBackup = Invoke-AutoCheckpoint
+if ($beforeBackup -eq 'Failed' -and !$NoMenu) {
+    if ((Show-Box 'Backup failed. Play without a new checkpoint?' 'YesNo' 'Warning' 'Button2') -ne 'Yes') { exit 1 }
+}
 $startedAt = Get-Date
 $gameArgs = @("-g", "`"$game`"")
 $titleId = if ($info.ContainsKey("TITLE_ID")) { $info["TITLE_ID"] } else { "CUSA11919" }
@@ -1398,7 +1622,9 @@ $patchFile = Join-Path $here "user\patches\$titleId.xml"
 if (Test-Path $patchFile) {
     $gameArgs += @("-p", "`"$patchFile`"")
 }
-$process = Start-Process -FilePath $emulator -ArgumentList $gameArgs -WorkingDirectory $here `
+$shown = @{}
+try { Write-SessionRecord 'Starting' $null 'Pending' } catch { Say $_.Exception.Message 'Yellow' }
+$process = Start-Process -ErrorAction Stop -FilePath $emulator -ArgumentList $gameArgs -WorkingDirectory $here `
     -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $logDir "console.txt") `
     -RedirectStandardError (Join-Path $logDir "console-errors.txt")
 # (Without this the exit code is not to be had later.)
@@ -1464,6 +1690,13 @@ while (-not $process.HasExited) {
     Show-Log
 }
 Show-Log
+$afterBackup = 'Skipped'
+$state = 'Crash'
+if ($null -ne $process.ExitCode -and $process.ExitCode -eq 0) {
+    $state = 'Normal'
+    $afterBackup = Invoke-AutoCheckpoint
+}
+try { Write-SessionRecord $state $process.ExitCode $afterBackup } catch { Say $_.Exception.Message 'Yellow' }
 Say ""
 if ($null -ne $process.ExitCode -and $process.ExitCode -ne 0) {
     Say ("The emulator ended with code " + $process.ExitCode + ". Its log is $log") "Yellow"
@@ -1482,5 +1715,4 @@ if ($null -ne $process.ExitCode -and $process.ExitCode -ne 0) {
     Say "The game was closed."
     Start-Sleep -Seconds 2
 }
-
-
+} finally { $launchGate.Dispose() }
