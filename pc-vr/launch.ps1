@@ -1207,6 +1207,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         Help = "Original uses the game's stereo depth. The other options set a fixed distance."
     } 156
 
+    $controls.pacing_diagnostics = Add-OptionToggle $pages.Headset $pending "pacing_diagnostics" "Log OpenXR frame cadence every 10 seconds" "0" 234
     $windowsLanguage = Get-LanguageName ([System.Globalization.CultureInfo]::CurrentUICulture.Name)
     $controls.language = Add-OptionChoice $pages.Game $pending @{
         Key = "language"; Label = "Game language"; Default = "windows"; Values = @("windows") + $gameLanguages
@@ -1482,6 +1483,7 @@ if ((Setting "fov_of" "headset") -ne "psvr") { $env:SHADPS4_VR_FOV_OF = "headset
 # frame is given, 1 or more.)
 $env:SHADPS4_VR_FPS_CAP = Get-FrameCap
 $env:SHADPS4_VR_REFRESH_RATE = "120"
+if ((Setting "pacing_diagnostics" "0") -eq "1") { $env:SHADPS4_XR_PACING_DIAGNOSTICS = "1" }
 $pace = Setting "pace" ""
 if ($pace -eq "1") { $env:SHADPS4_VR_FASTEST_PACE = "1"; $env:SHADPS4_VR_FPS_CAP = "" } elseif ($pace -ne "" -and $pace -ne "2") { $env:SHADPS4_VR_PACE = $pace }
 if ((Setting "headset" "1") -eq "0") { $env:SHADPS4_OPENXR = "0" }

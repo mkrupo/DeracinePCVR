@@ -424,6 +424,13 @@ struct OpenXrHost::Impl {
     }
     /// xrEndFrame calls that took 50 ms or more since the last report.
     u32 end_frame_held{};
+    const bool log_pacing = EnvFlag("SHADPS4_XR_PACING_DIAGNOSTICS", false);
+    struct Pacing {
+        u32 fresh{}, reused{}, empty{}, failed{}, long_periods{};
+        double wait_ms{}, worst_ms{};
+        XrTime predicted{};
+        XrDuration period{};
+    } pacing;
 
     // The title's frames on their way here.
     std::mutex slot_mutex;
@@ -1980,6 +1987,7 @@ struct OpenXrHost::Impl {
                 continue;
             }
 
+            const auto wait_start = log_pacing ? Clock::now() : Clock::time_point{};
             XrFrameState frame_state{XR_TYPE_FRAME_STATE};
             if (const XrResult waited = xrWaitFrame(session, nullptr, &frame_state);
                 XR_FAILED(waited)) {
@@ -2002,6 +2010,18 @@ struct OpenXrHost::Impl {
             // runtime that makes up every other picture itself that is half as often as the
             // display refreshes, which is the rate that counts here.
             const auto woke = Clock::now();
+            if (log_pacing) {
+                const double ms = std::chrono::duration<double, std::milli>(woke - wait_start).count();
+                pacing.wait_ms += ms;
+                pacing.worst_ms = std::max(pacing.worst_ms, ms);
+                const auto period = frame_state.predictedDisplayPeriod;
+                if (pacing.predicted && period > 0 && period == pacing.period &&
+                    frame_state.predictedDisplayTime - pacing.predicted > period + period / 2) {
+                    ++pacing.long_periods;
+                }
+                pacing.predicted = frame_state.predictedDisplayTime;
+                pacing.period = period;
+            }
             float rate = frame_state.predictedDisplayPeriod > 0
                              ? 1e9f / static_cast<float>(frame_state.predictedDisplayPeriod)
                              : 0.0f;
@@ -2038,6 +2058,7 @@ struct OpenXrHost::Impl {
             UpdatePad(pose_time);
 
             FreeCopied();
+            const auto before_copy = copied_frames;
             if (const s32 index = TakeFrame(); index >= 0) {
                 const auto started = Clock::now();
                 bool blank = false;
@@ -2113,6 +2134,17 @@ struct OpenXrHost::Impl {
                 ended = xrEndFrame(session, &end);
             }
             const double took = std::chrono::duration<double>(Clock::now() - ending).count();
+            if (log_pacing) {
+                if (XR_FAILED(ended)) {
+                    ++pacing.failed;
+                } else if (layer_count == 0) {
+                    ++pacing.empty;
+                } else if (copied_frames == before_copy) {
+                    ++pacing.reused;
+                } else {
+                    ++pacing.fresh;
+                }
+            }
             end_frame_time += took;
             end_frame_worst = std::max(end_frame_worst, took);
             if (took >= 0.050) {
@@ -2760,6 +2792,12 @@ struct OpenXrHost::Impl {
         const float seconds = std::chrono::duration<float>(now - last_report).count();
         const u32 delivered = delivered_frames.load(std::memory_order_relaxed);
         const float frames = static_cast<float>(display_frames);
+        if (log_pacing) {
+            LOG_INFO(Core_Vr, "XR cadence: period_ns={} fresh={} reused={} empty={} failed={} "
+                              "prediction_gaps={} wait_total_ms={:.2f} worst_wait_ms={:.2f}",
+                     pacing.period, pacing.fresh, pacing.reused, pacing.empty, pacing.failed,
+                     pacing.long_periods, pacing.wait_ms, pacing.worst_ms);
+        }
         const XrVector3f forward = Rotate(head_pose.orientation, {0.0f, 0.0f, -1.0f});
         double gap;
         u32 gaps;
@@ -2840,6 +2878,7 @@ struct OpenXrHost::Impl {
     }
 
     void StartReport(Clock::time_point now) {
+        pacing = {};
         {
             std::scoped_lock lock{slot_mutex};
             longest_gap = 0.0;
