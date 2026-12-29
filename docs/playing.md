@@ -20,14 +20,13 @@ This optional setting renders dates at twice the resolution, enlarges the blue a
 
 ### One-time setup
 
-1. Install 64-bit Python 3 if necessary. Use a complete extracted US game. If you have a PKG, let the launcher unpack it first.
-2. In v0.3.1, open **Options → Game** and select **Enhanced loading screens**. Review the description and click **Choose DLL…**. In v0.3.0, close the game, run **Set up loading screens.bat** and select the extracted game’s `eboot.bin`.
-3. Select a trusted 64-bit Oodle decoder from a game you have installed. Search its installation folder for `oo2core_*_win64.dll`, for example `oo2core_6_win64.dll`. The decoder decompresses the source files. Setup loads the DLL as executable code, so use a trusted installation and avoid standalone DLL downloads. If you do not have a compatible decoder, cancel setup.
-4. After verification, the option appears checked. Select **Done → Play** to save your preference.
+1. Use a complete extracted US game. If you have a PKG, let the launcher unpack it first.
+2. Open **Options → Game**, select **Enhanced loading screens** and click **Set up**. The Windows ZIP includes the setup tool. No Python installation, separate DLL or network connection is required.
+3. Once the option is checked, select **Done → Play**. The game uses the prepared screens on subsequent launches.
 
 ### What changes on disk
 
-Setup reads the selected game’s metadata and loading assets, verifies their hashes and writes five small archives to `pc-vr/user/loading-overlay/`. This happens when you select the DLL. The game files and saves remain unchanged. The decoder and generated files stay local. The **Setup guide** link opens this page on GitHub.
+The launcher runs `tools/vr/pcvr-setup.exe` once. It verifies the selected game’s metadata, reads the compressed loading assets and generates five small archives in `pc-vr/user/loading-overlay/`. Setup writes these files immediately after confirmation. The original game files and saves remain unchanged. The **Setup guide** link opens this page on GitHub.
 
 ### Restore the original loading screens
 

@@ -1,6 +1,6 @@
 ## Déraciné PCVR v0.3.1 · Integrated loading screen setup
 
-**Options → Game → Enhanced loading screens** now starts setup directly from the launcher. It uses the selected game, requests confirmation and verifies the generated files. Declining setup leaves the original screens available. Existing v0.3.0 overlays remain compatible.
+**Options → Game → Enhanced loading screens** now starts setup directly from the launcher. The Windows release includes an offline setup tool based on the open-source ooz decoder. No Python installation, separate DLL or additional download is required. Declining setup leaves the original screens available. Existing v0.3.0 overlays remain compatible.
 
 The enhancements introduced in v0.3.0 increase the resolution of the date display, enlarge the blue and gold particles and shorten two scripted waits. Clock and audio playback rates remain unchanged. Actual time to gameplay varies by scene.
 
@@ -18,7 +18,7 @@ Close the game and back up `pc-vr/user/home/` or your custom save directory. Ext
 
 ### Optional loading enhancements
 
-Select **Options → Game → Enhanced loading screens**, click **Choose DLL…** and select a trusted `oo2core_*_win64.dll` from your own local game installation. Setup requires 64-bit Python 3. The game and decoder are not included. Uncheck the option to restore the original screens. Select **Done → Play** to save the preference.
+Select **Options → Game → Enhanced loading screens** and click **Set up**. The launcher verifies the selected game and creates five files in `pc-vr/user/loading-overlay/`. Game files and saves remain unchanged. Uncheck the option to restore the original screens. Select **Done → Play** to save the preference.
 
 The loading configuration was tested on a headset with US 01.00 and by desktop replay on both US versions. A new 01.01 chapter save and reload and EU compatibility remain unverified.
 

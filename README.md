@@ -11,7 +11,7 @@ Déraciné PCVR adapts FromSoftware’s PlayStation VR title for Windows, OpenXR
 1. Extract the Windows ZIP into a new folder. Place your complete game dump in `games/`, either as an extracted folder containing `eboot.bin` or as a base-game PKG.
 2. Start the OpenXR runtime and run **Play Deracine VR.bat**. Select a graphics preset and click **Play**. **Default** retains the game’s render settings. **Balanced** is recommended for higher resolution. **Quality** increases GPU demand.
 
-**Optional loading enhancements** are available under **Options → Game**. The launcher can prepare them directly from the selected game after confirmation. This requires 64-bit Python 3 and a trusted local Oodle decoder. [Setup and restoration](docs/playing.md#enhanced-loading-screens)
+**Optional loading enhancements** are available under **Options → Game**. The launcher can prepare them directly from the selected game after confirmation. The Windows package includes the setup tool. No separate software or download is required for this step. [Setup and restoration](docs/playing.md#enhanced-loading-screens)
 
 **Compatibility** · US CUSA11919 01.00 or 01.01. For 01.01, merge the update into a complete copy. Saving and reloading a newly completed chapter on 01.01 remains unverified. EU CUSA11747 has not been tested. [Presets and output resolutions](docs/playing.md#presets-and-options)
 

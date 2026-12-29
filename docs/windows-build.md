@@ -24,6 +24,10 @@ tools\build-windows.cmd
 
 This produces `build/win-x64/shadPS4.exe` and `build/win-x64/build-info.json`. The executable embeds the source SHA and the manifest records that SHA, the executable's SHA-256, pinned dependencies, and the exact installed tool versions. `tools/fetch-submodules.py` checks out the revisions in `src/.gitmodules` and uses their recorded nested submodule commits. The recipe reproduces the source inputs. Binary bytes can vary with the installed compiler, Windows SDK, and build path.
 
+The build also compiles `pcvr-setup.exe` with the Visual Studio x64 compiler. [Decoder source and build procedure](https://github.com/mkrupo/DeracinePCVR/tree/v0.3.1/tools/ooz) describe the pinned upstream inputs. The build manifest includes the helper and corresponding source archive digests. The included source archive can be rebuilt offline. Python is required for building from source only.
+
+The published launcher and ZIP target Windows x64. The standalone helper also builds on x86-64 Linux with GCC and OpenSSL development headers. This fork configures its OpenXR host for Windows and Linux. Gameplay on Linux and headset support on macOS remain unverified.
+
 For a standalone Windows ZIP, run this from Git Bash in the same checkout.
 
 ```bash
@@ -48,23 +52,23 @@ Starting with v0.2.1, the launcher enables the cache on Balanced and Quality for
 
 ## Loading screen setup
 
-The [launcher](playing.md#enhanced-loading-screens) uses the selected game and a native Windows file picker. For standalone setup, run **Set up loading screens.bat** with Python and Tk installed, or use the command below with 64-bit Python 3 and a trusted local decoder. Replace the sample paths.
+The [launcher](playing.md#enhanced-loading-screens) runs the bundled native tool after confirmation. The same command is available from the extracted Windows package.
 
 ```powershell
-py -3 .\tools\vr\make-loading-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll"
+.\tools\vr\pcvr-setup.exe loading .\games\CUSA11919 .\pc-vr\user
 ```
 
-The default target is this release’s `pc-vr/user/loading-overlay/`. Use `--user` to select another PCVR user folder. Setup checks the US metadata, source entries and generated hashes. A repeat run accepts identical files and refuses to replace other contents. The launcher checks the five hashes on launch. See [setup and rollback](playing.md#enhanced-loading-screens).
+The last argument is the existing PCVR user folder. Setup creates its `loading-overlay/` subdirectory. Setup checks the US metadata, source entries and generated hashes. A repeat run accepts identical files and refuses to replace other contents. The launcher checks the five hashes on launch. See [setup and rollback](playing.md#enhanced-loading-screens).
 
 ## Optional opening-logo skip
 
-Generate the local overlay from a complete extracted CUSA11919 01.00 or 01.01 dump. Run the included tool from the Windows package directory with 64-bit Python and a compatible Oodle DLL already installed on your PC. Replace the example paths with your own.
+Use a complete extracted US 01.00 or merged 01.01 copy. Run this command from the extracted release, adjusting the game path if needed.
 
 ```powershell
-py -3 .\tools\vr\make-logo-overlay.py --game .\games\CUSA11919 --oodle "C:\path\to\oo2core_6_win64.dll" --user .\pc-vr\user
+.\tools\vr\pcvr-setup.exe logos .\games\CUSA11919 .\pc-vr\user
 ```
 
-The generator checks the original widget assets and writes the overlay to `pc-vr/user/logo-overlay/`. Open **Options → Game** after adding the overlay. **Skip opening logos** starts unchecked. Choose **Done** to return to the launcher and **Play** to save your choice. The archive is exposed to the game only for a launch with the checkbox enabled. Game assets, the generated overlay, and the Oodle DLL stay local. [Generator](../tools/vr/make-logo-overlay.py)
+The generator checks the original widget assets and writes the overlay to `pc-vr/user/logo-overlay/`. Open **Options → Game** after adding the overlay. **Skip opening logos** starts unchecked. Choose **Done** to return to the launcher and **Play** to save your choice. The archive is exposed to the game only for a launch with the checkbox enabled. The generated archive stays local.
 
 ## Recovering from a stale pipeline cache
 
