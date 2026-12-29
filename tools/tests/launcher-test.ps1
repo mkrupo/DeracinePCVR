@@ -173,7 +173,7 @@ $script:settings = [ordered]@{ desktop_view = "unknown" }
 Check "Unknown desktop view falls back to stereo" (Get-DesktopView) "stereo"
 $script:settings = [ordered]@{ desktop_view = "combined"; desktop_crop = "1" }
 Check "Combined setting selects both eyes" (Get-DesktopView) "combined"
-foreach ($assignment in $ast.EndBlock.Statements) {
+foreach ($assignment in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.AssignmentStatementAst] }, $false)) {
     if ($assignment -is [System.Management.Automation.Language.AssignmentStatementAst] -and
         $assignment.Left.Extent.Text -in @('$env:SHADPS4_VR_DESKTOP_VIEW', '$env:SHADPS4_VR_DESKTOP_CROP')) {
         . ([scriptblock]::Create($assignment.Extent.Text))
@@ -182,7 +182,7 @@ foreach ($assignment in $ast.EndBlock.Statements) {
 Check "Launcher exports combined view" $env:SHADPS4_VR_DESKTOP_VIEW "combined"
 Check "Launcher exports crop enabled" $env:SHADPS4_VR_DESKTOP_CROP "1"
 $script:settings = [ordered]@{}
-foreach ($assignment in $ast.EndBlock.Statements) {
+foreach ($assignment in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.AssignmentStatementAst] }, $false)) {
     if ($assignment -is [System.Management.Automation.Language.AssignmentStatementAst] -and
         $assignment.Left.Extent.Text -eq '$env:SHADPS4_VR_DESKTOP_CROP') {
         . ([scriptblock]::Create($assignment.Extent.Text))
@@ -190,7 +190,7 @@ foreach ($assignment in $ast.EndBlock.Statements) {
 }
 Check "Launcher clears inherited crop by default" $env:SHADPS4_VR_DESKTOP_CROP "0"
 
-foreach ($assignment in $ast.EndBlock.Statements) {
+foreach ($assignment in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.AssignmentStatementAst] }, $false)) {
     if ($assignment -is [System.Management.Automation.Language.AssignmentStatementAst] -and
         $assignment.Left.Extent.Text -in @('$widths', '$consoleHeights', '$caps', '$gameLanguages')) {
         . ([scriptblock]::Create($assignment.Extent.Text))
@@ -228,7 +228,7 @@ $script:settings = [ordered]@{ language = "windows" }
 Check "language=windows is Windows' own" (Get-GameLanguage) ([System.Globalization.CultureInfo]::CurrentUICulture.Name)
 $script:settings = [ordered]@{ language = "ja-JP" }
 Check "A language that is set is the one asked for" (Get-GameLanguage) "ja-JP"
-foreach ($assignment in $ast.EndBlock.Statements) {
+foreach ($assignment in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.AssignmentStatementAst] }, $false)) {
     if ($assignment -is [System.Management.Automation.Language.AssignmentStatementAst] -and
         $assignment.Left.Extent.Text -eq '$env:SHADPS4_CONSOLE_LANGUAGE') {
         . ([scriptblock]::Create($assignment.Extent.Text))
