@@ -14,6 +14,7 @@ param(
     [ValidateRange(0, 1)][int]$DepthAliasReuse = 0,
     [switch]$DiagnosticLog,
     [switch]$FrameTrace,
+    [switch]$FixedNight,
     [switch]$TraceSignals,
     [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
 )
@@ -92,6 +93,14 @@ $controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY
                    'SHADPS4_DERACINE_SKIP_OPENING_LOGOS', 'SHADPS4_DERACINE_QUALITY_POOL_RESERVE')
 foreach ($variable in $controlledEnv) {
     Remove-Item -LiteralPath "Env:$variable" -ErrorAction SilentlyContinue
+}
+if ($FixedNight) {
+    if (!$ReplayRoute -or $GraphicsProfile -ne 'quality') { throw 'Expected Quality night replay.' }
+    $logo = Join-Path (Split-Path $StartingHome) 'pc-vr\user\logo-overlay'
+    Copy-Item -LiteralPath $logo -Destination $userDir -Recurse
+    $lines = @($lines | Where-Object { $_ -notmatch 'QUALITY_POOL_RESERVE=' })
+    $lines += @('skip_intro=1', 'auto_backup=0', 'enhanced_loading=0', 'desktop_view=stereo',
+                'env=SHADPS4_DERACINE_QUALITY_POOL_RESERVE=1024')
 }
 if ($ReplayRoute) {
     $lines += @('headset=0', 'wait=0', "env=SHADPS4_REPLAY_VR_ROUTE=$ReplayRoute")
