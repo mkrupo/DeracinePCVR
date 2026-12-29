@@ -25,7 +25,7 @@ Create a smooth, "plug-and-play" PCVR experience for *Déraciné* (PS4 VR exclus
 ## 2. Directory Layout & Critical File Paths
 
 ```
-e:\DeracinePCVR\
+DeracinePCVR\
 ├── games\
 │   └── CUSA11919\                 # [IGNORED BY GIT] User's decrypted PS4 game dump (eboot.bin, gameproject-ps4.pak)
 │       └── PUT YOUR GAME HERE.txt
@@ -76,7 +76,7 @@ During game boot, Déraciné crashed inside Unreal Engine 4's audio pipeline at 
   Because shadPS4 only populated 8 pointers, `rdx` dereferenced unmapped memory when reading the detector pointer for channel 0 at `[r12 + 0x40]`.
 
 ### 3.2 Implemented Fix
-We created a non-destructive native XML patch: [`pc-vr/user/patches/CUSA11919.xml`](file:///e:/DeracinePCVR/pc-vr/user/patches/CUSA11919.xml)
+We created a non-destructive native XML patch: [`pc-vr/user/patches/CUSA11919.xml`](pc-vr/user/patches/CUSA11919.xml)
 - **Target virtual address**: `0x008465b0` (file offset `0x00c465b0` in `eboot.bin`).
 - **Instruction Patch**:
   ```x86asm
@@ -186,7 +186,7 @@ Installing this entire 10GB toolchain locally on user machines is heavy and slow
   !src/externals/stb/
   ```
 - All other 40+ third-party dependencies are submodules defined in `src/.gitmodules`.
-- The helper script [`tools/fetch-submodules.py`](file:///e:/DeracinePCVR/tools/fetch-submodules.py) reads `src/.gitmodules` and shallow-clones (`--depth 1 --recurse-submodules`) only what is needed before CMake configuration.
+- The helper script [`tools/fetch-submodules.py`](tools/fetch-submodules.py) reads `src/.gitmodules` and shallow-clones (`--depth 1 --recurse-submodules`) only what is needed before CMake configuration.
 
 ### 5.3 CI Diagnostics & Resolutions Log
 - **Run #1 & #2**: Failed due to missing `GetGitRevisionDescription.cmake` and externals ignored by `.gitignore`. Resolved by explicitly tracking native core externals (`cmake-modules/`, `openxr-sdk/`, `gcn/`, etc.).
@@ -447,7 +447,7 @@ In `src/src/core/vr/openxr_host.cpp`:
 
 ## 16. Step 15 Completed: Upgrade to shadPS4 v0.21.0 ("Until Mavethee Dawn")
 
-> Full handoff documentation: See [HANDOFF_V0.21.0.md](file:///e:/DeracinePCVR/HANDOFF_V0.21.0.md) and [AGENTS.md](file:///e:/DeracinePCVR/AGENTS.md).
+> Full handoff documentation: See [HANDOFF_V0.21.0.md](HANDOFF_V0.21.0.md) and [AGENTS.md](AGENTS.md).
 
 ### 16.1 Target & Branch Isolation
 - Dedicated branch: `actualizacion-v0.21.0`. The `optimizacion-graficos` branch remains untouched.
