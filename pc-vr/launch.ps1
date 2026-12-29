@@ -129,12 +129,60 @@ function Select-LoadingDecoder($owner) {
     } finally { $dialog.Dispose() }
 }
 
+function Add-LoadingGuide($parent, [int]$x, [int]$y) {
+    $link = New-Object System.Windows.Forms.LinkLabel
+    $link.Name = "loadingGuide"
+    $link.Text = "Setup guide"
+    $link.AccessibleDescription = "Open the loading screen setup and restoration guide on GitHub."
+    $link.SetBounds($x, $y, 100, 24)
+    $link.Add_LinkClicked({
+        try {
+            Start-Process "https://github.com/mkrupo/DeracinePCVR/blob/main/docs/playing.md#enhanced-loading-screens" -ErrorAction Stop
+        } catch {
+            [void](Show-Box "The setup guide is also included in docs\playing.md.")
+        }
+    })
+    $parent.Controls.Add($link)
+}
+
+function New-LoadingSetupDialog {
+    $dialog = New-LauncherDialog "Enhanced loading screens" 502 240
+    $dialog.Name = "loadingSetup"
+    $dialog.StartPosition = "CenterParent"
+    $title = New-Object System.Windows.Forms.Label
+    $title.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 13)
+    $title.Text = "Set up enhanced loading screens"
+    $title.SetBounds(18, 14, 464, 32)
+    $dialog.Controls.Add($title)
+    Add-OptionText $dialog "Render dates at higher resolution, enlarge the particles and shorten the wait between scenes." 54 464 42
+    Add-OptionText $dialog "One-time setup uses 64-bit Python 3 and an Oodle decoder. Choose a trusted DLL from a game installed on this PC." 102 464 42
+    Add-OptionText $dialog "You can switch back at any time. Your saves stay unchanged." 150 464 26
+    Add-LoadingGuide $dialog 18 195
+    $choose = New-Object System.Windows.Forms.Button
+    $choose.Text = "Choose DLL…"
+    $choose.SetBounds(258, 188, 128, 34)
+    $choose.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $dialog.Controls.Add($choose)
+    $cancel = New-Object System.Windows.Forms.Button
+    $cancel.Text = "Cancel"
+    $cancel.SetBounds(396, 188, 88, 34)
+    $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $dialog.Controls.Add($cancel)
+    $dialog.CancelButton = $cancel
+    $dialog.AcceptButton = $choose
+    $dialog.ActiveControl = $cancel
+    return $dialog
+}
+
+function Confirm-LoadingSetup($owner) {
+    $dialog = New-LoadingSetupDialog
+    try {
+        return $dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK
+    } finally { $dialog.Dispose() }
+}
+
 function Install-LoadingOverlay($owner, [string]$folder) {
-    $message = "Prepare enhanced loading screens from the selected game now?`n`n" +
-        "Setup uses 64-bit Python 3 and runs code from the Oodle DLL you select. " +
-        "Choose only a trusted oo2core_*_win64.dll from your own local game installation.`n`n" +
-        "Setup saves the files immediately in pc-vr\user\loading-overlay. The game and saves stay unchanged."
-    if ((Show-Box $message "YesNo" "Question" "Button2") -ne "Yes") { return $false }
+    if (-not (Confirm-LoadingSetup $owner)) { return $false }
     $tool = Join-Path $root "tools\vr\make-loading-overlay.py"
     $python = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
     $pyArgs = @("-3")
@@ -953,7 +1001,10 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     $menuY = if ($supportsLogoSkip) { 118 } else { 84 }
     if ($supportsUSOptions) {
         $loading = Add-OptionToggle $pages.Game $pending "enhanced_loading" "Enhanced loading screens" "1" $menuY
+        $loading.Width = 404
         $controls.enhanced_loading = $loading
+        Add-LoadingGuide $pages.Game 432 ($menuY + 4)
+        Add-OptionText $pages.Game "Clear this option to restore the original loading screens and timing." ($menuY + 27) 516 24
         if (-not $supportsLoading) {
             $loading.Checked = $false
             $loading.Text = "Enhanced loading screens (setup required)"
@@ -968,7 +1019,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
                 }
             })
         }
-        $menuY += 34
+        $menuY += 56
     }
     $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
     if ($supportsUSOptions) {

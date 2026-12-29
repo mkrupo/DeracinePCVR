@@ -321,6 +321,14 @@ $script:action = "configure"
 $script:visitOptions = $false
 $script:cancelPlay = $false
 
+$setup = New-LoadingSetupDialog
+Check "Setup offers a guide before selecting any DLL" ($setup.Controls["loadingGuide"].Text) "Setup guide"
+Check "Escape cancels loading setup" $setup.CancelButton.DialogResult "Cancel"
+Check "Setup initially focuses Cancel" $setup.ActiveControl.Text "Cancel"
+foreach ($item in $setup.Controls) {
+    Check "Setup fits $($item.Text)" $setup.ClientRectangle.Contains($item.Bounds) $true
+}
+$setup.Dispose()
 $script:setupCalls = 0
 function Install-LoadingOverlay($owner, [string]$folder) {
     $script:setupCalls++
@@ -366,6 +374,7 @@ function Show-Form($form) {
     $fov = $form.Controls.Find("fov", $true)[0]
     $skip = @($form.Controls.Find("skip_intro", $true))
     $loading = @($form.Controls.Find("enhanced_loading", $true))
+    Check "Supported US games link the guide" ($form.Controls.Find("loadingGuide", $true).Length -eq 1) $supportsUSOptions
     Check "Supported US games offer enhanced loading" ($loading.Length -eq 1) $supportsUSOptions
     if ($supportsLoading) {
         Check "Enhanced screens start checked" $loading[0].Checked $true
