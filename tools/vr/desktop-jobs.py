@@ -15,7 +15,8 @@ from uuid import uuid4
 from replay import LOG, emulator_running
 
 
-RECIPES = ('balanced-baseline', 'balanced-depth-reuse', 'balanced-pipeline-hitch')
+RECIPES = ('launcher-test', 'build-only', 'night-control', 'night-cache', 'night-verify',
+           'night-capture', 'night-cache-capture', 'balanced-baseline', 'balanced-depth-reuse', 'balanced-pipeline-hitch')
 BUILD_NAME = re.compile(r'windows-build-[a-z0-9-]+')
 REVISION = re.compile(r'[a-f0-9]{40}')
 JOB_NAME = re.compile(r'[a-f0-9]{32}\.pending')
@@ -57,15 +58,25 @@ def run_job(lab, installation, game, request, logfile):
     with logfile.open('wb') as output:
         def run(command):
             subprocess.run(command, cwd=build, env=env, stdin=subprocess.DEVNULL,
-                           stdout=output, stderr=subprocess.STDOUT, check=True)
+                           stdout=output, stderr=subprocess.STDOUT, check=True, timeout=3600)
 
-        if request['build_first']:
+        recipe = request['recipe']
+        if recipe == 'launcher-test':
+            run(['powershell.exe', '-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy',
+                 'Bypass', '-File', str(build / 'tools/tests/launcher-test.ps1')])
+            return
+        if request['build_first'] or recipe == 'build-only':
             run([os.environ['ComSpec'], '/d', '/c', 'call', r'tools\build-windows.cmd'])
+        if recipe == 'build-only':
+            return
+        if recipe.startswith('night-'):
+            run([sys.executable, '-B', str(build / 'tools/vr/night.py'), str(lab),
+                 str(installation), str(game), recipe])
+            return
         # replay.ps1 verifies the source SHA and executable checksum before starting the game.
         harness = [sys.executable, '-u', str(build / 'tools/vr/replay.py'), '--lab', str(lab)]
         replay = [*harness, '--installation', str(installation), '--build', str(build),
                   '--game', str(game)]
-        recipe = request['recipe']
         if recipe == 'balanced-depth-reuse':
             run([*replay, 'compare-depth-reuse', 'baseline', '--graphics', 'balanced', '--both-orders'])
             return
@@ -130,6 +141,8 @@ def serve(queue, lab, installation, game):
         print('Leave this window open for desktop jobs. Press Ctrl+C when idle to stop.', flush=True)
         waiting = False
         while True:
+            write_json(queue / 'worker.json', {'pid': os.getpid(),
+                       'last_poll': datetime.now(timezone.utc).isoformat()})
             pending = sorted((path for path in queue.glob('*.pending') if JOB_NAME.fullmatch(path.name)),
                              key=lambda path: path.stat().st_mtime_ns)
             if pending:
