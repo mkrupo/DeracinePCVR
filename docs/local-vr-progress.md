@@ -2,6 +2,16 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 30, 2026 — lock validation and pacing
+
+[Quality timing report](archive/quality-timing.md) covers the four clean
+Windows lock comparisons, early bounds checks, classroom timing and
+independent CPU and GPU samples. Keep the original lock after mixed results.
+[Writer contention measurements](archive/guest-writer-trials.md) include
+the earlier instrumented builds. The optional refresh range summary on
+0e9ad60 passed 573 Windows launcher checks including simulated 120 and
+144 Hz reports. No physical headset test or display change.
+
 ## December 30, 2026 — follow-up on presets and headset play
 
 [Paired comparisons and settings](archive/december-paired-trials.md) cover
