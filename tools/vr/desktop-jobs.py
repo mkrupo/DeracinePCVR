@@ -36,6 +36,8 @@ def validate_request(request):
             not isinstance(request['revision'], str) or not REVISION.fullmatch(request['revision']) or
             not isinstance(request['build_first'], bool)):
         raise ValueError('Choose a known recipe, a windows-build-* checkout, and a full Git SHA.')
+    if request['recipe'] == 'launcher-test' and request['build_first']:
+        raise ValueError('launcher-test only runs PowerShell. Use build-only or attach --build-first to the replay.')
 
 
 def run_job(lab, installation, game, request, logfile):
