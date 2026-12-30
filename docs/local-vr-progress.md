@@ -2,6 +2,34 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 30, 2026 — local Windows candidate db5c0d4
+
+Unpublished Windows x64 ZIP, SHA-256
+`7810d94c9cb832f8b29ee7cebc53cb1914642dbc5f554f0a38a9867d6bab5c88`.
+Verified the archive CRCs, build manifest, executable and helper digests,
+and packaged templates against Git. The emulator source matches 107f7a6
+and the launcher matches 0ebb8ef. Windows passed 598 launcher checks,
+eight overlay tests and three replay tests. Seven C++ host test programs
+passed on Linux. The packaged launcher still needs an Index session.
+
+Two desktop repetitions of the [full Quality night setup](archive/quality-timing.md#full-quality-output-through-the-launcher)
+with sparse reuse and 512 draws used the same route and copied checkpoint.
+US 01.00, RTX 4080, driver 621.47, 100% output, 8× MSAA cap, no pipeline
+file reuse. Compared each composed half at 4530 and 4750 with the first
+0ebb8ef control using the [night comparison tool](vr-replay.md#comparing-held-night-views).
+Three prior repeats differed by at most 0.94 gray levels against that control.
+The first db5c0d4 run differed by up to 16.25 and showed a different arch
+with 2699 draws in the last periodic sample. Excluded from timing comparisons.
+
+The second matched visually, with maximum mean difference 0.896 and
+2840 draws in the last sample. Frames 4581–4744 averaged 30.45 fps,
+median 32.93 ms and p95 35.56 ms. No interval met the 60 fps budget.
+Median handover-to-flip delay was 2.28 ms. This was slower than the
+previous 32.17–32.57 fps runs with the same options. One matched run
+cannot establish a regression. Both passes preserved the copied saves.
+The comparison tool also passed synthetic checks for an isolated change
+in the right eye, equal images, mismatched routes and invalid sizes.
+
 ## December 30, 2026 — Index chapter completion
 
 US 01.00, 107f7a6, SteamVR OpenXR at 144 Hz, Quality at 100% output,
