@@ -9,6 +9,7 @@
 #include "core/libraries/avplayer/avplayer_error.h"
 #include "core/libraries/avplayer/avplayer_file_streamer.h"
 #include "core/libraries/avplayer/avplayer_source.h"
+#include "core/libraries/avplayer/stereo_pcm.h"
 #include "core/memory.h"
 
 #include <magic_enum/magic_enum.hpp>
@@ -883,26 +884,49 @@ void AvPlayerSource::VideoDecoderThread(std::stop_token stop) {
 
 AvPlayerSource::AVFramePtr AvPlayerSource::ConvertAudioFrame(const AVFrame& frame) {
     auto pcm16_frame = AVFramePtr{av_frame_alloc(), &ReleaseAVFrame};
+    if (!pcm16_frame || av_channel_layout_copy(&pcm16_frame->ch_layout, &frame.ch_layout) < 0) {
+        LOG_ERROR(Lib_AvPlayer, "Failed to allocate PCM frame or copy channel layout");
+        return AVFramePtr{nullptr, &ReleaseAVFrame};
+    }
     pcm16_frame->best_effort_timestamp = frame.best_effort_timestamp;
     pcm16_frame->pts = frame.pts;
     pcm16_frame->pkt_dts = frame.pkt_dts < 0 ? 0 : frame.pkt_dts;
     pcm16_frame->format = AV_SAMPLE_FMT_S16;
-    pcm16_frame->ch_layout = frame.ch_layout;
     pcm16_frame->sample_rate = frame.sample_rate;
 
-    if (m_swr_context == nullptr) {
+    // Stereo AAC movies only need interleaving and quantization at the original rate.
+    if (frame.format == AV_SAMPLE_FMT_FLTP && frame.ch_layout.nb_channels == 2) {
+        pcm16_frame->nb_samples = frame.nb_samples;
+        if (!frame.data[0] || !frame.data[1] || frame.nb_samples <= 0 || frame.nb_samples > 1024 ||
+            av_frame_get_buffer(pcm16_frame.get(), 0) < 0) {
+            LOG_ERROR(Lib_AvPlayer, "Invalid or unavailable stereo audio buffer");
+            return AVFramePtr{nullptr, &ReleaseAVFrame};
+        }
+        PackStereoPcm(reinterpret_cast<const float*>(frame.data[0]),
+                      reinterpret_cast<const float*>(frame.data[1]),
+                      reinterpret_cast<std::int16_t*>(pcm16_frame->data[0]), frame.nb_samples);
+        return pcm16_frame;
+    }
+
+    if (!m_swr_context) {
         SwrContext* swr_context = nullptr;
-        AVChannelLayout in_ch_layout = frame.ch_layout;
-        AVChannelLayout out_ch_layout = frame.ch_layout;
-        swr_alloc_set_opts2(&swr_context, &out_ch_layout, AV_SAMPLE_FMT_S16, frame.sample_rate,
-                            &in_ch_layout, AVSampleFormat(frame.format), frame.sample_rate, 0,
-                            nullptr);
-        m_swr_context = SWRContextPtr(swr_context, &ReleaseSWRContext);
-        swr_init(m_swr_context.get());
+        auto in_ch_layout = frame.ch_layout;
+        int error = swr_alloc_set_opts2(&swr_context, &pcm16_frame->ch_layout, AV_SAMPLE_FMT_S16,
+                                        frame.sample_rate, &in_ch_layout, AVSampleFormat(frame.format),
+                                        frame.sample_rate, 0, nullptr);
+        auto context = SWRContextPtr(swr_context, &ReleaseSWRContext);
+        if (error >= 0 && context) {
+            error = swr_init(context.get());
+        }
+        if (error < 0 || !context) {
+            LOG_ERROR(Lib_AvPlayer, "Could not initialize audio resampler: {}", error);
+            return AVFramePtr{nullptr, &ReleaseAVFrame};
+        }
+        m_swr_context = std::move(context);
     }
     const auto res = swr_convert_frame(m_swr_context.get(), pcm16_frame.get(), &frame);
     if (res < 0) {
-        LOG_ERROR(Lib_AvPlayer, "Could not convert to NV12: {}", av_err2str(res));
+        LOG_ERROR(Lib_AvPlayer, "Could not convert audio to PCM16: {}", av_err2str(res));
         return AVFramePtr{nullptr, &ReleaseAVFrame};
     }
     return pcm16_frame;
@@ -988,6 +1012,10 @@ void AvPlayerSource::AudioDecoderThread(std::stop_token stop) {
                 }
                 if (up_frame->format != AV_SAMPLE_FMT_S16) {
                     const auto pcm16_frame = ConvertAudioFrame(*up_frame);
+                    if (!pcm16_frame) {
+                        m_state.OnError();
+                        return;
+                    }
                     m_audio_frames.Push(PrepareAudioFrame(std::move(buffer.value()), *pcm16_frame));
                 } else {
                     m_audio_frames.Push(PrepareAudioFrame(std::move(buffer.value()), *up_frame));
