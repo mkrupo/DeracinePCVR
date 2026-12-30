@@ -121,6 +121,10 @@ differential host tests under ASan and UBSan. Leave this in experiment/region-qu
 
 ## Full Quality output through the launcher
 
+The scale here is the launcher request. OpenXR was off, so the desktop
+mirror was the presentation target. These comparisons test draw submission.
+Use real headset runs to measure the cost of changing OpenXR scale.
+
 Build 0ebb8ef, same night view and settings except 100% output. Sparse
 reuse on, original lock. Each row is a separate 4820-input launch, all 164
 intervals. The launcher reported the expected scale, MSAA and threshold.

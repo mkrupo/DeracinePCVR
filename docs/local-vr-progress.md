@@ -2,6 +2,40 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 30, 2026 — finale and school lighting
+
+On US 01.00, 107f7a6, Index at 144 Hz, Quality 300%, 100% output,
+8× MSAA cap and sparse reuse, the launcher reported a normal exit after
+6075 seconds. All four live files matched the automatic ZIP. Continue on
+an unmodified copy reached the June 1 midnight sequence. Of 607 cadence
+reports, 477 contained no empty submissions. Their median was 51.1 fresh
+frames/s and 22 averaged below 35. Four prediction gaps and zero failed
+frame ends across all reports. The log cannot locate the outdoor slowdown
+or verify the earlier submission override.
+
+The player reported abrupt fog boundaries in the daytime school. The map
+defines blue indoor fog. For an isolated comparison, the lab changed the
+stage and starting position fields on a disposable copy, retaining later
+event flags. Normal replay inputs led from the infirmary past the clock to
+the upstairs corridor. First cc768d9 (same emulator source as 107f7a6,
+sparse on, 512 draws), then the published v0.3.1 executable ce41eb3
+(both options off), with the same development launcher. RTX 4080, NVIDIA
+621.47, Quality, 8× cap, 100% requested, stereo desktop, original depth
+reuse, enhanced loading and skipped logos. Separate fresh folders, file
+cache off, OS and vendor caches uncontrolled. Both preserved the copied
+save. The same 6360-frame route showed similarly abrupt haze changes on
+distant door trim in both builds. At frames 5750, 6200 and 6310 the mean
+absolute RGB differences across each raw half ranged from 1.74 to 3.32
+out of 255 after trimming 100 pixels horizontally and 150/180 vertically.
+This does not resolve the reported downstairs floor or music hall ceiling
+and is not a comparison with PS4 hardware. Harness on experiment/school-lighting.
+
+**Output scale correction.** The desktop tests below record a requested
+OpenXR size. Without a local XR frame the presenter renders to the desktop
+mirror, 1280 × 720 in these school captures. They cannot establish the
+headset cost of 75% versus 100%. The physical headset log confirms a
+5760 × 3248 stereo swapchain during full-resolution gameplay.
+
 ## December 30, 2026 — local Windows candidate db5c0d4
 
 Unpublished Windows x64 ZIP, SHA-256
