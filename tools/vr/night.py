@@ -10,7 +10,7 @@ import statistics
 import subprocess
 import sys
 
-from replay import FOV, LOG, frame_times, route_samples, windows_powershell
+from replay import FOV, LOG, captured_images, frame_times, route_samples, windows_powershell
 
 
 def summarize(log):
@@ -102,8 +102,11 @@ def main(lab, installation, game, recipe):
         raise ValueError('Missing logo skip or replay completion')
     if saves(run / 'pc-vr/user/home') != initial:
         raise ValueError('Copied save changed')
-    if capture and not all(f'Replay eye capture finished at frame {n}' in log for n in captures):
-        raise ValueError('Missing stereo captures')
+    if capture:
+        completed = {int(n) for n in re.findall(r'Replay eye capture finished at frame (\d+)', log)}
+        if not completed.issuperset(captures):
+            raise ValueError('Missing stereo capture reports')
+        captured_images(run, captures)
     report = dict(recipe=recipe, save_unchanged=True, build=json.loads(
         (run / 'pc-vr/build-info.json').read_text())['source_sha'],
         route_sha256=hashlib.sha256(route.read_bytes()).hexdigest())

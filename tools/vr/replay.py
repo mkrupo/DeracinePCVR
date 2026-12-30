@@ -338,9 +338,18 @@ def new_run(lab, label):
 
 def captured_images(evidence, frames):
     images = evidence / 'pc-vr/user/eye_scan'
-    if not all((images / f'{frame:06}-replay-{eye}.png').is_file()
-               for frame in frames for eye in ('L', 'R', 'output')):
-        raise ValueError(f'Expected both eyes and composed output for frames {frames}. See {images}.')
+    for frame in frames:
+        for eye in ('L', 'R', 'output'):
+            path = images / f'{frame:06}-replay-{eye}.png'
+            if not path.is_file() or path.stat().st_size < 45:
+                raise ValueError(f'Missing or truncated capture: {path}')
+            # Check the PNG boundaries without decoding full-resolution frames.
+            with path.open('rb') as stream:
+                header = stream.read(16)
+                stream.seek(-12, os.SEEK_END)
+                if (header != b'\x89PNG\r\n\x1a\n\0\0\0\rIHDR' or
+                        stream.read() != b'\0\0\0\0IEND\xae\x42\x60\x82'):
+                    raise ValueError(f'Invalid PNG boundaries: {path}')
     return images
 
 

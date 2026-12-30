@@ -52,8 +52,8 @@ def main():
         },
         'cmake_options': OPTIONS,
     }
-    subprocess.run([sys.executable, '-B', str(ROOT / 'tools/tests/loading_overlay_test.py')],
-                   check=True, env=env)
+    for test in ('loading_overlay_test.py', 'night_test.py'):
+        subprocess.run([sys.executable, '-B', str(ROOT / 'tools/tests' / test)], check=True, env=env)
     subprocess.run([sys.executable, str(ROOT / 'tools/ooz/build.py'), str(BUILD)], check=True, env=env)
     for artifact in ('pcvr-setup.exe', 'ooz-source.zip'):
         metadata[artifact] = hashlib.sha256((BUILD / artifact).read_bytes()).hexdigest()
