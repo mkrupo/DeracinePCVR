@@ -402,6 +402,8 @@ function Show-Form($form) {
             Check "Setup runs only until successful" $script:setupCalls 2
         }
     }
+    $sparse = @($form.Controls.Find("sparse_cache", $true))
+    Check "Only supported games offer memory range reuse" ($sparse.Length -eq 1) $supportsUSOptions
     $driverCache = @($form.Controls.Find("vk_driver_cache", $true))
     Check "The supported game exposes the driver cache option" ($driverCache.Length -eq 1) $supportsUSOptions
     Check "Options offers four desktop modes" $view.Items.Count 4
@@ -554,6 +556,25 @@ try { $other = Enter-Launcher $source } catch { $rejected = $true }
 finally { $gate.Dispose() }
 Check 'Concurrent launcher refused' $rejected $true
 (Enter-Launcher $source).Dispose()
+$env:SHADPS4_SPARSE_COPY_CACHE = $null
+$settings.Remove('sparse_cache')
+Set-GameOptimizations $true
+Check "Sparse copy reuse starts off" ([bool]$env:SHADPS4_SPARSE_COPY_CACHE) $false
+$env:SHADPS4_SPARSE_COPY_CACHE = 'verify'
+Set-GameOptimizations $true
+Check "Allow developer verification" $env:SHADPS4_SPARSE_COPY_CACHE 'verify'
+foreach ($preset in 'default','balanced','quality') {
+    $settings['sparse_cache'] = "1"
+    Set-RenderProfile $preset
+    Set-GameOptimizations $true
+    Check "$preset supports sparse copy reuse" $env:SHADPS4_SPARSE_COPY_CACHE "1"
+    Set-GameOptimizations $false
+    Check "Clear sparse copy reuse on unsupported games" ([bool]$env:SHADPS4_SPARSE_COPY_CACHE) $false
+}
+$settings['sparse_cache'] = 'bad'
+Set-GameOptimizations $true
+Check "Invalid sparse cache flag disables reuse" $env:SHADPS4_SPARSE_COPY_CACHE "0"
+
 $SettingsFile = "$base\atomic.txt"
 [IO.File]::WriteAllText($SettingsFile, "# comment`r`nunknown=keep`r`nfps=40")
 Save-Settings @{fps='60'; graphics='balanced'}

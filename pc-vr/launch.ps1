@@ -232,6 +232,12 @@ function Set-GraphicsOverrides {
     }
 }
 function Set-GameOptimizations([bool]$supported) {
+    # Keep explicit developer verification available when the option is absent.
+    if (!$supported) {
+        $env:SHADPS4_SPARSE_COPY_CACHE = $null
+    } elseif ($settings.Contains("sparse_cache")) {
+        $env:SHADPS4_SPARSE_COPY_CACHE = if ((Setting "sparse_cache") -eq "1") { "1" } else { "0" }
+    }
     if ($supported -and -not $env:SHADPS4_SHADER_DEPTH_ALIAS) {
         $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
     }
@@ -1172,6 +1178,12 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     foreach ($option in $options) {
         $controls[$option.Key] = Add-OptionChoice $pages.Graphics $pending $option $y
         $y += 61
+    }
+
+    if ($supportsUSOptions) {
+        $controls.sparse_cache = Add-OptionToggle $pages.Graphics $pending "sparse_cache" `
+            "Reuse memory range checks (experimental)" "0" 262
+        $controls.sparse_cache.AccessibleDescription = "Reduces CPU work on all presets. Turn off if graphics appear incorrect."
     }
 
     $capValues = @($caps | ForEach-Object { [string]$_ })

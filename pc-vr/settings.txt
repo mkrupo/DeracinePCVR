@@ -15,6 +15,9 @@ dynamic=0
 # Game render scale for CUSA11919 01.00 and 01.01: default, balanced (200%), or quality (300%).
 graphics=default
 
+# Optional on all US presets. Reuses valid memory ranges under the mapping lock.
+#sparse_cache=0
+
 # Active after setup in Options > Game. Set to 0 for original visuals and timing.
 enhanced_loading=1
 

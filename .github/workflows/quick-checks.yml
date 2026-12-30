@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for test in openxr_view spectator_view pad_gestures pad_source stick_finger console_language; do
-            g++ -std=c++23 -I src/src -I src/externals/openxr-sdk/include -I tools/tests "tools/tests/${test}_test.cpp" -o "$RUNNER_TEMP/$test"
+          for test in openxr_view spectator_view pad_gestures pad_source stick_finger console_language sparse_bounds; do
+            g++ -pthread -std=c++23 -I src/src -I src/externals/openxr-sdk/include -I tools/tests "tools/tests/${test}_test.cpp" -o "$RUNNER_TEMP/$test"
             "$RUNNER_TEMP/$test"
           done

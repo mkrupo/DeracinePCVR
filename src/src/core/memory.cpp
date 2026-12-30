@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstdlib>
+#include <string_view>
 #include "common/alignment.h"
 #include "common/assert.h"
 #include "common/debug.h"
@@ -188,7 +189,46 @@ void MemoryManager::CopySparseMemory(VAddr virtual_addr, u8* dest, u64 size) {
         return;
     }
 
+    // Inspired by BB-VR 7bf4faa9c871 (source/src/core/memory.cpp). Reuse only
+    // positive bounds. Mapping lifetime and the actual bytes stay under lk.
+    enum class Mode { Off, Enabled, Verify };
+    static const Mode mode = [] {
+        const auto* option = std::getenv("SHADPS4_SPARSE_COPY_CACHE");
+        const std::string_view value = option ? option : "";
+        const auto selected = value == "verify" ? Mode::Verify
+                              : value == "1"    ? Mode::Enabled
+                                                : Mode::Off;
+        LOG_INFO(Render_Vulkan, "Sparse copy cache mode {}", static_cast<int>(selected));
+        return selected;
+    }();
+    static thread_local GuestCpu::GuestMemoryValidationCache ranges;
+    const auto generation = mode == Mode::Off ? 0 : mapping_generation.Load();
+    const bool hit = mode != Mode::Off && ranges.Contains(this, generation, virtual_addr, size, 0);
+    if (hit && mode == Mode::Enabled) {
+        std::memcpy(dest, std::bit_cast<const u8*>(virtual_addr), size);
+        return;
+    }
     auto vma = FindVMA(virtual_addr);
+    if (mode != Mode::Off) {
+        const auto& area = vma->second;
+        if (mode == Mode::Verify) {
+            static thread_local u64 calls{}, hits{}, mismatches{};
+            hits += hit;
+            if (hit && (!area.IsMapped() || virtual_addr < area.base ||
+                        virtual_addr - area.base >= area.size ||
+                        size > area.size - (virtual_addr - area.base))) {
+                ++mismatches;
+                LOG_ERROR(Render_Vulkan, "Sparse range mismatch at {:#x}", virtual_addr);
+            }
+            if ((++calls % 1000000) == 0) {
+                LOG_INFO(Render_Vulkan, "Sparse verification calls={} hits={} mismatches={}",
+                         calls, hits, mismatches);
+            }
+        }
+        if (!hit && area.IsMapped()) {
+            ranges.Store(this, generation, area.base, area.base + area.size, 0);
+        }
+    }
     while (size > 0 && vma != vma_map.end()) {
         const auto& area = vma->second;
         // If the current virtual_addr is before this VMA (i.e. in an unmapped gap)
