@@ -8,6 +8,24 @@ Use 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, and an OpenXR heads
 4. Start your headset and make its runtime active for OpenXR. Use SteamVR for Index or Vive, VDXR for Virtual Desktop, or the Meta Quest Link runtime for Link.
 5. Run `Play Deracine VR.bat`, choose a preset, and click **Play**.
 
+## Development build
+
+The v0.3.1 download predates these changes. Check the source revision in
+`build-info.json` when reporting results.
+
+| Change since v0.3.1 | Starting setting | What to expect |
+| --- | --- | --- |
+| [Automatic save backups](#checkpoints-and-diagnostics) | On | Verified local ZIPs before play and after a normal exit when saves are present. Keep a separate backup before upgrading. |
+| Launcher protection | On | One session per installation, recovery copies for settings and a local session report. |
+| [Reuse memory range checks](#presets-and-options) | Off | Small CPU savings in a demanding outdoor view on one PC. Little change in a classroom. |
+| Send work to the GPU earlier | Off | Reduced one part of the rendering delay in desktop tests. No consistent frame rate increase. |
+| Performance preset | Optional | Lower sampling and mirror costs. Start with Default or Balanced if unsure. |
+| OpenXR cadence logging | Off | Counts new and repeated images. A 144 Hz headset can show the same game frame several times. |
+
+For a useful comparison, keep the same save, viewpoint, headset refresh
+rate and output scale. Change one option per launch. Check both eyes,
+hand alignment and movement before comparing frame counts.
+
 ## Update from an earlier release
 
 1. Close the game. Back up the entire `pc-vr/user/home/` folder, or the custom home directory if you configured one.

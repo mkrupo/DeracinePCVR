@@ -4,6 +4,8 @@ Déraciné PCVR adapts FromSoftware’s PlayStation VR title for Windows, OpenXR
 
 [Download v0.3.1 for Windows](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.3.1) · [Installation](docs/playing.md) · [Update an existing installation](docs/playing.md#update-from-an-earlier-release) · [Controls](docs/playing.md#controls)
 
+**Development build** · This checkout includes [save protection and experimental performance options](docs/playing.md#development-build) beyond v0.3.1. The source checkout records current measurements and test limitations in `docs/local-vr-progress.md`. The download above remains v0.3.1.
+
 ![Déraciné PCVR gameplay](docs/screenshots/deracine_vr_gameplay.jpg)
 
 ## Getting started
@@ -21,6 +23,6 @@ Déraciné PCVR adapts FromSoftware’s PlayStation VR title for Windows, OpenXR
 
 ## Project
 
-[Build and verification](docs/windows-build.md) · [Development workflow](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/AGENTS.md) · [Test evidence](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/docs/local-vr-progress.md) · [License and credits](THIRD-PARTY-NOTICES.md)
+[Build and verification](docs/windows-build.md) · [v0.3.1 development workflow](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/AGENTS.md) · [v0.3.1 test evidence](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/docs/local-vr-progress.md) · [License and credits](THIRD-PARTY-NOTICES.md)
 
 This fork builds on [Stefan’s Déraciné adaptation](https://github.com/stefan0704/DeracinePCVR), [bigmak94’s AstroQuest OpenXR bridge](https://github.com/bigmak94/AstroQuest) and [shadPS4](https://github.com/shadps4-emu/shadPS4).
