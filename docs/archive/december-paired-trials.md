@@ -102,3 +102,12 @@ unchanged.
 The gain survived order reversal. Keep this on experiment/mapping-lock.
 Before promotion test writer progress under sustained read load, repeated
 loading and teardown, another scene and extended headset play.
+
+One additional Linux scheduling probe used six continuous reader threads,
+64 compiler fences per read section and one writer sleeping 100 microseconds
+between attempts for three seconds (g++ -O2, no instrumentation). In original,
+atomic, atomic, original order the completed writer counts were 10293, 1984,
+13761, 10059. The longest observed acquisition and release times were 1.16,
+11.82, 1.27 and 1.21 ms respectively. All made progress but atomic variability
+warrants investigation. Host scheduling can affect these maxima. Repeat under
+Windows on the real workload before recommending the replacement lock.
