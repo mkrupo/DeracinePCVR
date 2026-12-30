@@ -15,6 +15,7 @@ param(
     [switch]$DiagnosticLog,
     [switch]$FrameTrace,
     [switch]$FixedNight,
+    [ValidateSet("control","early")][string]$FullOutputTrial,
     [switch]$TraceSignals,
     [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
 )
@@ -94,11 +95,15 @@ $controlledEnv = @('SHADPS4_INPUT_SCRIPT', 'SHADPS4_LIVE_INPUT', 'SHADPS4_REPLAY
 foreach ($variable in $controlledEnv) {
     Remove-Item -LiteralPath "Env:$variable" -ErrorAction SilentlyContinue
 }
+if ($FullOutputTrial -and !$FixedNight) { throw 'Full output comparison requires the Quality night route.' }
 if ($FixedNight) {
     if (!$ReplayRoute -or $GraphicsProfile -ne 'quality') { throw 'Expected Quality night replay.' }
     $logo = Join-Path (Split-Path $StartingHome) 'pc-vr\user\logo-overlay'
     Copy-Item -LiteralPath $logo -Destination $userDir -Recurse
     $lines = @($lines | Where-Object { $_ -notmatch 'QUALITY_POOL_RESERVE=|^\s*sparse_cache\s*=' })
+    if ($FullOutputTrial) {
+        $lines += @("vr_scale=1.0", "msaa=8", "early_gpu_submit=$([int]($FullOutputTrial -eq 'early'))")
+    }
     # Exercise the actual launcher option in comparisons. Verification is developer-only.
     if ($env:SHADPS4_SPARSE_COPY_CACHE -in @('0', '1')) {
         $lines += "sparse_cache=$env:SHADPS4_SPARSE_COPY_CACHE"

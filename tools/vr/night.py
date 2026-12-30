@@ -75,7 +75,14 @@ def main(lab, installation, game, recipe):
                '-Settings', recording / 'settings.txt', '-RecordedFov', recording / FOV,
                '-GraphicsProfile', 'quality', '-ReplayRoute', route, '-ReplayFrames', '4820',
                '-DepthAliasReuse', '1', '-FixedNight']
+    selector = lab / 'night-candidate.txt'
+    full = (mode == '1' and selector.is_file() and
+            selector.read_text(encoding='ascii').strip() == 'quality-full-submit')
     capture = recipe.endswith('capture')
+    if full:
+        early = capture
+        command.extend(['-FullOutputTrial', 'early' if early else 'control', '-FrameTrace'])
+        capture = True
     if capture:
         command.extend(['-CaptureFrames', '4530,4750'])
     subprocess.run(command, env=env, check=True, timeout=600)
@@ -92,7 +99,18 @@ def main(lab, installation, game, recipe):
     verification = validate_cache(log, mode)
     if verification:
         report['largest_thread_sample'] = verification
-    if not capture and mode != 'verify':
+    if full:
+        session = json.loads((run / 'pc-vr/diagnostics/latest.json').read_bytes())
+        if (session['graphics'] != 'quality' or session['scale'] != '1.0' or
+                session['msaa'] != '8' or session.get('flushDraws') != ('512' if early else None)):
+            raise ValueError('Incorrect full output comparison profile')
+        times = frame_times(log)
+        delay = [(times['flip'][i]-times['handover'][i])/1000 for i in range(4581,4745)]
+        if min(delay) < 0:
+            raise ValueError('Reversed timestamps')
+        report['full_output'] = dict(early=early, handover_to_flip_ms=statistics.median(delay),
+                                     p95_ms=sorted(delay)[math.ceil(.95*len(delay))-1])
+    if full or (not capture and mode != 'verify'):
         report['flip_ms'] = summarize(log)
     text = json.dumps(report, indent=2)
     print(text)
