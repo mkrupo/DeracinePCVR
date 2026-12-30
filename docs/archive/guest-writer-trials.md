@@ -67,3 +67,14 @@ count was original, atomic, backoff, backoff, atomic, original.
 One acquisition finished after stop in each six-reader original run. The
 percentiles include that acquisition, the completed counts exclude it.
 These host measurements do not predict the size of any Windows gain.
+
+### Indexed sparse cache
+
+Local c87fcd3, same Quality night settings, original lock. First, verification
+recorded 42,217,820 hits in 45 million checks with zero mismatches. Then two
+paired runs compared the previous four entries to early positive bounds and a
+recent area plus 64 address slots. See the [BB-VR reference](https://github.com/bldbrne-vr/bldbrne-vr/blob/7bf4faa9c871/source/src/video_core/native_stereo/sparse_range_cache.h).
+Flips 4581–4744, four blocks of 41 dropping five per block. Captures at 4530
+and 4780. Unchanged copied saves. ABBA median 34.70 to 34.88 ms, p95 36.74
+to 37.08 ms. BAAB median 31.25 to 31.01 ms, p95 33.54 to 34.17 ms.
+Mixed medians and worse p95 twice. Keep the original cache.
