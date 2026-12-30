@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 import statistics
 import subprocess
@@ -18,10 +19,26 @@ def summarize(log):
     if min(samples) <= 0:
         raise ValueError('Non-monotonic timestamps')
     samples.sort()
-    return dict(count=len(samples), median=statistics.median(samples),
+    return dict(count=len(samples), rate=1000/statistics.mean(samples),
+                within_budget={str(hz): sum(x <= 1000/hz for x in samples) for hz in (60, 90, 120)},
+                median=statistics.median(samples),
                 p95=samples[math.ceil(.95 * len(samples))-1],
                 p99=samples[math.ceil(.99 * len(samples))-1],
                 over33=sum(x > 100/3 for x in samples), over50=sum(x > 50 for x in samples))
+
+
+def validate_cache(log, mode):
+    expected = {'0': '0', '1': '1', 'verify': '2'}[mode]
+    if f'Sparse copy cache mode {expected}' not in log:
+        raise ValueError('Missing or incorrect sparse copy mode')
+    if mode == 'verify':
+        checks = re.findall(r'Sparse verification calls=(\d+) hits=(\d+) mismatches=(\d+)', log)
+        if not checks or 'Sparse range mismatch' in log or any(int(m) for _, _, m in checks):
+            raise ValueError('Missing or failed sparse verification')
+        calls, hits, _ = max((int(c), int(h), int(m)) for c, h, m in checks)
+        if not 0 < hits <= calls:
+            raise ValueError('Expected positive cache hits')
+        return dict(calls=calls, hits=hits, mismatches=0)
 
 
 def saves(home):
@@ -72,6 +89,9 @@ def main(lab, installation, game, recipe):
     report = dict(recipe=recipe, save_unchanged=True, build=json.loads(
         (run / 'pc-vr/build-info.json').read_text())['source_sha'],
         route_sha256=hashlib.sha256(route.read_bytes()).hexdigest())
+    verification = validate_cache(log, mode)
+    if verification:
+        report['largest_thread_sample'] = verification
     if not capture and mode != 'verify':
         report['flip_ms'] = summarize(log)
     text = json.dumps(report, indent=2)

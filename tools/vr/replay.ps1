@@ -98,7 +98,12 @@ if ($FixedNight) {
     if (!$ReplayRoute -or $GraphicsProfile -ne 'quality') { throw 'Expected Quality night replay.' }
     $logo = Join-Path (Split-Path $StartingHome) 'pc-vr\user\logo-overlay'
     Copy-Item -LiteralPath $logo -Destination $userDir -Recurse
-    $lines = @($lines | Where-Object { $_ -notmatch 'QUALITY_POOL_RESERVE=' })
+    $lines = @($lines | Where-Object { $_ -notmatch 'QUALITY_POOL_RESERVE=|^\s*sparse_cache\s*=' })
+    # Exercise the actual launcher option in comparisons. Verification is developer-only.
+    if ($env:SHADPS4_SPARSE_COPY_CACHE -in @('0', '1')) {
+        $lines += "sparse_cache=$env:SHADPS4_SPARSE_COPY_CACHE"
+        Remove-Item Env:SHADPS4_SPARSE_COPY_CACHE
+    }
     $lines += @('skip_intro=1', 'auto_backup=0', 'enhanced_loading=0', 'desktop_view=stereo',
                 'env=SHADPS4_DERACINE_QUALITY_POOL_RESERVE=1024')
 }

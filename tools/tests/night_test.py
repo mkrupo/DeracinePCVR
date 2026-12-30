@@ -1,0 +1,31 @@
+"""Synthetic desktop traces. No recordings or game data required."""
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'vr'))
+from night import summarize, validate_cache
+
+
+class NightTests(unittest.TestCase):
+    def test_timing(self):
+        for us, expected in ((8333, 3), (11111, 2), (16666, 1), (16667, 0)):
+            log = '\n'.join(f'VR frame trace: frame={n} stage=flip t_us={n * us}'
+                            for n in range(4580, 4745))
+            result = summarize(log)
+            self.assertEqual(sum(result['within_budget'].values()), expected * 164)
+            self.assertAlmostEqual(result['rate'], 1e6 / us)
+
+    def test_verification(self):
+        sample = 'Sparse copy cache mode 2\nSparse verification calls=100 hits=80 mismatches=0'
+        self.assertEqual(validate_cache(sample, 'verify')['hits'], 80)
+        for invalid in ('', sample.replace('80', '0'), sample + '\nSparse range mismatch',
+                        sample.replace('mismatches=0', 'mismatches=1')):
+            with self.assertRaises(ValueError):
+                validate_cache(invalid, 'verify')
+        with self.assertRaises(ValueError):
+            validate_cache(sample, '1')
+
+
+if __name__ == '__main__':
+    unittest.main()

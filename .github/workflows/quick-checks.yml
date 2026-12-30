@@ -14,6 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python -B tools/tests/loading_overlay_test.py
+      - run: python -B tools/tests/night_test.py
       - run: powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps1
   views:
     runs-on: ubuntu-latest
