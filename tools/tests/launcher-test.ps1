@@ -352,7 +352,7 @@ function Show-Form($form) {
     }
     if ($form.Name -eq "playMenu") {
         $graphics = $form.Controls["graphics"]
-        Check "Play offers Default, Balanced and Quality" $graphics.Items.Count 3
+        Check "Play offers four graphics profiles" $graphics.Items.Count 4
         Check "Play uses Default for a fresh settings file" $graphics.SelectedIndex 0
         Check "Play exposes settings through Options" $form.Controls["openOptions"].Text "Options"
         Check "Play is the keyboard default" $form.AcceptButton.Name "play"
@@ -526,6 +526,15 @@ Check "Options can disable crop again" $pending["desktop_crop"] "0"
 Check "Options can disable logo skip again" $pending["skip_intro"] "0"
 Check "Options can disable the driver cache again" $pending["vk_driver_cache"] "0"
 
+$script:settings = [ordered]@{ graphics = 'performance'; msaa = '8' }
+Check 'Performance suppresses the mirror' (Get-DesktopView 'performance') 'off'
+Check 'Performance supported' (Get-RenderProfile 'CUSA11919' '01.00') 'performance'
+Check 'Performance gated on unknown game' (Get-RenderProfile 'CUSA11747' '01.00') 'default'
+Check 'Performance caps MSAA' (Get-MsaaLimit 'performance') '2'
+Check 'Quality keeps manual MSAA' (Get-MsaaLimit 'quality') '8'
+Set-RenderProfile 'performance'
+Check 'Performance uses Balanced render size' $env:SHADPS4_DERACINE_RENDER_SCALE '200'
+Check 'Performance headset output' $env:SHADPS4_VR_SCALE '0.75'
 $source = Join-Path $base 'user\home'
 $folder = Join-Path $base 'backups'
 $save = Join-Path $source '1000\savedata\CUSA11919\SaveData'

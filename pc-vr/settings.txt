@@ -12,7 +12,7 @@ fps=60
 resolution=2160
 dynamic=0
 
-# Game render scale for CUSA11919 01.00 and 01.01: default, balanced (200%), or quality (300%).
+# Game render scale for CUSA11919 01.00 and 01.01: default, balanced (200%), quality (300%), or performance (200%, 2x MSAA limit, 75% output, mirror off in VR).
 graphics=default
 
 # Optional on all US presets. Reuses valid memory ranges under the mapping lock.

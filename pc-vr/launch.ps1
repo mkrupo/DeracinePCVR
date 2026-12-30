@@ -60,7 +60,7 @@ function Test-VerifiedDeracineBuild([string]$titleId, [string]$version) {
 }
 function Get-RenderProfile([string]$titleId, [string]$version) {
     $profile = Setting "graphics" "default"
-    if ((Test-VerifiedDeracineBuild $titleId $version) -and $profile -in @("balanced", "quality")) {
+    if ((Test-VerifiedDeracineBuild $titleId $version) -and $profile -in @("balanced", "quality", "performance")) {
         return $profile
     }
     return "default"
@@ -71,23 +71,25 @@ function Get-FrameCap {
     return '60'
 }
 function Get-PresetMsaa([string]$profile) {
+    if ($profile -eq "performance") { return "2" }
     if ($profile -eq "quality") { return "8" }
     return "4"
 }
 
 function Get-MsaaLimit([string]$profile) {
+    if ($profile -eq "performance") { return "2" }
     $limit = Setting "msaa" "preset"
     if ($limit -eq "preset") { return Get-PresetMsaa $profile }
     return $limit
 }
 
 function Get-PresetOutputScale([string]$profile) {
-    if ($profile -in @("balanced", "quality")) { return "0.75" }
+    if ($profile -in @("balanced", "quality", "performance")) { return "0.75" }
     return ""
 }
 function Set-RenderProfile([string]$profile) {
     if ($profile -eq "default") { return }
-    $env:SHADPS4_DERACINE_RENDER_SCALE = if ($profile -eq "balanced") { "200" } else { "300" }
+    $env:SHADPS4_DERACINE_RENDER_SCALE = if ($profile -in @("balanced", "performance")) { "200" } else { "300" }
     $env:SHADPS4_VR_SCALE = Get-PresetOutputScale $profile
     if (-not $env:SHADPS4_MAPPED_RANGE_CACHE) {
         $env:SHADPS4_MAPPED_RANGE_CACHE = "1"
@@ -517,7 +519,8 @@ function Get-VrInstructions([string]$runtime) {
     )
 }
 
-function Get-DesktopView {
+function Get-DesktopView([string]$graphicsProfile = "") {
+    if ($graphicsProfile -eq "performance") { return "off" }
     $view = (Setting "desktop_view" "stereo").ToLowerInvariant()
     if ($view -in @("spectator", "combined", "off")) { return $view }
     return "stereo"
@@ -1186,6 +1189,12 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         $controls.sparse_cache.AccessibleDescription = "Reduces CPU work on all presets. Turn off if graphics appear incorrect."
     }
 
+    if ($profile -eq "performance") {
+        $controls.msaa.SelectedIndex = 0
+        $controls.vr_scale.SelectedIndex = 0
+        $controls.msaa.Enabled = $false
+        $controls.vr_scale.Enabled = $false
+    }
     $capValues = @($caps | ForEach-Object { [string]$_ })
     $capNames = @($caps | ForEach-Object { if ($_ -eq 60) { "60 FPS (recommended)" } else { "$_ FPS" } })
     $controls.fps = Add-OptionChoice $pages.Headset $pending @{
@@ -1260,6 +1269,11 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     $updateCrop = { $crop.Enabled = (Get-OptionValue $view) -in @("spectator", "combined") }
     $view.Add_SelectedIndexChanged($updateCrop)
     & $updateCrop
+    if ($profile -eq "performance") {
+        $view.SelectedIndex = [array]::IndexOf($view.Tag, "off")
+        $view.Enabled = $false
+        $crop.Enabled = $false
+    }
     $controls.desktop_view = $view
     $controls.desktop_crop = $crop
 
@@ -1330,8 +1344,8 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$su
         $graphics.Name = "graphics"
         $graphics.AccessibleName = "Graphics preset"
         $graphics.DropDownStyle = "DropDownList"
-        $profiles = @("default", "balanced", "quality")
-        $graphics.Items.AddRange(@("Default", "Balanced (recommended)", "Quality"))
+        $profiles = @("default", "balanced", "quality", "performance")
+        $graphics.Items.AddRange(@("Default", "Balanced (recommended)", "Quality", "Performance (experimental)"))
         $graphics.SelectedIndex = [array]::IndexOf($profiles, (Get-RenderProfile $info["TITLE_ID"] $info["APP_VER"]))
         $graphics.SetBounds(24, 102, 274, 27)
         $form.Controls.Add($graphics)
@@ -1339,7 +1353,7 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$su
         $detail.Name = "presetDetail"
         $detail.SetBounds(24, 137, 274, 40)
         $form.Controls.Add($detail)
-        $descriptions = @("Uses the game's own render settings.", "200% render scale. A good starting point.", "300% render scale. Busy scenes can feel less fluid.")
+        $descriptions = @("Uses the game's own render settings.", "200% render scale. A good starting point.", "300% render scale. Busy scenes can feel less fluid.", "200% render, 75% output, 2x MSAA limit. Mirror off in VR.")
         $updateDetail = { $detail.Text = $descriptions[$graphics.SelectedIndex] }
         $graphics.Add_SelectedIndexChanged($updateDetail)
         & $updateDetail
@@ -1462,7 +1476,7 @@ if ($resolution -eq "game") {
 $sharpen = Setting "sharpen"
 $env:SHADPS4_VR_SHARPEN = if ($sharpen -eq "") { "0.4" } else { $sharpen }
 if ((Setting "aniso") -ne "") { $env:SHADPS4_FORCE_ANISO = Setting "aniso" }
-$env:SHADPS4_VR_DESKTOP_VIEW = Get-DesktopView
+$env:SHADPS4_VR_DESKTOP_VIEW = Get-DesktopView $renderProfile
 $env:SHADPS4_VR_DESKTOP_CROP = $(if ((Setting "desktop_crop" "0") -eq "1") { "1" } else { "0" })
 $msaa = Get-MsaaLimit $renderProfile
 if ($msaa -ne "") { $env:SHADPS4_MAX_MSAA = $msaa }
@@ -1504,6 +1518,9 @@ foreach ($pair in $extraEnv) {
 }
 Set-RenderProfile $renderProfile
 Set-GraphicsOverrides
+if ($renderProfile -eq "performance") {
+    $env:SHADPS4_VR_SCALE = "0.75"
+}
 Set-GameOptimizations $supportsRenderProfiles
 Set-LoadingOverlay $supportsLoading
 $env:SHADPS4_DERACINE_SKIP_OPENING_LOGOS = if ($supportsLogoSkip -and (Setting "skip_intro" "0") -eq "1") {
