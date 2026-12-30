@@ -145,3 +145,28 @@ python3 -B tools/vr/desktop-jobs.py --lab "$lab" status
 ```
 
 The stock runner supports `balanced-baseline`, `balanced-depth-reuse` (both orders) and `balanced-pipeline-hitch` (signal trace and frame-only control). It waits for a running game to close. Replays use the separate game copy and clone the named route’s starting save. Verify the actual preset and route in each run, especially on an experiment checkout that may redirect a recipe. Job logs and results are in `desktop-jobs/` under the experiment directory. If Windows closes the runner during a job, inspect its `.running` request and log before submitting a fresh job. Recordings and headset checks still use the headset in person.
+
+## Comparing held night views
+
+Identical input routes can end up facing different scenery. In the full
+Quality night recordings the raw L and R captures can both contain the
+same wide source. Check the left and right halves of the composed
+`-replay-output.png` at 4530 and 4750. Verify the same arches, pillars
+and visible trees before comparing times.
+
+For completed night runs with reports and captures, install Pillow 9.1+
+in the analysis environment and run the following from the source checkout.
+Use a manually checked reference and one or more run directories.
+
+```powershell
+python tools/vr/compare-night.py D:\lab\reference D:\lab\repeat D:\lab\trial --max-mae 2
+```
+
+The tool requires matching route hashes and output dimensions. It splits
+the composed image, reduces each view to 320 × 360 grayscale, trims eight
+pixels from each edge and reports the mean absolute brightness difference
+on a scale from 0 to 255. Without a threshold it only reports differences.
+The example threshold flags this particular view for review with exit code
+1 if any eye exceeds it. Calibrate with repeat runs of your own baseline.
+Lighting, animation and rendering changes can also affect the score. Always
+inspect flagged frames, and check full-resolution images for small defects.
