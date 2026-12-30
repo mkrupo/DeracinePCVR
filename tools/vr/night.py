@@ -56,6 +56,18 @@ def main(lab, installation, game, recipe):
     mode = modes[recipe]
     recording = lab / 'performance-captures/music-hall-night-exterior-menu-settle'
     route = lab / 'pcvr020-lab/night-fixed-view.txt'
+    selector = lab / 'night-candidate.txt'
+    trial = selector.read_text(encoding='ascii').strip() if mode == '1' and selector.is_file() else ''
+    full = trial == 'quality-full-submit'
+    resume = trial == 'chapter-continue'
+    checkpoint = recording
+    captures = (4530, 4750)
+    if resume:
+        if recipe != 'night-cache-capture':
+            raise ValueError('Chapter Continue is a capture-only check')
+        checkpoint = lab / 'performance-captures/chapter-continue'
+        route = checkpoint / 'vr-route.txt'
+        captures = (760, 2440, 3400, 4750)
     if sum(1 for _ in route_samples(route)) != 4820:
         raise ValueError('Expected 4820 inputs')
     if not game.resolve().is_relative_to(lab.resolve()):
@@ -63,7 +75,7 @@ def main(lab, installation, game, recipe):
     for item in ('eboot.bin', 'gameproject/content/paks/gameproject-ps4.pak'):
         if (game / item).samefile(installation / 'games/CUSA11919' / item):
             raise ValueError('Test game must be independent')
-    home = recording / 'initial-home'
+    home = checkpoint / 'initial-home'
     initial = saves(home)
     run = lab / 'performance-captures' / (datetime.now(timezone.utc).strftime('%y%m%d-%H%M%S') + '-' + recipe)
     print('Run folder', run, flush=True)
@@ -75,23 +87,22 @@ def main(lab, installation, game, recipe):
                '-Settings', recording / 'settings.txt', '-RecordedFov', recording / FOV,
                '-GraphicsProfile', 'quality', '-ReplayRoute', route, '-ReplayFrames', '4820',
                '-DepthAliasReuse', '1', '-FixedNight']
-    selector = lab / 'night-candidate.txt'
-    full = (mode == '1' and selector.is_file() and
-            selector.read_text(encoding='ascii').strip() == 'quality-full-submit')
     capture = recipe.endswith('capture')
-    if full:
+    if full or resume:
         early = capture
-        command.extend(['-FullOutputTrial', 'early' if early else 'control', '-FrameTrace'])
+        command.extend(['-FullOutputTrial', 'early' if early else 'control'])
+        if full:
+            command.append('-FrameTrace')
         capture = True
     if capture:
-        command.extend(['-CaptureFrames', '4530,4750'])
+        command.extend(['-CaptureFrames', ','.join(map(str, captures))])
     subprocess.run(command, env=env, check=True, timeout=600)
     log = (run / LOG).read_text(encoding='utf-8', errors='replace')
     if 'opening logo overlay enabled' not in log or 'VR route replay finished before frame 4821' not in log:
         raise ValueError('Missing logo skip or replay completion')
     if saves(run / 'pc-vr/user/home') != initial:
         raise ValueError('Copied save changed')
-    if capture and not all(f'Replay eye capture finished at frame {n}' in log for n in (4530, 4750)):
+    if capture and not all(f'Replay eye capture finished at frame {n}' in log for n in captures):
         raise ValueError('Missing stereo captures')
     report = dict(recipe=recipe, save_unchanged=True, build=json.loads(
         (run / 'pc-vr/build-info.json').read_text())['source_sha'],
@@ -99,11 +110,14 @@ def main(lab, installation, game, recipe):
     verification = validate_cache(log, mode)
     if verification:
         report['largest_thread_sample'] = verification
-    if full:
+    if resume:
+        report['trial'] = trial
+    if full or resume:
         session = json.loads((run / 'pc-vr/diagnostics/latest.json').read_bytes())
         if (session['graphics'] != 'quality' or session['scale'] != '1.0' or
                 session['msaa'] != '8' or session.get('flushDraws') != ('512' if early else None)):
             raise ValueError('Incorrect full output comparison profile')
+    if full:
         times = frame_times(log)
         delay = [(times['flip'][i]-times['handover'][i])/1000 for i in range(4581,4745)]
         if min(delay) < 0:
