@@ -2,6 +2,23 @@
 
 Run the Windows harness from a [source checkout](https://github.com/mkrupo/DeracinePCVR/tree/main/tools/vr), with a separate build, an independent game copy, and a disposable copy of the starting save. The examples use US 01.00. When testing 01.01, use its own fully updated game copy and verify that the same inputs reach the intended scene. Keep recordings, settings snapshots, copied saves, and images in the local experiment directory. [Measurements](local-vr-progress.md)
 
+## Checking Continue after a chapter
+
+For the local Windows runner, restore a verified backup into
+`performance-captures/chapter-continue/initial-home` with `1000` directly
+inside it. Under `chapter-continue`, supply a 4,820-frame `vr-route.txt`
+that selects Continue then holds still with buttons released, and a
+`pc-vr/user/logo-overlay` copy. The trial reuses the night recording's
+settings and FOV. With the queue idle, set `night-candidate.txt` to
+`chapter-continue` and run only `night-cache-capture`. Clear the selection
+when the job finishes.
+
+The check uses full Quality output, sparse copy reuse and earlier GPU
+submission. It checks the hashes of the game and system save files.
+Inspect both eyes at frames 760, 2440, 3400 and 4750 to confirm the
+menu actually leads to gameplay. A completed input sequence alone cannot
+establish this.
+
 ## Reference scenes
 
 These are recipes for making your own comparisons. The repository includes the replay tools. V1 recordings store head and hand poses, velocities, buttons and triggers per frame. They contain no level or checkpoint. Use your own game and a copy of your own save. Keep recordings, home folders and headset calibration private.

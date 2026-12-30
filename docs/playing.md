@@ -42,6 +42,8 @@ If setup fails, verify the game version and use a complete US copy without sibli
 
 Use the triggers and grips to interact. Press both thumbsticks together to recenter. On Index, firmly press and release the left trackpad for the native Options menu. On Quest Touch, press the left Menu button. After the game saves, close its desktop window to quit.
 
+If the hands appear reversed, hold down the left thumbstick alone for about 0.7 seconds, then release it. The left controller should vibrate briefly. Repeat to switch back. This only changes the current session.
+
 ## Presets and options
 
 The ZIP starts on **Default**. For a sharper image, try **Balanced** first. On either supported US version, the preset controls the game’s render size. **Options → Graphics → Headset output scale** controls the image sent to OpenXR.

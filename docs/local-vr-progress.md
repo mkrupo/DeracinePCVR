@@ -2,6 +2,29 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 30, 2026 — Index chapter completion
+
+US 01.00, 107f7a6, SteamVR OpenXR at 144 Hz, Quality at 100% output,
+8x MSAA cap and sparse copy reuse. The player restarted after reversed
+hands on the first launch, then completed the chapter and exited normally.
+Neither log showed the live swap shortcut firing. The cause remains open.
+The automatic ZIP passed CRC checks and all four restored files matched
+the live save. Both game and system data had changed since the prior ZIP.
+
+Across 12 and 31 ten-second reports, median fresh frames per second were
+58.6 and 54.1 respectively. Zero failed frame ends and one prediction gap
+in total. These mixed sessions include menus and loading. Build 107f7a6
+does not identify the earlier GPU submission override in its summary,
+so this playthrough cannot establish its effect.
+
+The [desktop Continue check](vr-replay.md#checking-continue-after-a-chapter)
+on dcab548 passed after restoring the automatic ZIP into a separate home.
+Both eyes showed the transition at frame 2440 and the next chapter at
+3400 and 4750. The player confirmed this was the chapter entrance.
+The replay stood idle there. Movement, interaction and further progress
+remain untested. With earlier submission enabled, both copied save hashes
+stayed unchanged. All four live files still matched the ZIP after the run.
+
 ## December 30, 2026 — optional earlier GPU submission
 
 [Results at 75% and 100% output](archive/quality-timing.md#earlier-gpu-submission).
