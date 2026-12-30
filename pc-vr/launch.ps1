@@ -240,6 +240,11 @@ function Set-GameOptimizations([bool]$supported) {
     } elseif ($settings.Contains("sparse_cache")) {
         $env:SHADPS4_SPARSE_COPY_CACHE = if ((Setting "sparse_cache") -eq "1") { "1" } else { "0" }
     }
+    if (!$supported) {
+        $env:SHADPS4_FLUSH_DRAWS = $null
+    } elseif ($settings.Contains("early_gpu_submit")) {
+        $env:SHADPS4_FLUSH_DRAWS = if ((Setting "early_gpu_submit") -eq "1") { "512" } else { $null }
+    }
     if ($supported -and -not $env:SHADPS4_SHADER_DEPTH_ALIAS) {
         $env:SHADPS4_SHADER_DEPTH_ALIAS = "1"
     }
@@ -440,6 +445,7 @@ function Write-SessionRecord([string]$state, $code, [string]$after) {
         runtime = [IO.Path]::GetFileName($runtime)
         before = $beforeBackup; after = $after
         sparseCache = $env:SHADPS4_SPARSE_COPY_CACHE
+        flushDraws = $env:SHADPS4_FLUSH_DRAWS
         messageCount = $shown.Count
     }
     if ($state -ne 'Starting' -and $env:SHADPS4_XR_PACING_DIAGNOSTICS -eq "1") {
@@ -469,7 +475,7 @@ function Export-Session([string]$folder) {
         $v = [string]$record.$key
         if ($v -match '^[a-zA-Z0-9. ]{1,40}$') { $safe[$key] = $v }
     }
-    foreach ($key in 'exitCode','seconds','scale','msaa','cap','sparseCache','messageCount',
+    foreach ($key in 'exitCode','seconds','scale','msaa','cap','sparseCache','flushDraws','messageCount',
                       'xrReports','xrFresh','xrReused','xrEmpty','xrFailed','xrGaps','xrSeconds','xrFreshPerSecond','xrMinHz','xrMaxHz') {
         $v = [Convert]::ToString($record.$key, [cultureinfo]::InvariantCulture)
         if ($v -match '^-?\d+(\.\d+)?$') { $safe[$key] = $v }
@@ -1262,6 +1268,11 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     } 156
 
     $controls.pacing_diagnostics = Add-OptionToggle $pages.Headset $pending "pacing_diagnostics" "Log OpenXR frame cadence every 10 seconds" "0" 234
+    if ($supportsUSOptions) {
+        $controls.early_gpu_submit = Add-OptionToggle $pages.Headset $pending "early_gpu_submit" `
+            "Send work to the GPU earlier (experimental)" "0" 268
+        $controls.early_gpu_submit.AccessibleDescription = "May improve frame pacing. Disable if stutters increase."
+    }
     $windowsLanguage = Get-LanguageName ([System.Globalization.CultureInfo]::CurrentUICulture.Name)
     $controls.language = Add-OptionChoice $pages.Game $pending @{
         Key = "language"; Label = "Game language"; Default = "windows"; Values = @("windows") + $gameLanguages

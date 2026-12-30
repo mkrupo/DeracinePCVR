@@ -402,6 +402,12 @@ function Show-Form($form) {
             Check "Setup runs only until successful" $script:setupCalls 2
         }
     }
+    $early = @($form.Controls.Find("early_gpu_submit", $true))
+    Check "Only supported games offer early submission" ($early.Length -eq 1) $supportsUSOptions
+    if ($early.Length -eq 1) {
+        Check "Early submission starts off" $early[0].Checked $false
+        Check "Early submission fits the page" ($early[0].Bottom -le $early[0].Parent.ClientSize.Height) $true
+    }
     $sparse = @($form.Controls.Find("sparse_cache", $true))
     Check "Only supported games offer memory range reuse" ($sparse.Length -eq 1) $supportsUSOptions
     $driverCache = @($form.Controls.Find("vk_driver_cache", $true))
@@ -566,6 +572,21 @@ finally { $gate.Dispose() }
 Check 'Concurrent launcher refused' $rejected $true
 (Enter-Launcher $source).Dispose()
 $env:SHADPS4_SPARSE_COPY_CACHE = $null
+$settings.Remove('early_gpu_submit')
+$env:SHADPS4_FLUSH_DRAWS = $null
+Set-GameOptimizations $true
+Check "Default keeps the scheduler unchanged" ([bool]$env:SHADPS4_FLUSH_DRAWS) $false
+$settings['early_gpu_submit'] = '1'
+Set-GameOptimizations $true
+Check "Early submission uses the tested limit" $env:SHADPS4_FLUSH_DRAWS '512'
+Set-GameOptimizations $false
+Check "Unknown build clears early submission" ([bool]$env:SHADPS4_FLUSH_DRAWS) $false
+foreach ($value in '0','invalid') {
+    $settings['early_gpu_submit'] = $value
+    $env:SHADPS4_FLUSH_DRAWS = '512'
+    Set-GameOptimizations $true
+    Check "Clear early submission for $value" ([bool]$env:SHADPS4_FLUSH_DRAWS) $false
+}
 $settings.Remove('sparse_cache')
 Set-GameOptimizations $true
 Check "Sparse copy reuse starts off" ([bool]$env:SHADPS4_SPARSE_COPY_CACHE) $false

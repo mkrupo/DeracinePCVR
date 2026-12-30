@@ -18,6 +18,9 @@ graphics=default
 # Optional on all US presets. Reuses valid memory ranges under the mapping lock.
 #sparse_cache=0
 
+# Submit graphics work at pass boundaries after 512 draws. Experimental, US only.
+#early_gpu_submit=0
+
 # Active after setup in Options > Game. Set to 0 for original visuals and timing.
 enhanced_loading=1
 
