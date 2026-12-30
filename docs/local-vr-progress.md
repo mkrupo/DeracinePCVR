@@ -2,6 +2,17 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 30, 2026 — optional earlier GPU submission
+
+[Results at 75% and 100% output](archive/quality-timing.md#earlier-gpu-submission).
+The local Windows candidate 0ebb8ef exposes the existing 512-draw option
+on supported US titles. Off by default. In the two full-output night pairs,
+median handover-to-flip delay fell by 3.17 and 3.25 ms. No consistent FPS
+gain. Headset and controller tests remain pending. The 598 Windows launcher
+checks and eight overlay tests passed. Local ZIP SHA-256
+`a445b8f4e3e9de62d713d3a61330f584c4c3115a091727056d9e8852398e14f3`.
+The emulator source matches 107f7a6. No publication.
+
 ## December 30, 2026 — lock validation and pacing
 
 [Quality timing report](archive/quality-timing.md) covers the four clean

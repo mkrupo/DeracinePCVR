@@ -57,6 +57,8 @@ Performance uses Balanced’s render size, locks output to 75%, caps MSAA at two
 
 **Reuse memory range checks** in **Options → Graphics** is experimental and off by default. It works independently of the US graphics preset and keeps the original copy and locking rules. It remembers where a read fits without storing the game data. Disable it if you see rendering problems.
 
+**Send work to the GPU earlier** in **Options → Headset** is an experimental US option. It lets the GPU start at a render pass boundary after 512 draws. It is off by default. Try it if motion feels uneven in a scene that runs close to 60 fps. Disable it if you notice extra stutters or rendering errors. The option takes effect at launch. `flushDraws` in the session summary records the selected threshold.
+
 **Log OpenXR frame cadence** in **Options → Headset** adds counts to `pc-vr/diagnostics/latest.json` after quitting. `xrFreshPerSecond` counts newly copied frames submitted per second over complete reports, including loading screens. `xrReused` counts submissions with the previous image. Empty submissions, failed frame ends and gaps in predicted display times are separate. `xrMinHz` and `xrMaxHz` summarize the OpenXR predicted display periods sampled at report boundaries. These can differ from the requested game rate. The headset compositor may generate additional frames. Very short sessions may have no complete report.
 
 **Game MSAA limit** follows the preset by default. Quality allows up to eight samples, Balanced and Default up to four. Actual use depends on the game and GPU. A manual selection persists across Default, Balanced and Quality. Select **Preset** to restore automatic limits.

@@ -86,3 +86,58 @@ The buffer estimate varied from 8.60 to 12.69 ms. Second, enable only the
 GPU profile every two seconds. Reports 46 and 47 read near flips 4644 and
 4713 measured 4.57 and 4.61 ms for 2840 draws and 14 dispatches each.
 These GPU timings exclude portions of the frame and can overlap CPU work.
+
+## Earlier GPU submission
+
+Build 8dc7ff6 compared the existing scheduler's draw threshold at render
+pass boundaries. Each row is a paired pass, in run order. Both states
+used the original lock and sparse cache. The submissions column counts
+calls per 41-flip block from concurrent boundary snapshots. All stereo
+captures showed the expected scenes. Intervals are in milliseconds.
+The last column is median elapsed time from game handover to emulator flip.
+
+| Scene | Threshold | Order | Submissions by block | Median off → on | p95 off → on | Delay off → on |
+| --- | ---: | --- | --- | ---: | ---: | ---: |
+| classroom | 256 | ABBA | 124, 204, 204, 124 | 16.56 → 16.63 | 20.29 → 18.22 | 4.85 → 2.27 |
+| classroom | 256 | BAAB | 203, 124, 123, 205 | 16.64 → 16.85 | 21.14 → 17.79 | 5.03 → 2.28 |
+| night | 256 | ABBA | 123, 287, 291, 120 | 30.65 → 30.72 | 32.59 → 33.62 | 5.91 → 2.32 |
+| night | 256 | BAAB | 328, 122, 122, 327 | 31.21 → 31.49 | 33.06 → 34.07 | 5.88 → 2.18 |
+| night | 512 | ABBA | 121, 204, 204, 121 | 31.12 → 31.31 | 33.16 → 33.58 | 5.95 → 2.67 |
+| night | 512 | BAAB | 211, 127, 130, 210 | 31.65 → 31.57 | 33.70 → 33.12 | 5.95 → 2.70 |
+| classroom | 512 | ABBA | 124, 164, 163, 124 | 16.64 → 16.62 | 19.72 → 18.09 | 5.11 → 2.24 |
+| classroom | 512 | BAAB | 164, 124, 123, 164 | 16.58 → 16.65 | 20.14 → 18.56 | 5.10 → 2.35 |
+
+The 256 setting added about 1 ms to night p95 in both orders. At 512,
+night p95 went in opposite directions and classroom p95 improved by about
+1.6 ms both times. Handover-to-flip delay fell about 2.7–3.3 ms across
+the four 512 comparisons. Headset presentation and end-to-end tracking
+latency require separate measurement. The desktop tests use a stereo mirror.
+
+Two subsequent Quality night passes on this build compared direct region
+bit queries with masked temporary bitmaps under the same lock. ABBA median
+30.17 → 30.55 and p95 32.00 → 32.53 ms. BAAB median 31.54 → 31.65 and
+p95 34.49 → 34.05 ms. No consistent win despite successful boundary and
+differential host tests under ASan and UBSan. Leave this in experiment/region-query.
+
+## Full Quality output through the launcher
+
+Build 0ebb8ef, same night view and settings except 100% output. Sparse
+reuse on, original lock. Each row is a separate 4820-input launch, all 164
+intervals. The launcher reported the expected scale, MSAA and threshold.
+Both stereo captures matched across the four runs, last periodic draw count
+2840 for each. All exited normally. Delays are desktop handover-to-flip
+milliseconds. FPS is the reciprocal of mean frame time.
+
+| Order | Threshold | FPS | Median / p95 frame ms | Median / p95 delay ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | Original | 31.59 | 31.54 / 34.18 | 5.87 / 6.69 |
+| 2 | 512 | 32.57 | 30.95 / 32.98 | 2.70 / 3.37 |
+| 3 | 512 | 32.17 | 30.93 / 33.51 | 2.71 / 3.55 |
+| 4 | Original | 32.61 | 30.99 / 32.96 | 5.96 / 6.87 |
+
+A 62.225 ms interval at flip 4582 in run 3 included a 61.638 ms handover
+interval. It remains in the results. Only the reduction in queue-related
+delay was consistent across the two comparisons. Keep the setting optional.
+The launcher initially measured an inactive tab before native layout. After
+selecting the tab in the Windows test, all 598 checks passed, including
+the toggle's bounds and separation from cadence logging.
