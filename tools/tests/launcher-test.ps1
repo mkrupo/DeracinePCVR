@@ -406,7 +406,15 @@ function Show-Form($form) {
     Check "Only supported games offer early submission" ($early.Length -eq 1) $supportsUSOptions
     if ($early.Length -eq 1) {
         Check "Early submission starts off" $early[0].Checked $false
-        Check "Early submission fits the page" ($early[0].Bottom -le $early[0].Parent.ClientSize.Height) $true
+        # WinForms assigns a TabPage its real bounds only after selection.
+        $null = $tabs.Handle
+        $tabs.SelectedTab = $early[0].Parent
+        $tabs.PerformLayout()
+        $page = $tabs.SelectedTab
+        $cadence = $page.Controls.Find('pacing_diagnostics', $true)[0]
+        Check "Headset tab selected" $page.Text "Headset"
+        Check "Early submission fits the page" $page.ClientRectangle.Contains($early[0].Bounds) $true
+        Check "Cadence and submission controls are separate" ($cadence.Bottom -lt $early[0].Top) $true
     }
     $sparse = @($form.Controls.Find("sparse_cache", $true))
     Check "Only supported games offer memory range reuse" ($sparse.Length -eq 1) $supportsUSOptions
