@@ -2794,9 +2794,9 @@ struct OpenXrHost::Impl {
         const float frames = static_cast<float>(display_frames);
         if (log_pacing) {
             LOG_INFO(Core_Vr, "XR cadence: period_ns={} fresh={} reused={} empty={} failed={} "
-                              "prediction_gaps={} wait_total_ms={:.2f} worst_wait_ms={:.2f}",
+                              "prediction_gaps={} wait_total_ms={:.2f} worst_wait_ms={:.2f} seconds={:.4f}",
                      pacing.period, pacing.fresh, pacing.reused, pacing.empty, pacing.failed,
-                     pacing.long_periods, pacing.wait_ms, pacing.worst_ms);
+                     pacing.long_periods, pacing.wait_ms, pacing.worst_ms, seconds);
         }
         const XrVector3f forward = Rotate(head_pose.orientation, {0.0f, 0.0f, -1.0f});
         double gap;

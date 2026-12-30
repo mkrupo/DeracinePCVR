@@ -594,6 +594,13 @@ try { Save-Settings @{fps="90`ninvalid=1"} } catch { $rejected = $true }
 Check 'Reject multiline settings' $rejected $true
 Check 'Failed write preserved new settings' ([IO.File]::ReadAllText($SettingsFile).Contains('fps=60')) $true
 [IO.File]::WriteAllText("$base\latest.json", '{"status":"Crash","runtime":"private","exitCode":-1}')
+$xrSample = 'XR cadence: period_ns=8333333 fresh=600 reused=599 empty=1 failed=0 prediction_gaps=1 wait_total_ms=5500.12 worst_wait_ms=9.00 seconds=10.0000'
+[IO.File]::WriteAllLines("$base\cadence.log", [string[]]@($xrSample, 'unrelated', $xrSample.Replace('10.0000','15.0000')))
+$xrSummary = Get-CadenceSummary "$base\cadence.log" ([datetime]::MinValue)
+Check 'Cadence counts complete reports' $xrSummary.xrReports 2
+Check 'Cadence weights actual elapsed time' $xrSummary.xrFreshPerSecond 48
+Check 'Cadence counts reused layers' $xrSummary.xrReused 1198
+Check 'Ignore stale cadence logs' ([bool](Get-CadenceSummary "$base\cadence.log" ([datetime]::MaxValue))) $false
 Export-Session $base
 Check 'Summary excludes private runtime path' ([IO.File]::ReadAllText("$base\share.json").Contains('private')) $false
 

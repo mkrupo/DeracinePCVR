@@ -51,8 +51,15 @@ The ZIP starts on **Default**. For a sharper image, try **Balanced** first. On e
 | Default | Chosen by the game, e.g. 1248 × 1404 | Automatic, e.g. 2160 × 2432 with the ZIP’s configured width of 2160 |
 | Balanced | 1920 × 2160 | 1440 × 1632 |
 | Quality | 2880 × 3240 | 2160 × 2432 |
+| Performance (experimental) | 1920 × 2160 | 1440 × 1632 |
 
-**Game MSAA limit** follows the preset by default. Quality allows up to eight samples, Balanced and Default up to four. Actual use depends on the game and GPU. A manual selection persists across presets. Select **Preset** to restore automatic limits.
+Performance uses Balanced’s render size, locks output to 75%, caps MSAA at two samples and switches the desktop mirror off during headset play. Returning to another preset restores your saved choices. The gain depends on the scene and hardware.
+
+**Reuse memory range checks** in **Options → Graphics** is experimental and off by default. It works independently of the US graphics preset and keeps the original copy and locking rules. It remembers where a read fits without storing the game data. Disable it if you see rendering problems.
+
+**Log OpenXR frame cadence** in **Options → Headset** adds counts to `pc-vr/diagnostics/latest.json` after quitting. `xrFreshPerSecond` counts newly copied frames submitted per second over complete reports, including loading screens. `xrReused` counts submissions with the previous image. Empty submissions, failed frame ends and gaps in predicted display times are separate. The headset compositor may generate additional frames. Very short sessions may have no complete report.
+
+**Game MSAA limit** follows the preset by default. Quality allows up to eight samples, Balanced and Default up to four. Actual use depends on the game and GPU. A manual selection persists across Default, Balanced and Quality. Select **Preset** to restore automatic limits.
 
 Balanced and Quality use 75% of each rendered dimension. Choose **100%** to send the full rendered size. The renderer rounds output dimensions up to multiples of 16. Quality also reuses compatible depth images and can retain up to 256 MiB of idle GPU memory.
 

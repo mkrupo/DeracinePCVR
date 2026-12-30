@@ -382,6 +382,29 @@ function Invoke-AutoCheckpoint {
     try { return New-Checkpoint (Join-Path $here 'user\home') (Get-BackupFolder) }
     catch { Say "Backup failed. $($_.Exception.Message)" 'Yellow'; return 'Failed' }
 }
+function Get-CadenceSummary([string]$path, [datetime]$start) {
+    if (![IO.File]::Exists($path) -or [IO.File]::GetLastWriteTime($path) -lt $start) { return }
+    $totals = [ordered]@{ xrReports=0; xrFresh=0; xrReused=0; xrEmpty=0; xrFailed=0; xrGaps=0 }
+    $elapsed = 0.0
+    $pattern = 'XR cadence: period_ns=\d+ fresh=(\d+) reused=(\d+) empty=(\d+) failed=(\d+) prediction_gaps=(\d+) .* seconds=(\d+\.\d+)$'
+    foreach ($line in [IO.File]::ReadLines($path)) {
+        if ($line -notmatch $pattern) { continue }
+        $duration = [double]::Parse($Matches[6], [cultureinfo]::InvariantCulture)
+        if ($duration -le 0) { continue }
+        $elapsed += $duration
+        $totals.xrReports++
+        $totals.xrFresh += [long]$Matches[1]
+        $totals.xrReused += [long]$Matches[2]
+        $totals.xrEmpty += [long]$Matches[3]
+        $totals.xrFailed += [long]$Matches[4]
+        $totals.xrGaps += [long]$Matches[5]
+    }
+    if ($elapsed -gt 0) {
+        $totals.xrSeconds = [math]::Round($elapsed, 3)
+        $totals.xrFreshPerSecond = [math]::Round($totals.xrFresh / $elapsed, 2)
+        return $totals
+    }
+}
 function Write-SessionRecord([string]$state, $code, [string]$after) {
     $ErrorActionPreference = 'Stop'
     $revision = 'unknown'
@@ -404,6 +427,12 @@ function Write-SessionRecord([string]$state, $code, [string]$after) {
         sparseCache = $env:SHADPS4_SPARSE_COPY_CACHE
         messageCount = $shown.Count
     }
+    if ($state -ne 'Starting' -and $env:SHADPS4_XR_PACING_DIAGNOSTICS -eq "1") {
+        try {
+            $stats = Get-CadenceSummary (Join-Path $logDir 'shad_log.txt') $startedAt
+            if ($stats) { foreach ($key in $stats.Keys) { $record[$key] = $stats[$key] } }
+        } catch { Say "Could not read the optional OpenXR summary." 'Yellow' }
+    }
     $dir = Join-Path $here 'diagnostics'
     [void][IO.Directory]::CreateDirectory($dir)
     $text = $record | ConvertTo-Json
@@ -425,7 +454,8 @@ function Export-Session([string]$folder) {
         $v = [string]$record.$key
         if ($v -match '^[a-zA-Z0-9. ]{1,40}$') { $safe[$key] = $v }
     }
-    foreach ($key in 'exitCode','seconds','scale','msaa','cap','sparseCache','messageCount') {
+    foreach ($key in 'exitCode','seconds','scale','msaa','cap','sparseCache','messageCount',
+                      'xrReports','xrFresh','xrReused','xrEmpty','xrFailed','xrGaps','xrSeconds','xrFreshPerSecond') {
         $v = [string]$record.$key
         if ($v -match '^-?\d+(\.\d+)?$') { $safe[$key] = $v }
     }
