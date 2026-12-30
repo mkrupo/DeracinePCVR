@@ -2,6 +2,44 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 30, 2026 — follow-up on presets and headset play
+
+[Paired comparisons and settings](archive/december-paired-trials.md) cover
+the US 01.00 Windows runs on RTX 4080, NVIDIA 621.47. The local development
+candidate 107f7a6 contains the maintenance work, default-off sparse bounds
+reuse, optional cadence logging and the experimental Performance preset.
+The launcher suite passed 569 Windows checks on d6c9551. Only test harness
+and CI changes followed before 107f7a6. No publication.
+
+The two lower presets saved 0.61–1.03 ms at the median with reuse in the
+held night view. Neither reached 60 fps. All three reached about 60 fps in
+the classroom with little change from reuse. Leave the option off by default.
+Other upload candidates remain in local experiment branches. Seven C++ host
+programs and eight overlay tests passed, plus two new trace tests. The
+sanitizer runs cover isolated helpers with leak detection disabled.
+
+On 107f7a6, 569 launcher checks and eight Python overlay tests passed on
+Windows. The manifest guard rejected two requests before launch when a
+launcher-only job skipped compilation. After building, the Quality night
+verification run recorded 39,262,731 hits in the largest 44 million call
+sample and zero mismatches. A second 4820-input run exercised the launcher
+option, logged mode 1 and reached the arches in both eyes at 4530 and 4750.
+Both runs preserved the copied checkpoint. The private local ZIP SHA-256 is
+`e384a15fc4591e27aaa4d5aaf2ec007fddeb3c84aa5533dc9b7e03f34acd3e90`.
+The [separate mapping lock experiment](archive/december-paired-trials.md#mapping-lock-trial)
+saved 0.74–1.30 ms with reuse already active. It remains experimental.
+
+### Earlier experimental headset session
+
+The player ran 255e535 on US 01.00, SteamVR, 144 Hz reported, Quality
+300%, 100% output, 8× MSAA limit, logo skip, enhanced loading, optional
+shading and sparse reuse, batching off. Normal exit after 2342 seconds.
+The 233 cadence reports had a median 540 fresh frames per approximately
+ten seconds, zero failed frame ends and two prediction gaps. The launcher
+verified the initial backup and observed unchanged save data on exit.
+This provides one play observation without a matched control. Chapter
+progression, save reload and headset validation on the new build remain open.
+
 ## December 30, 2026 — maintenance candidate and CPU experiments
 
 Local only. Public v0.3.1 remains unchanged. Windows x64, US CUSA11919 01.00,
