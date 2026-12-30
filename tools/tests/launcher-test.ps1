@@ -600,6 +600,12 @@ $xrSummary = Get-CadenceSummary "$base\cadence.log" ([datetime]::MinValue)
 Check 'Cadence counts complete reports' $xrSummary.xrReports 2
 Check 'Cadence weights actual elapsed time' $xrSummary.xrFreshPerSecond 48
 Check 'Cadence counts reused layers' $xrSummary.xrReused 1198
+Check 'XR period is independent of requested game rate' $xrSummary.xrMinHz 120
+[IO.File]::AppendAllLines("$base\cadence.log", [string[]]@($xrSample.Replace('8333333','6944400'), $xrSample.Replace('8333333','0')))
+$xrMixed = Get-CadenceSummary "$base\cadence.log" ([datetime]::MinValue)
+Check 'XR minimum ignores unspecified periods' $xrMixed.xrMinHz 120
+Check 'XR maximum follows a refresh rate change' $xrMixed.xrMaxHz 144
+Check 'Missing period still contributes its frames' $xrMixed.xrFresh 2400
 Check 'Ignore stale cadence logs' ([bool](Get-CadenceSummary "$base\cadence.log" ([datetime]::MaxValue))) $false
 Export-Session $base
 Check 'Summary excludes private runtime path' ([IO.File]::ReadAllText("$base\share.json").Contains('private')) $false

@@ -386,11 +386,22 @@ function Get-CadenceSummary([string]$path, [datetime]$start) {
     if (![IO.File]::Exists($path) -or [IO.File]::GetLastWriteTime($path) -lt $start) { return }
     $totals = [ordered]@{ xrReports=0; xrFresh=0; xrReused=0; xrEmpty=0; xrFailed=0; xrGaps=0 }
     $elapsed = 0.0
-    $pattern = 'XR cadence: period_ns=\d+ fresh=(\d+) reused=(\d+) empty=(\d+) failed=(\d+) prediction_gaps=(\d+) .* seconds=(\d+\.\d+)$'
+    $minHz = 401.0
+    $maxHz = 0.0
+    $pattern = 'XR cadence: period_ns=(?<period>\d+) fresh=(\d+) reused=(\d+) empty=(\d+) failed=(\d+) prediction_gaps=(\d+) .* seconds=(\d+\.\d+)$'
     foreach ($line in [IO.File]::ReadLines($path)) {
         if ($line -notmatch $pattern) { continue }
         $duration = [double]::Parse($Matches[6], [cultureinfo]::InvariantCulture)
         if ($duration -le 0) { continue }
+        # OpenXR reports a predicted display period, independent of the requested cap.
+        $period = [double]$Matches['period']
+        if ($period -gt 0) {
+            $hz = 1e9 / $period
+            if ($hz -ge 30 -and $hz -le 400) {
+                $minHz = [math]::Min($minHz, $hz)
+                $maxHz = [math]::Max($maxHz, $hz)
+            }
+        }
         $elapsed += $duration
         $totals.xrReports++
         $totals.xrFresh += [long]$Matches[1]
@@ -400,6 +411,10 @@ function Get-CadenceSummary([string]$path, [datetime]$start) {
         $totals.xrGaps += [long]$Matches[5]
     }
     if ($elapsed -gt 0) {
+        if ($maxHz -gt 0) {
+            $totals.xrMinHz = [math]::Round($minHz, 2)
+            $totals.xrMaxHz = [math]::Round($maxHz, 2)
+        }
         $totals.xrSeconds = [math]::Round($elapsed, 3)
         $totals.xrFreshPerSecond = [math]::Round($totals.xrFresh / $elapsed, 2)
         return $totals
@@ -455,8 +470,8 @@ function Export-Session([string]$folder) {
         if ($v -match '^[a-zA-Z0-9. ]{1,40}$') { $safe[$key] = $v }
     }
     foreach ($key in 'exitCode','seconds','scale','msaa','cap','sparseCache','messageCount',
-                      'xrReports','xrFresh','xrReused','xrEmpty','xrFailed','xrGaps','xrSeconds','xrFreshPerSecond') {
-        $v = [string]$record.$key
+                      'xrReports','xrFresh','xrReused','xrEmpty','xrFailed','xrGaps','xrSeconds','xrFreshPerSecond','xrMinHz','xrMaxHz') {
+        $v = [Convert]::ToString($record.$key, [cultureinfo]::InvariantCulture)
         if ($v -match '^-?\d+(\.\d+)?$') { $safe[$key] = $v }
     }
     Write-AtomicText "$folder\share.json" ($safe | ConvertTo-Json) $false
