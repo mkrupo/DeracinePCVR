@@ -310,3 +310,20 @@ The final setup hint in `fbf1ab1` passed the Windows launcher suite (447 checks)
 | What shipped before v0.3.0? | [v0.2.0 renderer and cache checks](archive/through-v021.md#performance-experiments), [v0.2.1 mapped range reuse](archive/through-v021.md#mapped-range-cache-trial). The latter saved roughly 1.2–1.7 ms at the median in the stationary night exterior on one RTX 4080. |
 | Which loading trials failed or overlapped? | [Panel and streaming trials](archive/through-v021.md#loading-screen-experiments), [date fade correction](archive/through-v021.md#combined-hold-and-typography-trials), [arrow layout](archive/through-v021.md#original-and-restored-arrow-layout). |
 | Which renderer patches warrant another look? | [Dated upstream review](shadps4-backport-review.md) and [earlier investigations](archive/through-v021.md#earlier-investigations-and-credits). |
+
+### Finale movie audio (6750075, local candidate)
+
+The Index run on 107f7a6 reached the recital and switched to a 2D panel.
+FFmpeg reported an invalid output channel layout and the AvAudioDecoder thread
+then faulted with 0xc0000005. The old code called swr_init without checking
+setup and also dereferenced failed frame conversions. All three staff roll
+movies in the tested US 01.00 installation have 48 kHz stereo AAC (FLTP).
+The candidate directly packs stereo FLTP into PCM16 and checks errors on
+the remaining resampler path. The original layout rejection remains unexplained.
+
+The Windows build succeeded. A host comparison of 2,097,160 synthetic samples
+matched FFmpeg byte for byte. Run the boundary test from the repository root
+with `c++ -std=c++20 -Isrc/src tools/tests/stereo_pcm_test.cpp -o /tmp/stereo-test && /tmp/stereo-test`.
+Headset validation remains open. Check recital choreography separately, listen
+for stereo audio through the roughly 6m39s credits, and check the return to
+the menu and subsequent save state.
