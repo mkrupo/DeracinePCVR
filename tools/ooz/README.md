@@ -6,4 +6,10 @@ Build with `python build.py OUTPUT_DIRECTORY` in an x64 Visual Studio developer 
 
 Run `pcvr-setup loading GAME_FOLDER PCVR_USER_FOLDER` or `pcvr-setup logos GAME_FOLDER PCVR_USER_FOLDER`. The user directory must exist. No network or Python runtime is used by the compiled helper.
 
-Upstream assumes trusted input. The adapter verifies the metadata, PAK index, compressed blocks, decoded entries and generated archives. The table in `entries.h` corresponds to the two supported US versions. The transforms in `overlay.cpp` mirror the reference implementations in the repository under `tools/vr/`. Changes must preserve the tested output digests or establish new baselines. Only the complete verified set is renamed into place.
+Upstream assumes trusted input. The adapter verifies the metadata, PAK index, compressed blocks, decoded entries and generated archives. The loading and logo transforms support both US versions and have reference implementations under `tools/vr/`. Changes must preserve the tested output digests or establish new baselines. Only the complete verified set is renamed into place.
+
+## Recital fix
+
+Run `pcvr-setup recital GAME_FOLDER PCVR_USER_FOLDER` for a clean US 01.00 copy. Use `check-recital` in place of `recital` to verify the source and installed archive without generating files. The launcher checks both before enabling the fix. Keep generated files private.
+
+The helper verifies the exact map entry metadata, block boundaries and compressed data before decoding. It inserts a 26-byte hidden flag into export 1193 of the lighting map, adjusts the export sizes and offsets and checks the final archive against the headset-tested digest. Test a local build with `python tools/tests/recital_overlay_test.py HELPER GAME_FOLDER` from the repository root.

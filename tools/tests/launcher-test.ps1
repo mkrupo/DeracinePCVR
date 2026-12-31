@@ -353,6 +353,30 @@ foreach ($item in $setup.Controls) {
     Check "Setup fits $($item.Text)" $setup.ClientRectangle.Contains($item.Bounds) $true
 }
 $setup.Dispose()
+$script:recitalReady = $false
+$script:recitalCalls = 0
+function Test-RecitalOverlay([string]$folder) { return $script:recitalReady }
+function Install-RecitalOverlay($owner, [string]$folder) {
+    $script:recitalCalls++
+    $script:recitalReady = $script:recitalCalls -gt 1
+    return $script:recitalReady
+}
+$env:SHADPS4_DERACINE_RECITAL = "1"
+Set-RecitalOverlay $true $base
+Check "Recital fix defaults off and clears inherited overrides" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
+$settings["recital_fix"] = "1"
+Set-RecitalOverlay $true $base
+Check "Missing fix falls back to original scene" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
+$script:recitalReady = $true
+Set-RecitalOverlay $true $base
+Check "Prepared and selected fix enables the overlay" $env:SHADPS4_DERACINE_RECITAL "1"
+Set-RecitalOverlay $false $base
+Check "Switching versions disables the overlay" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
+$settings["recital_fix"] = "0"
+Set-RecitalOverlay $true $base
+Check "Unchecking the fix restores the original scene" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
+$settings.Remove("recital_fix")
+$script:recitalReady = $false
 $script:setupCalls = 0
 function Install-LoadingOverlay($owner, [string]$folder) {
     $script:setupCalls++
@@ -374,7 +398,7 @@ function Show-Form($form) {
         if ($script:visitOptions) {
             $graphics.SelectedIndex = 2
             Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "300% render, 100% output. Try 75% output if GPU limited."
-            Show-Options $pending $supportsLogoSkip "quality" $supportsRenderProfiles $supportsLoading
+            Show-Options $pending $supportsLogoSkip "quality" $supportsRenderProfiles $supportsLoading ($info.APP_VER -eq "01.00")
         }
         if ($script:cancelPlay) { return [System.Windows.Forms.DialogResult]::Cancel }
         return [System.Windows.Forms.DialogResult]::OK
@@ -397,6 +421,18 @@ function Show-Form($form) {
     $depth = $form.Controls.Find("loading_panel_distance", $true)[0]
     $fov = $form.Controls.Find("fov", $true)[0]
     $skip = @($form.Controls.Find("skip_intro", $true))
+    $fix = @($form.Controls.Find("recital_fix", $true))
+    Check "Only US 01.00 offers the recital fix" ($fix.Length -eq 1) ($supportsUSOptions -and $supportsRecital)
+    if ($fix.Length) {
+        Check "Recital fix starts unchecked" $fix[0].Checked $false
+        $fix[0].Checked = $true
+        Check "Declining recital setup restores checkbox" $fix[0].Checked $false
+        $fix[0].Checked = $true
+        Check "Successful recital setup enables checkbox" $fix[0].Checked $true
+        $fix[0].Checked = $false
+        $fix[0].Checked = $true
+        Check "Rechecking reuses the prepared file" $script:recitalCalls 2
+    }
     $loading = @($form.Controls.Find("enhanced_loading", $true))
     Check "Supported US games link the guide" ($form.Controls.Find("loadingGuide", $true).Length -eq 1) $supportsUSOptions
     Check "Supported US games offer enhanced loading" ($loading.Length -eq 1) $supportsUSOptions

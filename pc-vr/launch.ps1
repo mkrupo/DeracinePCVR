@@ -225,6 +225,47 @@ function Set-LoadingOverlay([bool]$available) {
     } else { $null }
 }
 
+function Test-RecitalOverlay([string]$folder) {
+    $user = Join-Path $here "user"
+    if (-not (Test-Path -LiteralPath (Join-Path $user "recital-overlay\gameproject-ps4_1000_P.pak") -PathType Leaf)) {
+        return $false
+    }
+    try {
+        $tool = Join-Path $root "tools\vr\pcvr-setup.exe"
+        if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { return $false }
+        & $tool check-recital $folder $user *> $null
+        return $LASTEXITCODE -eq 0
+    } catch { return $false }
+}
+
+function Install-RecitalOverlay($owner, [string]$folder) {
+    $message = "Hide a duplicate character in the final scene?`n`nSetup creates a 61 MB file from your game in pc-vr\user\recital-overlay. Your game and saves stay unchanged. Clear this option to restore the original scene."
+    if ((Show-Box $message "YesNo" "Question" "Button2") -ne "Yes") { return $false }
+    $owner.UseWaitCursor = $true
+    try {
+        $tool = Join-Path $root "tools\vr\pcvr-setup.exe"
+        if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { throw "Extract the complete Windows release." }
+        $output = & $tool recital $folder (Join-Path $here "user") 2>&1
+        if ($LASTEXITCODE -eq 0 -and (Test-RecitalOverlay $folder)) { return $true }
+        $detail = ($output | Select-Object -Last 2 | Out-String).Trim()
+    } catch {
+        $detail = $_.Exception.Message
+    } finally { $owner.UseWaitCursor = $false }
+    [void](Show-Box "The recital fix could not be prepared. The original scene remains available.`n`n$detail" "OK" "Warning")
+    return $false
+}
+
+function Set-RecitalOverlay([bool]$supported, [string]$folder) {
+    $env:SHADPS4_DERACINE_RECITAL = $null
+    if ($supported -and (Setting "recital_fix" "0") -eq "1") {
+        if (Test-RecitalOverlay $folder) {
+            $env:SHADPS4_DERACINE_RECITAL = "1"
+        } else {
+            Say "Recital fix unavailable. Using the original scene. Check Options > Game." "Yellow"
+        }
+    }
+}
+
 function Test-LogoOverlay([string]$userFolder) {
     $pak = Join-Path $userFolder "logo-overlay\gameproject-ps4_999_P.pak"
     if (-not (Test-Path -LiteralPath $pak -PathType Leaf)) { return $false }
@@ -456,6 +497,7 @@ function Write-SessionRecord([string]$state, $code, [string]$after) {
         sharpen = $env:SHADPS4_VR_SHARPEN; msaa = $env:SHADPS4_MAX_MSAA; cap = $env:SHADPS4_VR_FPS_CAP
         runtime = [IO.Path]::GetFileName($runtime)
         before = $beforeBackup; after = $after
+        recitalFix = ($env:SHADPS4_DERACINE_RECITAL -eq "1")
         mirrorColor = $env:SHADPS4_XR_MATCH_MIRROR_COLOR
         sparseCache = $env:SHADPS4_SPARSE_COPY_CACHE
         flushDraws = $env:SHADPS4_FLUSH_DRAWS
@@ -1206,7 +1248,7 @@ function Get-OptionValue($control) {
 
 function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
                       [string]$profile = "default", [bool]$supportsUSOptions = $false,
-                      [bool]$supportsLoading = $false) {
+                      [bool]$supportsLoading = $false, [bool]$supportsRecital = $false) {
     $form = New-LauncherDialog "Déraciné Options" 594 424
     $form.Name = "options"
     $tabs = New-Object System.Windows.Forms.TabControl
@@ -1320,6 +1362,25 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
             })
         }
         $menuY += 56
+        if ($supportsRecital) {
+            $fix = Add-OptionToggle $pages.Game $pending "recital_fix" "Fix duplicate character in recital" "0" $menuY
+            $controls.recital_fix = $fix
+            if (-not (Test-RecitalOverlay $gameFolder)) {
+                $fix.Checked = $false
+                $fix.Text = "Fix duplicate character in recital (setup required)"
+                $fix.Add_CheckedChanged({
+                    if ($this.Checked -and -not $this.Tag) {
+                        if (Install-RecitalOverlay $form $gameFolder) {
+                            $this.Tag = $true
+                            $this.Text = "Fix duplicate character in recital"
+                        } else {
+                            $this.Checked = $false
+                        }
+                    }
+                })
+            }
+            $menuY += 34
+        }
     }
     $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
     if ($supportsUSOptions) {
@@ -1369,7 +1430,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         if ((Show-Form $form) -ne [System.Windows.Forms.DialogResult]::OK) { return }
         foreach ($key in $controls.Keys) {
             $value = Get-OptionValue $controls[$key]
-            if ($value -ne $before[$key] -or ($key -eq "enhanced_loading" -and $controls[$key].Tag)) {
+            if ($value -ne $before[$key] -or ($key -in @("enhanced_loading", "recital_fix") -and $controls[$key].Tag)) {
                 $pending[$key] = $value
             }
         }
@@ -1440,7 +1501,7 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$su
         $profile = if ($supportsRenderProfiles) { $profiles[$graphics.SelectedIndex] } else { "default" }
         $ready = $supportsLoading -or ($supportsRenderProfiles -and
             (Test-LoadingOverlay (Join-Path $here "user") $gameFolder))
-        Show-Options $pending $supportsLogoSkip $profile $supportsRenderProfiles $ready
+        Show-Options $pending $supportsLogoSkip $profile $supportsRenderProfiles $ready ($info["APP_VER"] -eq "01.00")
     })
     $form.Controls.Add($options)
 
@@ -1595,6 +1656,7 @@ if ($renderProfile -eq "performance") {
 }
 Set-GameOptimizations $supportsRenderProfiles
 Set-LoadingOverlay $supportsLoading
+Set-RecitalOverlay ($supportsRenderProfiles -and $info["APP_VER"] -eq "01.00") $gameFolder
 $env:SHADPS4_DERACINE_SKIP_OPENING_LOGOS = if ($supportsLogoSkip -and (Setting "skip_intro" "0") -eq "1") {
     "1"
 } else { $null }

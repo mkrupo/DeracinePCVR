@@ -20,6 +20,14 @@ Use **US CUSA11919 01.00** if available. US 01.01 needs a merged update and stil
 2. Extract the new ZIP separately. Copy the contents of the old home into the new `pc-vr/user/home/`. Copy any required system modules, fonts and previously generated `logo-overlay/` or `loading-overlay/` folders under `pc-vr/user/`. Leave the new launcher, configuration and caches in place.
 3. Select the same game and reapply your preferred options. Keep the old folder until you have checked **Continue**, quit normally and reloaded. Saves in separate folders do not sync.
 
+## Optional recital fix
+
+On US 01.00, select **Options → Game → Fix duplicate character in recital** and confirm setup. Choose **Done** and **Play** to save the preference. The fix is off by default. It hides an extra character model that can appear in the final scene. The scripted performance stays active.
+
+Setup reads a clean game copy and immediately saves about 61 MB in `pc-vr/user/recital-overlay/`. It leaves the game and saves unchanged. Clear the checkbox to restore the original scene. To reclaim the space, close the game and delete the generated folder. You can run setup again after updating.
+
+If verification fails, the original scene remains active. Move the generated folder aside and retry setup using the original US 01.00 game without mods or updates. Keep the generated files private.
+
 ## Enhanced loading screens
 
 This optional setting renders dates at twice the resolution, enlarges the blue and gold particles and shortens the scripted wait and date hold. The original clock and ticking retain their playback rates. The game works without this feature.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Pinned US entries in overlay order, 994 through 999.
+// Pinned US entries in overlay order, 994 through 1000.
 constexpr Package packages[] = {
     {"GameProject/Content/Script/Global/Menu/NowLoading/NowLoadingFrontWidget",
      {44335, "ff6497c06aa149df6845e45d213cd9c52f354b0062d03a2391f2f986105c33e9",
@@ -37,4 +37,10 @@ constexpr Package packages[] = {
      {59966, "2f08be58a7c59ee7b970cdd7915efcc1e4a960cd4f3e41491b3a54c21e4a9039",
       "af74fadc05ba9b8aa14baf0fd8f157158801cc7ed275509089ec8e5d1adf199d"},
      "576ee578774c1c27dba2591b443d87761596e58b968b690b607d7927fe542b02"},
+    {"GameProject/Content/Maps/Master/m00/m00_00_17_30_Chp07_Stg03_LS",
+     {217775, "6a3bcc036797cdfdf333bb45affaeae53686ece4a1c15d25db36c1c3274402e7",
+      "fa268a9275140e97bfbd8f66f34a496fcd19f6c8ac559cc6351e2dbf8b0ad21e"},
+     {63293645, "be19e8fc388dde8e0253786b095a26c5cdef9300be1c64a941b7d14d8bfe567a",
+      "0d8961c96a92273ed00de186fff5093d8a9098e3440cdabd7d27690f451d5d69"},
+     "17395881022b285e4a5992cb682011980b4531f7d53fa347c95548fbae2f32da"},
 };

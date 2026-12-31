@@ -1562,6 +1562,16 @@ void PrepareDeracineOverlays(std::string_view serial, std::string_view version,
             LOG_INFO(Core, "Déraciné loading overlay enabled");
         }
     }
+    const char* recital = std::getenv("SHADPS4_DERACINE_RECITAL");
+    if (version == "01.00" && recital && std::string_view{recital} == "1") {
+        const auto path = user_folder / "recital-overlay" / "gameproject-ps4_1000_P.pak";
+        if (std::filesystem::is_regular_file(path, error)) {
+            deracine_overlays.push_back(path);
+            LOG_INFO(Core, "Déraciné recital overlay enabled");
+        } else {
+            LOG_WARNING(Core, "Missing Déraciné recital overlay");
+        }
+    }
     const char* enabled = std::getenv("SHADPS4_DERACINE_SKIP_OPENING_LOGOS");
     if (!enabled || std::string_view{enabled} != "1") {
         return;
