@@ -16,7 +16,7 @@ Keep the old installation. Back up your home folder and copy its contents into t
 
 ### Test coverage and limitations
 
-One player completed the US 01.00 campaign from start to finish on Valve Index across development builds. After a credits crash in earlier builds, the player resumed from the finale checkpoint on v0.4.0 RC1, watched the credits, heard the following dialogue and returned to the title menu. The session exited normally and the automatic backup matched the updated save.
+One player completed the US 01.00 campaign from start to finish on Valve Index across development builds. After a credits crash in earlier builds, the player resumed from the finale checkpoint on v0.4.0 RC1, saw the credits begin, heard the following dialogue and returned to the title menu. The session exited normally and the automatic backup matched the updated save.
 
 A character can appear twice and float during the recital. Some indoor surfaces show abrupt lighting changes. Demanding outdoor views can still run near 30 FPS on a high-end PC. Testing did not cover a full campaign on one build, completion of every collectible, EU compatibility or earning and reloading a new chapter save on US 01.01.
 

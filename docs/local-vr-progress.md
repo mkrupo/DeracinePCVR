@@ -15,11 +15,15 @@ US CUSA11919 01.00, Windows, RTX 4080, NVIDIA 621.47. Fresh desktop folders, sep
 5. The unmodified pre-finale checkpoint reached June 1 midnight with the original transitions. The 4,820-input route ends before the interactive sequence leading to the recital. Repeating Continue with the post-credits copy and original transitions showed a gramophone, then the same instruction card. That card alone cannot identify the chapter.
 6. Four menu trials (1,920 frames, then 2,440 frames each for the remaining three) adjusted controller aim and timing on copies of the restored post-credits save. The last trial opened Load game. At frames 1800–2420 the first slot showed “All Chapters Complete” and the other two showed “Empty”. No slot was selected for loading. New game and overwrite behavior remain untested.
 
-All runs exited normally and preserved the copied saves. The separate Windows media test program built from the same revision decoded all three local credits files, each with 11,970 video and 18,704 audio frames. Full in-game credits playback remains verified on RC1 only.
+All runs exited normally and preserved the copied saves. The separate Windows media test program built from the same revision decoded all three local credits files, each with 11,970 video and 18,704 audio frames. The subsequent private headset test below confirmed uninterrupted playback of the 399-second movie.
 
 ### Recital comparison (spoilers)
 
-Preview frames from two PSVR playthroughs at [9:10](https://www.youtube.com/watch?v=RpS2COvEwNQ&t=550s) and [13:10](https://www.youtube.com/watch?v=qW5yqOjxK7s&t=790s) show two similarly dressed figures together at the upstairs doorway. The 160 × 90 previews sampled every ten seconds cannot establish their identities, motion or door timing. Compare continuous footage before treating the number of figures as a rendering defect.
+The player saw two copies of Yuliya on stage immediately on entering the room. One walked into the air and remained suspended. The upstairs doorway later in the sequence is a different moment. Compare the stage at entry and follow each figure through the first movement. The previous desktop replay ends before this scene. The US 01.00 finale event map has one scripted Yuliya. Its lighting map contains another skeletal mesh actor using the same model with a standalone animation. The private overlay added bHidden=true to the lighting map actor a07_0100_2. The other 1,432 exports remained byte-identical.
+
+On December 31 the player repeated the finale from the same pre-finale checkpoint with that overlay on db21d82 and the headset settings below. The duplicate was gone and the player watched the entire credits sequence. The session exited normally after 821 seconds with both backups verified. This confirms the workaround on US 01.00 only. The overlay is absent from the published ZIP.
+
+The published Windows build db21d82 reproduced the reported duplication on US 01.00, Index at 144 Hz, Quality 100% output, 60 FPS cap, original loading, mirror color and both performance experiments off. The desktop replay diverged before the recital. On the headset the credits panel appeared at frame 18643. A right turn sent Move Circle at 19687–19693. The playback stop warning followed frame 19801. RC1 also logged a right turn before stopping. An unintended skip is likely. Test with the right stick centered.
 
 ### School capture interpretation
 
@@ -31,7 +35,7 @@ For each eye, use the central 400 × 460 region of the 640 × 720 composed half 
 
 US CUSA11919 01.00, Index at 144 Hz, SteamVR, RTX 4080. The player completed
 the story across development builds. On fbe2861 the player resumed at the
-finale, watched credits, heard the following voice and returned to the title
+finale, saw the credits begin, heard the following voice and returned to the title
 menu. Normal exit code 0 after 436 seconds. Both game and system data changed.
 The post-session archive passed CRC verification and all four entries matched
 the live home. This does not confirm a subsequent reload or all collectibles.

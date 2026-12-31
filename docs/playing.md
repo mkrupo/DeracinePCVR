@@ -117,7 +117,7 @@ A failed or interrupted session does not trigger a post-play checkpoint.
 <details>
 <summary>Final scene (spoilers)</summary>
 
-Yuliya may appear twice, float or repeat an animation. This has been seen during a successful ending. Let the credits and following voice line finish.
+Yuliya may appear twice, float or repeat an animation. This has been seen during a successful ending. To watch the credits, keep the right stick centered. Turning right sends the same Circle input used to skip. Wait for the voice line after the credits.
 
 </details>
 
