@@ -245,6 +245,7 @@ function Set-GraphicsOverrides {
     }
 }
 function Set-GameOptimizations([bool]$supported) {
+    $env:SHADPS4_XR_MATCH_MIRROR_COLOR = if ($supported -and (Setting "mirror_color" "0") -eq "1") { "1" } else { "0" }
     # Keep explicit developer verification available when the option is absent.
     if (!$supported) {
         $env:SHADPS4_SPARSE_COPY_CACHE = $null
@@ -455,6 +456,7 @@ function Write-SessionRecord([string]$state, $code, [string]$after) {
         sharpen = $env:SHADPS4_VR_SHARPEN; msaa = $env:SHADPS4_MAX_MSAA; cap = $env:SHADPS4_VR_FPS_CAP
         runtime = [IO.Path]::GetFileName($runtime)
         before = $beforeBackup; after = $after
+        mirrorColor = $env:SHADPS4_XR_MATCH_MIRROR_COLOR
         sparseCache = $env:SHADPS4_SPARSE_COPY_CACHE
         flushDraws = $env:SHADPS4_FLUSH_DRAWS
         messageCount = $shown.Count
@@ -486,7 +488,7 @@ function Export-Session([string]$folder) {
         $v = [string]$record.$key
         if ($v -match '^[a-zA-Z0-9. ]{1,40}$') { $safe[$key] = $v }
     }
-    foreach ($key in 'exitCode','seconds','scale','sharpen','msaa','cap','sparseCache','flushDraws','messageCount',
+    foreach ($key in 'exitCode','seconds','scale','sharpen','msaa','cap','mirrorColor','sparseCache','flushDraws','messageCount',
                       'xrReports','xrFresh','xrReused','xrEmpty','xrFailed','xrGaps','xrSeconds','xrFreshPerSecond','xrMinHz','xrMaxHz') {
         $v = [Convert]::ToString($record.$key, [cultureinfo]::InvariantCulture)
         if ($v -match '^-?\d+(\.\d+)?$') { $safe[$key] = $v }
@@ -1247,7 +1249,10 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
 
     if ($supportsUSOptions) {
         $controls.sparse_cache = Add-OptionToggle $pages.Graphics $pending "sparse_cache" `
-            "Reuse memory range checks (experimental)" "0" 262
+            "Reuse memory range checks (experimental)" "0" 256
+        $controls.mirror_color = Add-OptionToggle $pages.Graphics $pending "mirror_color" `
+            "Use mirror color processing in headset (experimental)" "0" 286
+        $controls.mirror_color.AccessibleDescription = "May brighten shadows. Disable to restore the original headset colors."
         $controls.sparse_cache.AccessibleDescription = "Reduces CPU work on all presets. Turn off if graphics appear incorrect."
     }
 

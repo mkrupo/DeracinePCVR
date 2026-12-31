@@ -18,6 +18,9 @@ graphics=default
 # Optional on all US presets. Reuses valid memory ranges under the mapping lock.
 #sparse_cache=0
 
+# Optional headset color processing. Leave off for the original appearance.
+#mirror_color=0
+
 # Submit graphics work at pass boundaries after 512 draws. Experimental, US only.
 #early_gpu_submit=0
 

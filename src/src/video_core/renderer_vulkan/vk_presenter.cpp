@@ -1606,11 +1606,23 @@ HmdFrames Presenter::PrepareHmdFrame(const Libraries::VideoOut::HmdFrame& hmd_fr
     if (local != nullptr) {
         // An image that encodes for display itself.
         auto local_settings = hmd_settings;
-        // Both passes sample the same views. An sRGB view already decodes to linear
-        // light, so only bypass gamma when the encoded sibling was actually selected.
+        // Keep the original headset response unless the user opts into the
+        // mirror's input transfer function. UNORM alone cannot tell us whether
+        // the title already encoded the eye pixels for display.
+        static const bool match_mirror = [] {
+            const auto* value = std::getenv("SHADPS4_XR_MATCH_MIRROR_COLOR");
+            return value && std::string_view{value} == "1";
+        }();
+        if (!match_mirror) {
+            local_settings.encoded_in = 1;
+        }
         static thread_local int last_input = -1;
         if (last_input != static_cast<int>(encoded_in)) {
-            LOG_INFO(Render_Vulkan, "OpenXR eye pass encoded_in={} frame={}", encoded_in, frame_id);
+            LOG_INFO(Render_Vulkan,
+                     "OpenXR eye pass encoded_in={} match_mirror={} views={}/{} frame={}",
+                     local_settings.encoded_in, match_mirror,
+                     vk::to_string(descs[0].view_info.format),
+                     vk::to_string(descs[1].view_info.format), frame_id);
             last_input = static_cast<int>(encoded_in);
         }
         local_settings.linear_out = 1;

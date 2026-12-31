@@ -430,6 +430,12 @@ function Show-Form($form) {
         Check "Cadence and submission controls are separate" ($cadence.Bottom -lt $early[0].Top) $true
     }
     $sparse = @($form.Controls.Find("sparse_cache", $true))
+    $color = @($form.Controls.Find("mirror_color", $true))
+    Check "Color experiment only on supported games" ($color.Length -eq 1) $supportsUSOptions
+    if ($supportsUSOptions) {
+        Check "Color experiment starts off" $color[0].Checked $false
+        Check "Color and memory options are separate" ($sparse[0].Bottom -lt $color[0].Top) $true
+    }
     Check "Only supported games offer memory range reuse" ($sparse.Length -eq 1) $supportsUSOptions
     $driverCache = @($form.Controls.Find("vk_driver_cache", $true))
     Check "The supported game exposes the driver cache option" ($driverCache.Length -eq 1) $supportsUSOptions
@@ -593,6 +599,15 @@ finally { $gate.Dispose() }
 Check 'Concurrent launcher refused' $rejected $true
 (Enter-Launcher $source).Dispose()
 $env:SHADPS4_SPARSE_COPY_CACHE = $null
+$settings.Remove('mirror_color')
+Set-GameOptimizations $true
+Check "Original headset colors by default" $env:SHADPS4_XR_MATCH_MIRROR_COLOR "0"
+$settings['mirror_color'] = "1"
+Set-GameOptimizations $true
+Check "Color experiment opt-in" $env:SHADPS4_XR_MATCH_MIRROR_COLOR "1"
+Set-GameOptimizations $false
+Check "Unsupported title restores original colors" $env:SHADPS4_XR_MATCH_MIRROR_COLOR "0"
+$settings.Remove('mirror_color')
 $settings.Remove('early_gpu_submit')
 $env:SHADPS4_FLUSH_DRAWS = $null
 Set-GameOptimizations $true
