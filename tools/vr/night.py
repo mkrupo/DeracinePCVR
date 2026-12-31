@@ -58,6 +58,15 @@ def main(lab, installation, game, recipe):
     route = lab / 'pcvr020-lab/night-fixed-view.txt'
     selector = lab / 'night-candidate.txt'
     trial = selector.read_text(encoding='ascii').strip() if mode == '1' and selector.is_file() else ''
+    if trial == 'credits-decode':
+        if recipe != 'night-cache' or not game.resolve().is_relative_to(lab.resolve()):
+            raise ValueError('Credits check requires the separate lab game')
+        movies = game / 'gameproject/content/movies'
+        for name in ('staffroll_na.mp4', 'staffroll.mp4', 'staffroll_eu.mp4'):
+            print(f'Checking {name}', flush=True)
+            subprocess.run([str(build / 'build/win-x64/pcvr-movie-check.exe'),
+                            str(movies / name)], check=True, timeout=600)
+        return
     full = trial == 'quality-full-submit'
     resume = trial == 'chapter-continue'
     checkpoint = recording

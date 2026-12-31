@@ -66,6 +66,8 @@ def main():
                     *[f'-D{k}={v}' for k, v in OPTIONS.items()]], check=True, env=env)
     subprocess.run(['cmake', '--build', str(BUILD), '--parallel'], check=True, env=env)
 
+    subprocess.run([str(BUILD / 'pcvr-movie-check.exe')], check=True, env=env)
+
     emulator = BUILD / 'shadPS4.exe'
     data = emulator.read_bytes()
     if revision.encode('ascii') not in data:
