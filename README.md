@@ -4,7 +4,7 @@ Déraciné PCVR adapts FromSoftware’s PlayStation VR title for Windows, OpenXR
 
 [Download v0.3.1 for Windows](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.3.1) · [Installation](docs/playing.md) · [Update an existing installation](docs/playing.md#update-from-an-earlier-release) · [Controls](docs/playing.md#controls)
 
-**Development build** · This checkout includes [save protection and experimental performance options](docs/playing.md#development-build) beyond v0.3.1. The source checkout records current measurements and test limitations in `docs/local-vr-progress.md`. The download above remains v0.3.1.
+**v0.4.0 release candidate** · This checkout includes [save protection and experimental performance options](docs/playing.md#development-build) beyond v0.3.1. The source checkout records current measurements and test limitations in `docs/local-vr-progress.md`. The download above remains v0.3.1.
 
 ![Déraciné PCVR gameplay](docs/screenshots/deracine_vr_gameplay.jpg)
 
