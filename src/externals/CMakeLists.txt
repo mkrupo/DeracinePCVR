@@ -38,6 +38,16 @@ endif()
 # FFmpeg
 if (NOT TARGET FFmpeg::ffmpeg)
     add_subdirectory(ffmpeg-core)
+    # The pinned Windows archive is FFmpeg 8.1.2, but ffmpeg-core ships 7.x
+    # headers. Mixing these layouts corrupts AVFrame in the credits decoder.
+    if (WIN32 AND NOT MINGW)
+        set(ff_headers "${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg-headers")
+        set(ff_config "${CMAKE_CURRENT_BINARY_DIR}/ffmpeg-config")
+        configure_file(ffmpeg-core/include/libavutil/avconfig.h
+                       "${ff_config}/libavutil/avconfig.h" COPYONLY)
+        set_property(TARGET ffmpeg PROPERTY INTERFACE_INCLUDE_DIRECTORIES
+                     "${ff_config}" "${ff_headers}")
+    endif()
     add_library(FFmpeg::ffmpeg ALIAS ffmpeg)
 endif()
 
