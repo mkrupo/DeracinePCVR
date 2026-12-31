@@ -270,7 +270,20 @@ Set-RenderProfile "quality"
 Check "Quality enables mapped range reuse" $env:SHADPS4_MAPPED_RANGE_CACHE "1"
 $env:SHADPS4_MAPPED_RANGE_CACHE = "0"
 Check "Quality uses 300 percent inside the game" $env:SHADPS4_DERACINE_RENDER_SCALE "300"
-Check "Quality uses 75 percent headset output" $env:SHADPS4_VR_SCALE "0.75"
+Check "Quality uses full headset output" $env:SHADPS4_VR_SCALE "1.0"
+Check "Quality low sharpening" (Get-Sharpening "quality") "0.2"
+Check "Balanced standard sharpening" (Get-Sharpening "balanced") "0.35"
+$settings["sharpen"] = "0.35"
+Check "Quality keeps an existing numeric value" (Get-Sharpening "quality") "0.35"
+$settings["sharpen"] = ""
+Check "Blank still means emulator sharpening" (Get-Sharpening "quality") "0.4"
+$settings["sharpen"] = "preset"
+Check "Restore preset sharpening" (Get-Sharpening "quality") "0.2"
+$settings["vr_scale"] = "0.75"
+Set-GraphicsOverrides
+Check "Quality allows lower headset output" $env:SHADPS4_VR_SCALE "0.75"
+$settings.Remove("vr_scale")
+$settings.Remove("sharpen")
 Check "Quality uses the tested 1 GiB pool reserve" $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE "1024"
 Check "Quality enables depth image reuse" $env:SHADPS4_DEPTH_ALIAS_REUSE "1"
 $env:SHADPS4_DERACINE_QUALITY_POOL_RESERVE = "256"
@@ -360,7 +373,7 @@ function Show-Form($form) {
         Check "The startup screen keeps the logo checkbox in Options" ($null -eq $form.Controls["skip_intro"]) $true
         if ($script:visitOptions) {
             $graphics.SelectedIndex = 2
-            Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "300% render scale. Busy scenes can feel less fluid."
+            Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "300% render, 100% output. Try 75% output if GPU limited."
             Show-Options $pending $supportsLogoSkip "quality" $supportsRenderProfiles $supportsLoading
         }
         if ($script:cancelPlay) { return [System.Windows.Forms.DialogResult]::Cancel }
@@ -422,7 +435,7 @@ function Show-Form($form) {
     Check "The supported game exposes the driver cache option" ($driverCache.Length -eq 1) $supportsUSOptions
     Check "Options offers four desktop modes" $view.Items.Count 4
     Check "Options names the off mode" $view.Items[3] "Off while in VR"
-    $autoScale = if ($profile -eq "default") { "Automatic (game or configured size)" } else { "Preset (75%)" }
+    $autoScale = if ($profile -eq "default") { "Automatic (game or configured size)" } elseif ($profile -eq "quality") { "Preset (100%)" } else { "Preset (75%)" }
     Check "Options describes the selected preset's automatic output" $scale.Items[0] $autoScale
     Check "Options explains the full scale reference" $scale.Items[2] "100% of game render size"
     Check "FOV uses the same control as the other headset options" ($fov -is [System.Windows.Forms.ComboBox]) $true

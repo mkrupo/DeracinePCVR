@@ -12,7 +12,7 @@ fps=60
 resolution=2160
 dynamic=0
 
-# Game render scale for CUSA11919 01.00 and 01.01: default, balanced (200%), quality (300%), or performance (200%, 2x MSAA limit, 75% output, mirror off in VR).
+# Game render scale for CUSA11919 01.00 and 01.01: default, balanced (200%), quality (300%, 100% output), or performance (200%, 2x MSAA limit, 75% output, mirror off in VR).
 graphics=default
 
 # Optional on all US presets. Reuses valid memory ranges under the mapping lock.
@@ -37,11 +37,11 @@ menu=1
 # Reuse the Vulkan driver cache between launches on CUSA11919 01.00 or 01.01.
 vk_driver_cache=1
 
-# Sharpening (RCAS/CAS), 0 to 1.
-sharpen=0.35
+# Sharpening (RCAS/CAS). Preset uses 0.2 on Quality and 0.35 otherwise. Numeric overrides range from 0 to 1.
+sharpen=preset
 aniso=1
 
-# MSAA limit. Preset allows up to 8 samples on Quality and 4 otherwise.
+# MSAA limit. Preset allows up to 8 samples on Quality, 2 on Performance and 4 otherwise.
 # Use 1, 2, 4 or 8 for a fixed limit. Blank leaves the choice to the game.
 msaa=preset
 # Blank uses the emulator default (on).

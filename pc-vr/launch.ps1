@@ -84,8 +84,19 @@ function Get-MsaaLimit([string]$profile) {
 }
 
 function Get-PresetOutputScale([string]$profile) {
-    if ($profile -in @("balanced", "quality", "performance")) { return "0.75" }
+    if ($profile -eq "quality") { return "1.0" }
+    if ($profile -in @("balanced", "performance")) { return "0.75" }
     return ""
+}
+function Get-PresetSharpening([string]$profile) {
+    if ($profile -eq "quality") { return "0.2" }
+    return "0.35"
+}
+function Get-Sharpening([string]$profile) {
+    $value = Setting "sharpen" "preset"
+    if ($value -eq "preset") { return Get-PresetSharpening $profile }
+    if ($value -eq "") { return "0.4" }
+    return $value
 }
 function Set-RenderProfile([string]$profile) {
     if ($profile -eq "default") { return }
@@ -441,7 +452,7 @@ function Write-SessionRecord([string]$state, $code, [string]$after) {
         seconds = [int]((Get-Date) - $startedAt).TotalSeconds
         status = $state; exitCode = $code
         graphics = $renderProfile; scale = $env:SHADPS4_VR_SCALE
-        msaa = $env:SHADPS4_MAX_MSAA; cap = $env:SHADPS4_VR_FPS_CAP
+        sharpen = $env:SHADPS4_VR_SHARPEN; msaa = $env:SHADPS4_MAX_MSAA; cap = $env:SHADPS4_VR_FPS_CAP
         runtime = [IO.Path]::GetFileName($runtime)
         before = $beforeBackup; after = $after
         sparseCache = $env:SHADPS4_SPARSE_COPY_CACHE
@@ -475,7 +486,7 @@ function Export-Session([string]$folder) {
         $v = [string]$record.$key
         if ($v -match '^[a-zA-Z0-9. ]{1,40}$') { $safe[$key] = $v }
     }
-    foreach ($key in 'exitCode','seconds','scale','msaa','cap','sparseCache','flushDraws','messageCount',
+    foreach ($key in 'exitCode','seconds','scale','sharpen','msaa','cap','sparseCache','flushDraws','messageCount',
                       'xrReports','xrFresh','xrReused','xrEmpty','xrFailed','xrGaps','xrSeconds','xrFreshPerSecond','xrMinHz','xrMaxHz') {
         $v = [Convert]::ToString($record.$key, [cultureinfo]::InvariantCulture)
         if ($v -match '^-?\d+(\.\d+)?$') { $safe[$key] = $v }
@@ -1218,8 +1229,8 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         @{ Key = "vr_scale"; Label = "Headset output scale"; Values = @("", "0.75", "1.0");
            Names = @($scaleChoice, "75% of game render size", "100% of game render size");
            Help = "Scales each dimension of the current game eye image before sending it to the headset." },
-        @{ Key = "sharpen"; Label = "Headset sharpening"; Values = @("", "0", "0.2", "0.35", "0.4", "0.6");
-           Names = @("Emulator default (0.4)", "Off", "Low (0.2)", "Standard (0.35)", "Medium (0.4)", "High (0.6)");
+        @{ Key = "sharpen"; Label = "Headset sharpening"; Default = "preset"; Values = @("preset", "", "0", "0.2", "0.35", "0.4", "0.6");
+           Names = @("Preset ($(Get-PresetSharpening $profile))", "Emulator default (0.4)", "Off", "Low (0.2)", "Standard (0.35)", "Medium (0.4)", "High (0.6)");
            Help = "Increase for crisper details. Lower it if edges develop halos." },
         @{ Key = "msaa"; Label = "Game MSAA limit"; Default = "preset";
            Values = @("preset", "", "1", "2", "4", "8");
@@ -1409,7 +1420,7 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$su
         $detail.Name = "presetDetail"
         $detail.SetBounds(24, 137, 274, 40)
         $form.Controls.Add($detail)
-        $descriptions = @("Uses the game's own render settings.", "200% render scale. A good starting point.", "300% render scale. Busy scenes can feel less fluid.", "200% render, 75% output, 2x MSAA limit. Mirror off in VR.")
+        $descriptions = @("Uses the game's own render settings.", "200% render scale. A good starting point.", "300% render, 100% output. Try 75% output if GPU limited.", "200% render, 75% output, 2x MSAA limit. Mirror off in VR.")
         $updateDetail = { $detail.Text = $descriptions[$graphics.SelectedIndex] }
         $graphics.Add_SelectedIndexChanged($updateDetail)
         & $updateDetail
@@ -1529,8 +1540,8 @@ if ($resolution -eq "game") {
         if (-not $dynamic) { $env:SHADPS4_TITLE_RESOLUTION = "6" }
     }
 }
-$sharpen = Setting "sharpen"
-$env:SHADPS4_VR_SHARPEN = if ($sharpen -eq "") { "0.4" } else { $sharpen }
+$sharpen = Get-Sharpening $renderProfile
+$env:SHADPS4_VR_SHARPEN = $sharpen
 if ((Setting "aniso") -ne "") { $env:SHADPS4_FORCE_ANISO = Setting "aniso" }
 $env:SHADPS4_VR_DESKTOP_VIEW = Get-DesktopView $renderProfile
 $env:SHADPS4_VR_DESKTOP_CROP = $(if ((Setting "desktop_crop" "0") -eq "1") { "1" } else { "0" })
