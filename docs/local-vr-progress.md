@@ -384,3 +384,20 @@ attributes the face, flower and grape defects to unsynchronized morph
 target writes and invalid shader arithmetic. This branch descends from
 the November 9 fixes. Keep those protections in place. The hallway haze
 and ceiling still need their own evidence.
+
+### RC1 school comparison
+
+Using the same copied US 01.00 school checkpoint and 6360-frame route as
+the December 30 comparison, both fbe2861 runs at Quality completed normally.
+RTX 4080, 621.47, 300% render, 100% requested output, 0.2 sharpening,
+8× cap, sparse reuse, 512 draws, fresh desktop folders. Disabling shader
+depth aliasing and allocation reuse together left the sharp haze edge
+visible. Comparing the center 400 × 460 region of each composed 640 × 720
+eye at frames 5750, 6200 and 6310 yielded mean absolute RGB differences
+of 1.07–2.03 on a 0–255 scale. Keep depth reuse enabled on Quality.
+No claim about the actual downstairs scene or headset output follows.
+
+The intervening 200% run missed Continue. Its final samples showed 291
+draws and 19 dispatches. Both eyes still showed the title menu. Exclude
+this run. The replay now rejects that low-activity signature on the
+6360-frame route. Always inspect the views before accepting a comparison.
