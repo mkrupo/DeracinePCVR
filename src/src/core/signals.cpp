@@ -193,6 +193,13 @@ static LONG WINAPI SignalHandler(EXCEPTION_POINTERS* pExp) noexcept {
         Common::Log::Flush();
     } else {
         LOG_CRITICAL(Debug, "Unhandled Exception code {:#x} at {}", code, address);
+        if (code == EXCEPTION_ACCESS_VIOLATION && pExp && pExp->ExceptionRecord &&
+            pExp->ExceptionRecord->NumberParameters >= 2) {
+            const auto* details = pExp->ExceptionRecord->ExceptionInformation;
+            const char* access = details[0] == 0 ? "read" : details[0] == 1 ? "write" :
+                                 details[0] == 8 ? "execute" : "unknown";
+            LOG_CRITICAL(Debug, "Faulting memory access: {} at {:#x}", access, details[1]);
+        }
         LogCallers(true);
         Common::Singleton<Core::Emulator>::Instance()->Shutdown();
         Common::Log::Flush();
