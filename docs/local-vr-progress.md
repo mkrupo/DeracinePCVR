@@ -2,6 +2,31 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 31, 2026 — published v0.4.0 replay checks
+
+The [GitHub Windows ZIP](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.4.0) matched its published SHA-256 `70c1692426873708c727de6d1bf9be52db7183d33b5050b92ea20fbc28806428`. The local package and the public build use `db21d82` with the same dependency pins and CMake options. Their executables have different hashes. Both manifests matched their binaries. All files inside the two decoder source archives matched. Running the published helper twice reproduced the five enhanced loading files and the logo file.
+
+US CUSA11919 01.00, Windows, RTX 4080, NVIDIA 621.47. Fresh desktop folders, separate game copy, automatic backups, Quality at 300%, requested output 100%, 8× cap, 60 FPS requested, sharpening 0.2 unless indicated. Sparse copy reuse, earlier GPU submission and mirror color were off. Driver cache files were disabled. OS and vendor cache state were uncontrolled. Captures used the 1280 × 720 stereo mirror. Runs in order:
+
+1. A restored post-credits backup reached the “Swivel left” card after Continue with enhanced loading enabled. The automatic ZIP matched all four input files.
+2. The 4,200-input classroom replay reached the birdcage and windows at 4130.
+3. The 4,820-input fixed night replay showed the arches at 4530 and 4750. The 164 flip intervals ending at 4581–4744 measured 31.18 ms median and 33.12 ms p95. No interval exceeded 50 ms. This single capture run does not establish a performance change.
+4. The [school comparison](#december-30-2026--finale-and-school-lighting) ran twice, at 0.2 sharpening and then zero, from the same modified test checkpoint. Both reached the corridor. The abrupt haze on the distant trim was visible before sharpening and remained in the mirror at zero. The same feature appears in the archived v0.3.1 view.
+5. The unmodified pre-finale checkpoint reached June 1 midnight with the original transitions. The 4,820-input route ends before the interactive sequence leading to the recital. Repeating Continue with the post-credits copy and original transitions showed a gramophone, then the same instruction card. That card alone cannot identify the chapter.
+6. Four menu trials (1,920 frames, then 2,440 frames each for the remaining three) adjusted controller aim and timing on copies of the restored post-credits save. The last trial opened Load game. At frames 1800–2420 the first slot showed “All Chapters Complete” and the other two showed “Empty”. No slot was selected for loading. New game and overwrite behavior remain untested.
+
+All runs exited normally and preserved the copied saves. The separate Windows media test program built from the same revision decoded all three local credits files, each with 11,970 video and 18,704 audio frames. Full in-game credits playback remains verified on RC1 only.
+
+### Recital comparison (spoilers)
+
+Preview frames from two PSVR playthroughs at [9:10](https://www.youtube.com/watch?v=RpS2COvEwNQ&t=550s) and [13:10](https://www.youtube.com/watch?v=qW5yqOjxK7s&t=790s) show two similarly dressed figures together at the upstairs doorway. The 160 × 90 previews sampled every ten seconds cannot establish their identities, motion or door timing. Compare continuous footage before treating the number of figures as a rendering defect.
+
+### School capture interpretation
+
+At frames 5750, 6200 and 6310 each pair of raw L/R files was byte-identical and contained a 5760 × 3240 stereo image. Compare the two halves of one file. [The presenter](../src/src/video_core/renderer_vulkan/vk_presenter.cpp) reads the backing image before the eye pass and captures the composed output separately. The raw color channels do not represent perceived headset color.
+
+For each eye, use the central 400 × 460 region of the 640 × 720 composed half and the corresponding 1800 × 2070 source region. Between the two v0.4.0 passes the mean absolute RGB differences ranged from 0.91 to 1.60 byte levels in the raw image and 4.05 to 4.69 in the mirror. The raw inputs already differed, so these numbers include scene variation. They cannot isolate the effect of sharpening. The downstairs floor, physical headset tint and original PSVR lighting remain unverified.
+
 ## December 31, 2026 — campaign completion
 
 US CUSA11919 01.00, Index at 144 Hz, SteamVR, RTX 4080. The player completed
