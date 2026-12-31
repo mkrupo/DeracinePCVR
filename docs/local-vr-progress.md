@@ -2,6 +2,27 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 31, 2026 — campaign completion
+
+US CUSA11919 01.00, Index at 144 Hz, SteamVR, RTX 4080. The player completed
+the story across development builds. On fbe2861 the player resumed at the
+finale, watched credits, heard the following voice and returned to the title
+menu. Normal exit code 0 after 436 seconds. Both game and system data changed.
+The post-session archive passed CRC verification and all four entries matched
+the live home. This does not confirm a subsequent reload or all collectibles.
+
+Quality, 100% output, 0.2 sharpening, 8× cap, 60 FPS requested, sparse reuse
+and 512 draws enabled. Across 43 ten-second reports including transitions,
+23,419 fresh, 37,311 repeated and 958 empty submissions, zero failed ends
+and zero prediction gaps. This is not a matched performance comparison.
+
+The recital figure appeared twice again. The player reported brighter
+menus, a possible green tint in the dormitory and a brighter concert.
+All 84 logged backing image samples were RGBA8 UNORM. The input flag
+remained false. This does not establish the artistic intent or sampled
+view encoding. Release defaults retain the previous headset response.
+The RC1 path is available through the experimental mirror color option.
+
 ## December 31, 2026 — v0.4.0 RC1
 
 Local Windows x64 candidate fbe2861, archive SHA-256
@@ -9,7 +30,7 @@ Local Windows x64 candidate fbe2861, archive SHA-256
 Windows passed 604 launcher checks, 11 Python tests and five linked movie
 library checks. Eight Linux test programs passed. The previous internal
 v0.3.2 candidate below used the same decoder. RC1 adds preset behavior and
-a headset color correction. The public release remains v0.3.1.
+a headset color correction. The public baseline at test time was v0.3.1.
 
 The OpenXR pass now preserves the input encoding selected for the actual
 eye views. This follows [Abomination2169's correction](https://github.com/Abomination2169/DeracinePCVR/commit/8fc5bf77b8dcce999e76954b54e813ba316691e6).

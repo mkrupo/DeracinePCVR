@@ -5,7 +5,7 @@ Install a published `DeracinePCVR-<version>-Windows-x64.zip` by extracting it to
 The matching `.zip.sha256` checks the download. `build-info.json` inside the ZIP identifies the source commit, executable digest, and pinned dependencies. With the GitHub CLI installed, verify that GitHub Actions produced the ZIP for this repository. [GitHub attestation guide](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 ```powershell
-$zip = '.\DeracinePCVR-v0.3.1-Windows-x64.zip'
+$zip = '.\DeracinePCVR-v0.4.0-Windows-x64.zip'
 Get-FileHash $zip -Algorithm SHA256
 gh attestation verify $zip --repo mkrupo/DeracinePCVR --signer-workflow mkrupo/DeracinePCVR/.github/workflows/build-windows.yml
 ```

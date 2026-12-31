@@ -2,9 +2,9 @@
 
 Déraciné PCVR adapts FromSoftware’s PlayStation VR title for Windows, OpenXR headsets and two motion controllers. This fork adds higher-resolution rendering, performance and stability fixes, and a Windows launcher.
 
-[Download v0.3.1 for Windows](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.3.1) · [Installation](docs/playing.md) · [Update an existing installation](docs/playing.md#update-from-an-earlier-release) · [Controls](docs/playing.md#controls)
+[Download the latest Windows release](https://github.com/mkrupo/DeracinePCVR/releases/latest) · [Installation](docs/playing.md) · [Update an existing installation](docs/playing.md#update-from-an-earlier-release) · [Controls](docs/playing.md#controls)
 
-**v0.4.0 release candidate** · This checkout includes [save protection and experimental performance options](docs/playing.md#development-build) beyond v0.3.1. The source checkout records current measurements and test limitations in `docs/local-vr-progress.md`. The download above remains v0.3.1.
+**v0.4.0** adds [save protection, full-resolution Quality output and optional performance controls](docs/playing.md#changes-in-v040). A Valve Index player completed the US 01.00 campaign across development builds, including credits and return to the title screen on RC1. [Test coverage and remaining visual issues](docs/release-notes.md#test-coverage-and-limitations)
 
 ![Déraciné PCVR gameplay](docs/screenshots/deracine_vr_gameplay.jpg)
 

@@ -8,9 +8,9 @@ Use 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, and an OpenXR heads
 4. Start your headset and make its runtime active for OpenXR. Use SteamVR for Index or Vive, VDXR for Virtual Desktop, or the Meta Quest Link runtime for Link.
 5. Run `Play Deracine VR.bat`, choose a preset, and click **Play**.
 
-## Development build
+## Changes in v0.4.0
 
-The v0.3.1 download predates these changes. Check the source revision in
+Check the source revision in
 `build-info.json` when reporting results.
 
 | Change since v0.3.1 | Starting setting | What to expect |
@@ -20,6 +20,7 @@ The v0.3.1 download predates these changes. Check the source revision in
 | [Reuse memory range checks](#presets-and-options) | Off | Small CPU savings in a demanding outdoor view on one PC. Little change in a classroom. |
 | Send work to the GPU earlier | Off | Reduced one part of the rendering delay in desktop tests. No consistent frame rate increase. |
 | Performance preset | Optional | Lower sampling and mirror costs. Start with Default or Balanced if unsure. |
+| Mirror color processing in headset | Off | Optional brighter appearance. Turn it off if shadows look washed out or tinted. |
 | OpenXR cadence logging | Off | Counts new and repeated images. A 144 Hz headset can show the same game frame several times. |
 
 For a useful comparison, keep the same save, viewpoint, headset refresh
@@ -74,6 +75,8 @@ The ZIP starts on **Default**. For a sharper image, try **Balanced** first. On e
 | Performance (experimental) | 1920 × 2160 | 1440 × 1632 |
 
 Performance uses Balanced’s render size, locks output to 75%, caps MSAA at two samples and switches the desktop mirror off during headset play. Returning to another preset restores your saved choices. The gain depends on the scene and hardware.
+
+**Use mirror color processing in headset** under **Options → Graphics** applies the desktop input color handling to the headset. The result can look brighter, especially in dark rooms. Leave this off for the familiar v0.3.1 appearance. This option does not change the game’s lighting or textures.
 
 **Reuse memory range checks** in **Options → Graphics** is experimental and off by default. It works independently of the US graphics preset and keeps the original copy and locking rules. It remembers where a read fits without storing the game data. Disable it if you see rendering problems.
 
