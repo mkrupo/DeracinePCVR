@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'vr'))
-from night import summarize, validate_cache
+from night import submission_times, summarize, validate_cache
 from replay import captured_images
 
 
@@ -36,6 +36,22 @@ class NightTests(unittest.TestCase):
             result = summarize(log)
             self.assertEqual(sum(result['within_budget'].values()), expected * 164)
             self.assertAlmostEqual(result['rate'], 1e6 / us)
+
+    def test_submission_split(self):
+        times = dict(flip={i: i * 32000 for i in range(4580, 4745)},
+                     handover={i: i * 32000 - 3000 for i in range(4581, 4745)})
+        times['handover'][4581] -= 30000
+        result = submission_times(times)
+        self.assertEqual(result['overlapping_frames'], 1)
+        self.assertEqual(result['handover_to_flip_ms'], 3)
+        self.assertAlmostEqual(result['previous_flip_to_handover_mean_ms'] +
+                               result['handover_to_flip_mean_ms'], 32)
+        times['handover'][4581] = times['flip'][4581] + 1
+        with self.assertRaises(ValueError):
+            submission_times(times)
+        del times['handover'][4581]
+        with self.assertRaises(ValueError):
+            submission_times(times)
 
     def test_verification(self):
         sample = 'Sparse copy cache mode 2\nSparse verification calls=100 hits=80 mismatches=0'

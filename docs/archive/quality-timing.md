@@ -145,3 +145,28 @@ delay was consistent across the two comparisons. Keep the setting optional.
 The launcher initially measured an inactive tab before native layout. After
 selecting the tab in the Windows test, all 598 checks passed, including
 the toggle's bounds and separation from cadence logging.
+
+## December 31 — full frame intervals
+
+US 01.00, 9d60725, RTX 4080, same Quality desktop stereo setup with
+sparse reuse, 300% internal, 8× cap, 100% requested output, 0.35
+sharpening. No OpenXR headset in this test. 164 consecutive intervals
+per launch at flips 4581–4744. Both composed eyes at frames 4530 and
+4750 differed by at most 1.481 mean gray levels from the December 30
+reference. Last sampled pipeline bind counts were 2842, 2840, 2840 and
+2858. All four saved homes were unchanged.
+
+| Draw threshold | FPS | Previous flip to handover mean ms | Handover to flip mean ms | Whole frame mean ms | Whole frame p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 30.55 | 27.11 | 5.62 | 32.73 | 36.12 |
+| 512 | 30.26 | 30.24 | 2.81 | 33.05 | 36.26 |
+| 512 | 31.63 | 28.53 | 3.08 | 31.61 | 34.40 |
+| Original | 29.61 | 27.93 | 5.85 | 33.78 | 37.93 |
+
+The two intervals share a timestamp and their means sum to the mean
+frame time before rounding. No handover preceded the previous flip here.
+Across equally sized runs, the last interval fell 2.79 ms while the first
+grew 1.86 ms. Whole frames averaged 33.25 ms with original submission and
+32.33 ms with 512 draws. Adjacent pairs disagree on throughput. None
+of the 656 intervals reached 60 FPS. This is a desktop queue measurement.
+A headset comparison still needs fresh frame counts and tracking stability.

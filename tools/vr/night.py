@@ -27,6 +27,25 @@ def summarize(log):
                 over33=sum(x > 100/3 for x in samples), over50=sum(x > 50 for x in samples))
 
 
+def submission_times(times):
+    # The two signed intervals add to flip-to-flip time. A negative first interval
+    # means that guest handover overlaps the preceding frame's presentation.
+    flips, handovers = times['flip'], times['handover']
+    before, after = [], []
+    for i in range(4581, 4745):
+        if i not in handovers or i not in flips or i-1 not in flips:
+            raise ValueError(f'Incomplete frame interval at {i}')
+        if handovers[i] > flips[i] or flips[i] <= flips[i-1]:
+            raise ValueError(f'Reversed timestamps at {i}')
+        before.append((handovers[i] - flips[i-1]) / 1000)
+        after.append((flips[i] - handovers[i]) / 1000)
+    return dict(handover_to_flip_ms=statistics.median(after),
+                p95_ms=sorted(after)[math.ceil(.95 * len(after))-1],
+                previous_flip_to_handover_mean_ms=statistics.mean(before),
+                handover_to_flip_mean_ms=statistics.mean(after),
+                overlapping_frames=sum(x < 0 for x in before))
+
+
 def validate_cache(log, mode):
     expected = {'0': '0', '1': '1', 'verify': '2'}[mode]
     if f'Sparse copy cache mode {expected}' not in log:
@@ -179,12 +198,7 @@ def main(lab, installation, game, recipe):
                 session['msaa'] != msaa or session.get('flushDraws') != ('512' if early else None)):
             raise ValueError('Incorrect full output comparison profile')
     if full:
-        times = frame_times(log)
-        delay = [(times['flip'][i]-times['handover'][i])/1000 for i in range(4581,4745)]
-        if min(delay) < 0:
-            raise ValueError('Reversed timestamps')
-        report['full_output'] = dict(early=early, handover_to_flip_ms=statistics.median(delay),
-                                     p95_ms=sorted(delay)[math.ceil(.95*len(delay))-1])
+        report['full_output'] = dict(early=early, **submission_times(frame_times(log)))
     if full or (not capture and mode != 'verify'):
         report['flip_ms'] = summarize(log)
     text = json.dumps(report, indent=2)
