@@ -67,6 +67,15 @@ def main(lab, installation, game, recipe):
             subprocess.run([str(build / 'build/win-x64/pcvr-movie-check.exe'),
                             str(movies / name)], check=True, timeout=600)
         return
+    school = trial.startswith('school-')
+    if school:
+        if recipe != 'night-cache-capture' or trial not in {
+                'school-current', 'school-031', 'school-stock', 'school-sparse',
+                'school-no-reuse', 'school-no-depth', 'school-msaa2', 'school-msaa4',
+                'school-trace', 'school-balanced', 'school-default'}:
+            raise ValueError('Unknown school capture')
+        mode = '0' if trial in ('school-031', 'school-stock') else '1'
+    profile = {'school-balanced': 'balanced', 'school-default': 'default'}.get(trial, 'quality')
     full = trial == 'quality-full-submit'
     resume = trial == 'chapter-continue'
     checkpoint = recording
@@ -77,7 +86,18 @@ def main(lab, installation, game, recipe):
         checkpoint = lab / 'performance-captures/chapter-continue'
         route = checkpoint / 'vr-route.txt'
         captures = (760, 2440, 3400, 4750)
-    if sum(1 for _ in route_samples(route)) != 4820:
+    frames = 4820
+    msaa = '8'
+    if school:
+        checkpoint = lab / 'performance-captures/school-lighting'
+        route = checkpoint / 'vr-route.txt'
+        frames = sum(1 for _ in route_samples(route))
+        if not 3400 <= frames <= 6500:
+            raise ValueError('Unexpected school replay length')
+        captures = (2440, 3300, *range(3500, frames - 100, 450), frames - 50)
+        if trial.startswith('school-msaa'):
+            msaa = trial[-1]
+    elif sum(1 for _ in route_samples(route)) != 4820:
         raise ValueError('Expected 4820 inputs')
     if not game.resolve().is_relative_to(lab.resolve()):
         raise ValueError('Use the separate lab game')
@@ -90,15 +110,24 @@ def main(lab, installation, game, recipe):
     print('Run folder', run, flush=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith('SHADPS4_')}
     env['SHADPS4_SPARSE_COPY_CACHE'] = mode
+    if trial == 'school-trace':
+        env.update(SHADPS4_DBG_TRACE_HMD_FRAMES='3930',
+                   SHADPS4_DBG_DUMP_HMD_FRAMES='3950', SHADPS4_DUMP_WIDTH='640')
     command = [windows_powershell(), '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                '-File', build / 'tools/vr/replay.ps1', '-Installation', installation, '-Build', build,
                '-Game', game / 'eboot.bin', '-Run', run, '-StartingHome', home,
                '-Settings', recording / 'settings.txt', '-RecordedFov', recording / FOV,
-               '-GraphicsProfile', 'quality', '-ReplayRoute', route, '-ReplayFrames', '4820',
-               '-DepthAliasReuse', '1', '-FixedNight']
+               '-GraphicsProfile', profile, '-ReplayRoute', route, '-ReplayFrames', str(frames),
+               '-DepthAliasReuse', '0' if trial in ('school-no-reuse','school-no-depth') else '1', '-FixedNight']
     capture = recipe.endswith('capture')
-    if full or resume:
-        early = capture
+    if school:
+        command.extend(['-SchoolLighting', '-TrialMsaa', msaa])
+        if trial == 'school-031':
+            command.append('-Release031')
+        if trial == 'school-no-depth':
+            command.append('-NoShaderDepth')
+    if full or resume or school:
+        early = capture and trial not in ('school-031','school-stock','school-sparse')
         command.extend(['-FullOutputTrial', 'early' if early else 'control'])
         if full:
             command.append('-FrameTrace')
@@ -107,7 +136,7 @@ def main(lab, installation, game, recipe):
         command.extend(['-CaptureFrames', ','.join(map(str, captures))])
     subprocess.run(command, env=env, check=True, timeout=600)
     log = (run / LOG).read_text(encoding='utf-8', errors='replace')
-    if 'opening logo overlay enabled' not in log or 'VR route replay finished before frame 4821' not in log:
+    if 'opening logo overlay enabled' not in log or f'VR route replay finished before frame {frames+1}' not in log:
         raise ValueError('Missing logo skip or replay completion')
     if saves(run / 'pc-vr/user/home') != initial:
         raise ValueError('Copied save changed')
@@ -119,15 +148,35 @@ def main(lab, installation, game, recipe):
     report = dict(recipe=recipe, save_unchanged=True, build=json.loads(
         (run / 'pc-vr/build-info.json').read_text())['source_sha'],
         route_sha256=hashlib.sha256(route.read_bytes()).hexdigest())
-    verification = validate_cache(log, mode)
+    if school:
+        scale = {'balanced': '200', 'quality': '300'}.get(profile)
+        if scale and f'render profile enabled at {scale}%' not in log:
+            raise ValueError('Missing scaled render profile')
+        if not scale and 'render profile enabled at' in log:
+            raise ValueError('Unexpected override on Default')
+        if 'loading overlay enabled' not in log:
+            raise ValueError('Missing school profile')
+        report['input_home'] = initial
+        report['route_frames'] = frames
+        report['capture_frames'] = captures
+        report['harness'] = subprocess.check_output(
+            ['git', 'rev-parse', 'HEAD'], cwd=build, text=True).strip()
+        report['exe_sha256'] = hashlib.sha256((run / 'pc-vr/shadPS4.exe').read_bytes()).hexdigest()
+        reuse = 'disabled' if trial in ('school-no-reuse', 'school-no-depth') else 'enabled'
+        if 'Depth alias reuse ' + reuse not in log:
+            raise ValueError('Incorrect depth pool state')
+    verification = None if trial == 'school-031' else validate_cache(log, mode)
     if verification:
         report['largest_thread_sample'] = verification
-    if resume:
+    if resume or school:
         report['trial'] = trial
-    if full or resume:
+    if full or resume or school:
         session = json.loads((run / 'pc-vr/diagnostics/latest.json').read_bytes())
-        if (session['graphics'] != 'quality' or session['scale'] != '1.0' or
-                session['msaa'] != '8' or session.get('flushDraws') != ('512' if early else None)):
+        if school and (session['source'] != report['build'] or session.get('sparseCache') != mode
+                       or session['status'] != 'Normal' or session['version'] != '01.00'):
+            raise ValueError('Unexpected school replay session')
+        if (session['graphics'] != profile or session['scale'] != '1.0' or
+                session['msaa'] != msaa or session.get('flushDraws') != ('512' if early else None)):
             raise ValueError('Incorrect full output comparison profile')
     if full:
         times = frame_times(log)

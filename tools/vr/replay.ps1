@@ -15,6 +15,10 @@ param(
     [switch]$DiagnosticLog,
     [switch]$FrameTrace,
     [switch]$FixedNight,
+    [switch]$SchoolLighting,
+    [switch]$Release031,
+    [switch]$NoShaderDepth,
+    [ValidateSet('2','4','8')][string]$TrialMsaa = '8',
     [ValidateSet("control","early")][string]$FullOutputTrial,
     [switch]$TraceSignals,
     [ValidatePattern('^\d+(,\d+)*$')][string]$CaptureFrames
@@ -44,6 +48,18 @@ $revision = & git -C $Build rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $manifest.source_sha -ne $revision -or
     (Get-FileHash -LiteralPath $emulator -Algorithm SHA256).Hash -ne $manifest.exe_sha256) {
     throw 'The executable must match the Windows build checkout and its manifest.'
+}
+if ($Release031) {
+    if (!$SchoolLighting -or !$ReplayRoute) { throw 'Release comparison requires a school replay.' }
+    $control = Join-Path (Split-Path $Build) 'school-release-031'
+    $emulator = Join-Path $control 'shadps4.exe'
+    $manifestFile = Join-Path $control 'build-info.json'
+    $manifest = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json
+    if ($manifest.source_sha -ne 'ce41eb3e8b9aa0a962d429e2cfb2f18d8da87685' -or
+        $manifest.exe_sha256 -ne 'd42dc6dc3ed97b2e14bb0462e389673a871d4fa611330e7704df75eeb9dc776c' -or
+        (Get-FileHash -LiteralPath $emulator -Algorithm SHA256).Hash -ne $manifest.exe_sha256) {
+        throw 'Expected the original v0.3.1 release binary and manifest.'
+    }
 }
 if (-not (Test-Path -LiteralPath $StartingHome -PathType Container)) {
     throw 'The starting save directory is missing.'
@@ -79,7 +95,7 @@ $lines = @(Get-Content -LiteralPath $Settings | Where-Object {
 })
 $logFilter = '*:Warning Core.Vr:Info Config:Info Render.Vulkan:Info Input:Info'
 if ($CaptureFrames -or $DiagnosticLog) { $logFilter += ' Lib.Hmd:Info' }
-if ($GraphicsProfile -ne 'default') { $logFilter += ' Core:Info' }
+if ($SchoolLighting -or $GraphicsProfile -ne 'default') { $logFilter += ' Core:Info' }
 $lines += @("game=$Game", "graphics=$GraphicsProfile", 'menu=0', 'resolution=2160',
             "log_filter=$logFilter",
             'env=SHADPS4_FRAME_STATS=1', 'env=SHADPS4_VR_SCALE=0.75',
@@ -97,7 +113,7 @@ foreach ($variable in $controlledEnv) {
 }
 if ($FullOutputTrial -and !$FixedNight) { throw 'Full output comparison requires the Quality night route.' }
 if ($FixedNight) {
-    if (!$ReplayRoute -or $GraphicsProfile -ne 'quality') { throw 'Expected Quality night replay.' }
+    if (!$ReplayRoute -or (!$SchoolLighting -and $GraphicsProfile -ne 'quality')) { throw 'Expected Quality night replay.' }
     $logo = Join-Path (Split-Path $StartingHome) 'pc-vr\user\logo-overlay'
     Copy-Item -LiteralPath $logo -Destination $userDir -Recurse
     $lines = @($lines | Where-Object { $_ -notmatch 'QUALITY_POOL_RESERVE=|^\s*sparse_cache\s*=' })
@@ -111,6 +127,14 @@ if ($FixedNight) {
     }
     $lines += @('skip_intro=1', 'auto_backup=0', 'enhanced_loading=0', 'desktop_view=stereo',
                 'env=SHADPS4_DERACINE_QUALITY_POOL_RESERVE=1024')
+}
+if ($SchoolLighting) {
+    if (!$FixedNight -or !$FullOutputTrial) { throw 'Expected full Quality replay.' }
+    $loading = Join-Path (Split-Path $StartingHome) 'pc-vr\user\loading-overlay'
+    Copy-Item -LiteralPath $loading -Destination $userDir -Recurse
+    $lines = @($lines | Where-Object { $_ -notmatch '^(sharpen|enhanced_loading|msaa|env=SHADPS4_SHADER_DEPTH_ALIAS)=' })
+    $lines += @('sharpen=0.2', 'enhanced_loading=1', "msaa=$TrialMsaa",
+                "env=SHADPS4_SHADER_DEPTH_ALIAS=$([int](!$NoShaderDepth))")
 }
 if ($ReplayRoute) {
     $lines += @('headset=0', 'wait=0', "env=SHADPS4_REPLAY_VR_ROUTE=$ReplayRoute")
