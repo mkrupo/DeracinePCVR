@@ -10,7 +10,7 @@ Use 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, and an OpenXR heads
 
 ## Game versions
 
-Use **US CUSA11919 01.00** if available. US 01.01 needs a merged update and still needs a chapter save and reload check. EU CUSA11747 is untested. Keep different versions in separate folders.
+Use **US CUSA11919 01.00** if available. US 01.01 needs a merged update. A player finished the finale on a copied US 01.00 save. Reload after restarting remains unverified. EU CUSA11747 is untested. Keep different versions in separate folders.
 
 [Controls](#controls) · [Graphics settings](#presets-and-options) · [Known issues](#known-issues) · [Save backups](#checkpoints-and-diagnostics)
 

@@ -3,7 +3,7 @@
 ## Quick checks
 
 1. **Check credits input in the [candidate](local-vr-progress.md#december-31-2026--v041-candidate).** Verify ordinary turns during play. At the credits prompt, hold the right stick to the right for two seconds. Playback should continue. Press A or B on the right controller to skip. Check the following voice line and return to the title.
-2. **Check US 01.01 progression.** Continue loaded a copied US 01.00 save. Earn a new checkpoint, quit and reload it. Record whether progress and controls survive. EU CUSA11747 needs a separate first-launch test.
+2. **Check US 01.01 progression.** The finale completed on a copied US 01.00 save. Restart and check the completion status in Load Game. Record whether progress and controls survive. EU CUSA11747 needs a separate first-launch test.
 3. **Compare headset colors.** Use the same dorm doorway and direction with mirror color processing off and on. Record tint and shadow detail separately from distant floor lighting. A second headset would help.
 
 ## Investigations

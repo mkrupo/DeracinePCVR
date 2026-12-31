@@ -15,7 +15,7 @@ US CUSA11919, RTX 4080, NVIDIA 621.47. Separate save copies, Quality, 100% reque
 
 All five runs exited normally with verified starting backups and unchanged saves. Desktop replay uses recorded Move buttons, bypassing live stick mapping.
 
-On Index, US 01.01 with the copied pre-finale save reached the credits. The player saw the duplicate as expected without the 01.00 fix. Quick turns preserved playback and a sustained right tilt skipped the movie. Two stick clicks triggered GPU captures followed by 1,258 and 1,687 ms frame waits. The next revision moves skip to right A or B and requires `SHADPS4_XR_R3_DUMP=1` for the diagnostic shortcut. The new mapping still needs a headset check.
+On Index, US 01.01 with the copied pre-finale save reached the credits. The player saw the duplicate as expected without the 01.00 fix. Quick turns preserved playback and a sustained right tilt skipped the movie. The player saw “All Chapters Complete” at the title screen before quitting. The 723-second session exited normally with both backups verified. Reload after restart remains unverified. Two stick clicks triggered GPU captures followed by 1,258 and 1,687 ms frame waits. The next revision moves skip to right A or B and requires `SHADPS4_XR_R3_DUMP=1` for the diagnostic shortcut. The new mapping still needs a headset check.
 
 ## December 31, 2026 — optional recital fix (spoilers)
 
