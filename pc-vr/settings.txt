@@ -27,8 +27,8 @@ graphics=default
 # Active after setup in Options > Game. Set to 0 for original visuals and timing.
 enhanced_loading=1
 
-# Optional US 01.00 fix. Prepare in Options > Game. Set to 0 to use the original scene.
-recital_fix=0
+# US 01.00 only. Play prepares a 61 MB local file. Set to 0 for the original scene.
+recital_fix=1
 
 # Loading screen depth in meters. Default: 9. Use 0 for original presentation.
 #loading_panel_distance=9

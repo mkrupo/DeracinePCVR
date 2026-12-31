@@ -225,43 +225,31 @@ function Set-LoadingOverlay([bool]$available) {
     } else { $null }
 }
 
-function Test-RecitalOverlay([string]$folder) {
+# Setup verifies both source and output on reuse. Only Play may generate files.
+function Initialize-RecitalOverlay([string]$folder) {
     $user = Join-Path $here "user"
-    if (-not (Test-Path -LiteralPath (Join-Path $user "recital-overlay\gameproject-ps4_1000_P.pak") -PathType Leaf)) {
-        return $false
+    $tool = Join-Path $root "tools\vr\pcvr-setup.exe"
+    if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { return $false }
+    if (-not (Test-Path -LiteralPath (Join-Path $user "recital-overlay"))) {
+        Say "Preparing the recital fix (61 MB). Your game files and saves stay unchanged."
     }
     try {
-        $tool = Join-Path $root "tools\vr\pcvr-setup.exe"
-        if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { return $false }
-        & $tool check-recital $folder $user *> $null
-        return $LASTEXITCODE -eq 0
-    } catch { return $false }
-}
-
-function Install-RecitalOverlay($owner, [string]$folder) {
-    $message = "Hide a duplicate character in the final scene?`n`nSetup creates a 61 MB file from your game in pc-vr\user\recital-overlay. Your game and saves stay unchanged. Clear this option to restore the original scene."
-    if ((Show-Box $message "YesNo" "Question" "Button2") -ne "Yes") { return $false }
-    $owner.UseWaitCursor = $true
-    try {
-        $tool = Join-Path $root "tools\vr\pcvr-setup.exe"
-        if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { throw "Extract the complete Windows release." }
-        $output = & $tool recital $folder (Join-Path $here "user") 2>&1
-        if ($LASTEXITCODE -eq 0 -and (Test-RecitalOverlay $folder)) { return $true }
-        $detail = ($output | Select-Object -Last 2 | Out-String).Trim()
+        $output = & $tool recital $folder $user 2>&1
+        if ($LASTEXITCODE -eq 0) { return $true }
+        Say (($output | Select-Object -Last 2 | Out-String).Trim()) "Yellow"
     } catch {
-        $detail = $_.Exception.Message
-    } finally { $owner.UseWaitCursor = $false }
-    [void](Show-Box "The recital fix could not be prepared. The original scene remains available.`n`n$detail" "OK" "Warning")
+        Say $_.Exception.Message "Yellow"
+    }
     return $false
 }
 
 function Set-RecitalOverlay([bool]$supported, [string]$folder) {
     $env:SHADPS4_DERACINE_RECITAL = $null
-    if ($supported -and (Setting "recital_fix" "0") -eq "1") {
-        if (Test-RecitalOverlay $folder) {
+    if ($supported -and (Setting "recital_fix" "1") -eq "1") {
+        if (Initialize-RecitalOverlay $folder) {
             $env:SHADPS4_DERACINE_RECITAL = "1"
         } else {
-            Say "Recital fix unavailable. Using the original scene. Check Options > Game." "Yellow"
+            Say "Recital fix unavailable. Using the original scene. See the player guide for setup help." "Yellow"
         }
     }
 }
@@ -548,7 +536,7 @@ function Add-BackupPage($page, $controls, $pending) {
         if ($latest) { $label.Text = "Latest automatic checkpoint   $($latest.LastWriteTime)" }
     } catch { $label.Text = 'Backup folder unavailable.' }
     $page.Controls.Add($label)
-    foreach ($item in @('Back up now','Open backup folder','Export session summary')) {
+    foreach ($item in @('Back up now','Open backup folder')) {
         $button = New-Object System.Windows.Forms.Button
         $button.Text = $item
         $button.SetBounds(18, (126 + 40 * ($page.Controls.Count - 3)), 216, 34)
@@ -563,10 +551,6 @@ function Add-BackupPage($page, $controls, $pending) {
                     'Open backup folder' {
                         $dir = [IO.Directory]::CreateDirectory((Get-BackupFolder))
                         Start-Process explorer.exe -ArgumentList ('"' + $dir.FullName + '"')
-                    }
-                    'Export session summary' {
-                        Export-Session "$here\diagnostics"
-                        [void](Show-Box "Share only $here\diagnostics\share.json. Other logs are private.")
                     }
                 }
             } catch { [void](Show-Box $_.Exception.Message 'OK' 'Warning') }
@@ -1254,7 +1238,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     $tabs = New-Object System.Windows.Forms.TabControl
     $tabs.SetBounds(18, 16, 558, 346)
     $pages = @{}
-    foreach ($section in @("Graphics", "Headset", "Game", "Desktop mirror", "Backups")) {
+    foreach ($section in @("Graphics", "Headset", "Game", "Desktop mirror", "Backups", "Advanced")) {
         $page = New-Object System.Windows.Forms.TabPage
         $page.Text = $section
         $page.UseVisualStyleBackColor = $true
@@ -1263,6 +1247,8 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     }
     $form.Controls.Add($tabs)
 
+    $tips = New-Object System.Windows.Forms.ToolTip
+    $tips.AutoPopDelay = 12000
     $controls = @{}
     Add-BackupPage $pages['Backups'] $controls $pending
     $presetMsaa = Get-PresetMsaa $profile
@@ -1272,16 +1258,16 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     $options = @(
         @{ Key = "vr_scale"; Label = "Headset output scale"; Values = @("", "0.75", "1.0");
            Names = @($scaleChoice, "75% of game render size", "100% of game render size");
-           Help = "Scales each dimension of the current game eye image before sending it to the headset." },
+           Help = "75% reduces GPU load. 100% keeps the full rendered detail." },
         @{ Key = "sharpen"; Label = "Headset sharpening"; Default = "preset"; Values = @("preset", "", "0", "0.2", "0.35", "0.4", "0.6");
            Names = @("Preset ($(Get-PresetSharpening $profile))", "Emulator default (0.4)", "Off", "Low (0.2)", "Standard (0.35)", "Medium (0.4)", "High (0.6)");
            Help = "Increase for crisper details. Lower it if edges develop halos." },
-        @{ Key = "msaa"; Label = "Game MSAA limit"; Default = "preset";
+        @{ Key = "msaa"; Label = "Anti-aliasing limit (MSAA)"; Default = "preset";
            Values = @("preset", "", "1", "2", "4", "8");
            Names = @("Preset ($presetMsaa samples)", "Game chooses", "Off", "2 samples", "4 samples", "8 samples");
-           Help = "Limits the samples the game can request. Higher limits can increase GPU load." },
+           Help = "Higher limits can smooth object edges at a higher GPU cost." },
         @{ Key = "antialias"; Label = "Headset edge smoothing"; Values = @("", "0", "1");
-           Names = @("Emulator default (on)", "Off", "On"); Help = "Smooths jagged edges in the image sent to the headset." }
+           Names = @("Emulator default (on)", "Off", "On"); Help = "Softens jagged edges after rendering. Turn off if the image looks blurry." }
     )
     $y = 12
     foreach ($option in $options) {
@@ -1289,13 +1275,19 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         $y += 61
     }
 
+    $outputTip = switch ($profile) {
+        "quality" { "Quality renders 2880 x 3240 per eye. Output scale changes the image sent to the headset." }
+        "balanced" { "Balanced renders 1920 x 2160 per eye. Output scale changes the image sent to the headset." }
+        "performance" { "Performance fixes output at 75% and limits MSAA to two samples." }
+        default { "Default lets the game choose its render size. Output scale applies to each dimension." }
+    }
+    $tips.SetToolTip($controls.vr_scale, $outputTip)
+    $tips.SetToolTip($controls.msaa, "This caps the samples the game can request. The game may use fewer.")
+    $tips.SetToolTip($controls.sharpen, "Choose Preset to follow changes to the graphics preset.")
     if ($supportsUSOptions) {
-        $controls.sparse_cache = Add-OptionToggle $pages.Graphics $pending "sparse_cache" `
-            "Reuse memory range checks (experimental)" "0" 256
-        $controls.mirror_color = Add-OptionToggle $pages.Graphics $pending "mirror_color" `
-            "Use mirror color processing in headset (experimental)" "0" 286
-        $controls.mirror_color.AccessibleDescription = "May brighten shadows. Disable to restore the original headset colors."
-        $controls.sparse_cache.AccessibleDescription = "Reduces CPU work on all presets. Turn off if graphics appear incorrect."
+        $controls.vk_driver_cache = Add-OptionToggle $pages.Graphics $pending "vk_driver_cache" "Reuse graphics cache" "1" 254
+        $controls.vk_driver_cache.AccessibleDescription = "Can reduce stutter when revisiting a scene after restarting."
+        Add-OptionText $pages.Graphics $controls.vk_driver_cache.AccessibleDescription 281 516 24
     }
 
     if ($profile -eq "performance") {
@@ -1325,12 +1317,36 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         Help = "Original uses the game's stereo depth. The other options set a fixed distance."
     } 156
 
-    $controls.pacing_diagnostics = Add-OptionToggle $pages.Headset $pending "pacing_diagnostics" "Log OpenXR frame cadence every 10 seconds" "0" 234
+    $advanced = $pages.Advanced
+    $controls.pacing_diagnostics = Add-OptionToggle $advanced $pending "pacing_diagnostics" "Log headset frame delivery every 10 seconds" "0" 10
+    Add-OptionText $advanced "Includes new, repeated and missing frames in the session summary." 38 516 24
+    $export = New-Object System.Windows.Forms.Button
+    $export.Text = "Export session summary"
+    $export.SetBounds(18, 66, 216, 32)
+    $export.Add_Click({
+        try {
+            Export-Session "$here\diagnostics"
+            [void](Show-Box "Share only $here\diagnostics\share.json. Other logs are private.")
+        } catch { [void](Show-Box $_.Exception.Message 'OK' 'Warning') }
+    })
+    $advanced.Controls.Add($export)
     if ($supportsUSOptions) {
-        $controls.early_gpu_submit = Add-OptionToggle $pages.Headset $pending "early_gpu_submit" `
-            "Send work to the GPU earlier (experimental)" "0" 268
-        $controls.early_gpu_submit.AccessibleDescription = "May improve frame pacing. Disable if stutters increase."
+        Add-OptionText $advanced "Experimental settings" 115 516 22
+        $experiments = @(
+            @("sparse_cache", "Reuse memory range checks", "May reduce CPU work outdoors. Turn off if objects appear incorrect."),
+            @("early_gpu_submit", "Send work to the GPU earlier", "May improve frame pacing. Turn off if stutter increases."),
+            @("mirror_color", "Use desktop mirror colors in the headset", "Brightens some shadows. Turn off if colors look washed out.")
+        )
+        $y = 138
+        foreach ($item in $experiments) {
+            $box = Add-OptionToggle $advanced $pending $item[0] $item[1] "0" $y
+            $box.AccessibleDescription = $item[2]
+            Add-OptionText $advanced $item[2] ($y + 26) 516 24
+            $controls[$item[0]] = $box
+            $y += 56
+        }
     }
+
     $windowsLanguage = Get-LanguageName ([System.Globalization.CultureInfo]::CurrentUICulture.Name)
     $controls.language = Add-OptionChoice $pages.Game $pending @{
         Key = "language"; Label = "Game language"; Default = "windows"; Values = @("windows") + $gameLanguages
@@ -1346,7 +1362,7 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         $loading.Width = 404
         $controls.enhanced_loading = $loading
         Add-LoadingGuide $pages.Game 432 ($menuY + 4)
-        Add-OptionText $pages.Game "Clear this option to restore the original loading screens and timing." ($menuY + 27) 516 24
+        Add-OptionText $pages.Game "Sharper dates, larger particles and shorter transitions." ($menuY + 27) 516 24
         if (-not $supportsLoading) {
             $loading.Checked = $false
             $loading.Text = "Enhanced loading screens (setup required)"
@@ -1363,40 +1379,18 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         }
         $menuY += 56
         if ($supportsRecital) {
-            $fix = Add-OptionToggle $pages.Game $pending "recital_fix" "Fix duplicate character in recital" "0" $menuY
-            $controls.recital_fix = $fix
-            if (-not (Test-RecitalOverlay $gameFolder)) {
-                $fix.Checked = $false
-                $fix.Text = "Fix duplicate character in recital (setup required)"
-                $fix.Add_CheckedChanged({
-                    if ($this.Checked -and -not $this.Tag) {
-                        if (Install-RecitalOverlay $form $gameFolder) {
-                            $this.Tag = $true
-                            $this.Text = "Fix duplicate character in recital"
-                        } else {
-                            $this.Checked = $false
-                        }
-                    }
-                })
-            }
+            $controls.recital_fix = Add-OptionToggle $pages.Game $pending "recital_fix" `
+                "Fix duplicate character in recital (61 MB on first use)" "1" $menuY
             $menuY += 34
         }
     }
     $controls.menu = Add-OptionToggle $pages.Game $pending "menu" "Show the launcher at startup" "1" $menuY
-    if ($supportsUSOptions) {
-        $cacheY = $menuY + 34
-        $controls.vk_driver_cache = Add-OptionToggle $pages.Game $pending "vk_driver_cache" `
-            "Reuse graphics cache" "1" $cacheY
-        $cacheHelp = "Can reduce graphics hitches when you revisit a scene after relaunching."
-        $controls.vk_driver_cache.AccessibleDescription = $cacheHelp
-        Add-OptionText $pages.Game $cacheHelp ($cacheY + 28) 516 32
-    }
 
     $view = Add-OptionChoice $pages["Desktop mirror"] $pending @{
         Key = "desktop_view"; Label = "View mode"; Default = (Get-DesktopView)
         Values = @("stereo", "spectator", "combined", "off")
         Names = @("Both eyes", "Single eye (spectator)", "Combined eyes (spectator)", "Off while in VR")
-        Help = "Off skips the mirror on headset frames. The desktop window stays open."
+        Help = "Off leaves the desktop window blank while the headset is active."
     } 12
     $crop = Add-OptionToggle $pages["Desktop mirror"] $pending "desktop_crop" "Crop top and bottom to fill the window" "0" 84
     $updateCrop = { $crop.Enabled = (Get-OptionValue $view) -in @("spectator", "combined") }
@@ -1409,6 +1403,10 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
     }
     $controls.desktop_view = $view
     $controls.desktop_crop = $crop
+    Add-OptionText $pages["Desktop mirror"] "Cropping is available in the two spectator modes." 112 516 24
+    if ($profile -eq "performance") {
+        Add-OptionText $pages["Desktop mirror"] "Performance turns the mirror off. Choose another preset to change it." 160 516 32
+    }
 
     Add-OptionText $form "Play saves your choices." 384 300 24
     $done = New-Object System.Windows.Forms.Button
@@ -1430,11 +1428,11 @@ function Show-Options([hashtable]$pending, [bool]$supportsLogoSkip = $false,
         if ((Show-Form $form) -ne [System.Windows.Forms.DialogResult]::OK) { return }
         foreach ($key in $controls.Keys) {
             $value = Get-OptionValue $controls[$key]
-            if ($value -ne $before[$key] -or ($key -in @("enhanced_loading", "recital_fix") -and $controls[$key].Tag)) {
+            if ($value -ne $before[$key] -or ($key -eq "enhanced_loading" -and $controls[$key].Tag)) {
                 $pending[$key] = $value
             }
         }
-    } finally { $form.Dispose() }
+    } finally { $tips.Dispose(); $form.Dispose() }
 }
 
 function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$supportsLoading = $false) {
@@ -1486,7 +1484,12 @@ function Show-Menu([hashtable]$info, [bool]$supportsLogoSkip = $false, [bool]$su
         $detail.Name = "presetDetail"
         $detail.SetBounds(24, 137, 274, 40)
         $form.Controls.Add($detail)
-        $descriptions = @("Uses the game's own render settings.", "200% render scale. A good starting point.", "300% render, 100% output. Try 75% output if GPU limited.", "200% render, 75% output, 2x MSAA limit. Mirror off in VR.")
+        $descriptions = @(
+            "Uses the game's original render resolution.",
+            "A sharper picture with moderate GPU load.",
+            "Sharpest image. Requires more GPU power.",
+            "Reduces GPU load. Turns off the desktop mirror in VR."
+        )
         $updateDetail = { $detail.Text = $descriptions[$graphics.SelectedIndex] }
         $graphics.Add_SelectedIndexChanged($updateDetail)
         & $updateDetail

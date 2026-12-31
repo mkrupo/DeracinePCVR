@@ -46,7 +46,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/tests/launcher-test.ps
 
 The Windows build runs these checks and `python -B tools/tests/loading_overlay_test.py` before compiling. For release validation, use a separate extraction of the exact ZIP for each game version. Start with packaged settings and a copy of the starting save. Verify launch, Continue, a new chapter save, normal quit and reload. Record the ZIP hash, build SHA and any overrides alongside the results. For mirror changes, check headset delivery with the mirror off and confirm desktop fallback.
 
-For the optional US 01.00 recital fix, run `python tools/tests/recital_overlay_test.py build/win-x64/pcvr-setup.exe GAME_FOLDER` with a clean game copy. The test uses a temporary output folder. Verify the launcher starts with the fix off, enables it after setup and restores the original scene when cleared. Check the stage on room entry and follow the character through the first movement.
+For the optional US 01.00 recital fix, run `python tools/tests/recital_overlay_test.py build/win-x64/pcvr-setup.exe GAME_FOLDER` with a clean game copy. The test uses a temporary output folder. Verify Play prepares the fix by default and clearing it restores the original scene. On US 01.01 check that no recital file is generated. Check the stage on room entry and follow the character through the first movement.
 
 ## Mapped range cache
 

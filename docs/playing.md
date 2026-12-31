@@ -20,13 +20,13 @@ Use **US CUSA11919 01.00** if available. US 01.01 needs a merged update and stil
 2. Extract the new ZIP separately. Copy the contents of the old home into the new `pc-vr/user/home/`. Copy any required system modules, fonts and previously generated `logo-overlay/` or `loading-overlay/` folders under `pc-vr/user/`. Leave the new launcher, configuration and caches in place.
 3. Select the same game and reapply your preferred options. Keep the old folder until you have checked **Continue**, quit normally and reloaded. Saves in separate folders do not sync.
 
-## Optional recital fix
+## Recital fix
 
-On US 01.00, select **Options → Game → Fix duplicate character in recital** and confirm setup. Choose **Done** and **Play** to save the preference. The fix is off by default. It hides an extra character model that can appear in the final scene. The scripted performance stays active.
+On a clean US 01.00 installation, **Play** automatically prepares a 61 MB file in `pc-vr/user/recital-overlay/` to hide a duplicate character in the final scene. The launcher verifies it on each launch. The game files and saves stay unchanged. Keep this generated file private.
 
-Setup reads a clean game copy and immediately saves about 61 MB in `pc-vr/user/recital-overlay/`. It leaves the game and saves unchanged. Clear the checkbox to restore the original scene. To reclaim the space, close the game and delete the generated folder. You can run setup again after updating.
+For the original scene, clear **Options → Game → Fix duplicate character in recital** and choose **Done → Play**. After quitting, you can delete the generated folder to reclaim space. Turning the option back on prepares the file again.
 
-If verification fails, the original scene remains active. Move the generated folder aside and retry setup using the original US 01.00 game without mods or updates. Keep the generated files private.
+If verification fails, the original scene remains active. Move the generated folder aside and retry with an unmodified US 01.00 copy. Other game versions skip this feature.
 
 ## Enhanced loading screens
 
@@ -71,13 +71,13 @@ The ZIP starts on **Default**. For a sharper image, try **Balanced** first. On e
 
 Performance uses Balanced’s render size, locks output to 75%, caps MSAA at two samples and switches the desktop mirror off during headset play. Returning to another preset restores your saved choices. The gain depends on the scene and hardware.
 
-**Use mirror color processing in headset** under **Options → Graphics** applies the desktop input color handling to the headset. The result can look brighter, especially in dark rooms. Leave this off for the familiar v0.3.1 appearance. This option does not change the game’s lighting or textures.
+**Use desktop mirror colors in the headset** under **Options → Advanced** applies the desktop input color handling to the headset. The result can look brighter, especially in dark rooms. Leave this off for the familiar v0.3.1 appearance. This option does not change the game’s lighting or textures.
 
-**Reuse memory range checks** in **Options → Graphics** is experimental and off by default. It works independently of the US graphics preset and keeps the original copy and locking rules. It remembers where a read fits without storing the game data. Disable it if you see rendering problems.
+**Reuse memory range checks** in **Options → Advanced** is experimental and off by default. It works independently of the US graphics preset and keeps the original copy and locking rules. It remembers where a read fits without storing the game data. Disable it if you see rendering problems.
 
-**Send work to the GPU earlier** in **Options → Headset** is an experimental US option. It lets the GPU start at a render pass boundary after 512 draws. It is off by default. Try it if motion feels uneven in a scene that runs close to 60 fps. Disable it if you notice extra stutters or rendering errors. The option takes effect at launch. `flushDraws` in the session summary records the selected threshold.
+**Send work to the GPU earlier** in **Options → Advanced** is an experimental US option. It lets the GPU start at a render pass boundary after 512 draws. It is off by default. Try it if motion feels uneven in a scene that runs close to 60 fps. Disable it if you notice extra stutters or rendering errors. The option takes effect at launch. `flushDraws` in the session summary records the selected threshold.
 
-**Log OpenXR frame cadence** in **Options → Headset** adds counts to `pc-vr/diagnostics/latest.json` after quitting. `xrFreshPerSecond` counts newly copied frames submitted per second over complete reports, including loading screens. `xrReused` counts submissions with the previous image. Empty submissions, failed frame ends and gaps in predicted display times are separate. `xrMinHz` and `xrMaxHz` summarize the OpenXR predicted display periods sampled at report boundaries. These can differ from the requested game rate. The headset compositor may generate additional frames. Very short sessions may have no complete report.
+**Log headset frame delivery every 10 seconds** in **Options → Advanced** adds counts to `pc-vr/diagnostics/latest.json` after quitting. `xrFreshPerSecond` counts newly copied frames submitted per second over complete reports, including loading screens. `xrReused` counts submissions with the previous image. Empty submissions, failed frame ends and gaps in predicted display times are separate. `xrMinHz` and `xrMaxHz` summarize the OpenXR predicted display periods sampled at report boundaries. These can differ from the requested game rate. The headset compositor may generate additional frames. Very short sessions may have no complete report.
 
 **Game MSAA limit** follows the preset by default. Quality allows up to eight samples, Balanced and Default up to four. Actual use depends on the game and GPU. A manual selection persists across Default, Balanced and Quality. Select **Preset** to restore automatic limits.
 
@@ -85,10 +85,12 @@ Quality sends **100%** of each rendered dimension with 0.2 sharpening. Balanced 
 
 | Options page | Settings |
 | --- | --- |
-| **Graphics** | Headset output scale, sharpening, edge smoothing, and the game’s MSAA limit. |
+| **Graphics** | Headset output scale, sharpening, edge smoothing, the game’s MSAA limit and graphics cache. The cache can reduce stutter on subsequent runs. |
 | **Headset** | Frame-rate cap, field of view, and loading-screen distance. Start with the 60 FPS cap. On Index, 120 Hz in SteamVR pairs evenly with it. Loading images appear at 9 m by default. **Original (game depth)** uses the game’s stereo images without a fixed panel distance. |
-| **Game** | Language, launcher startup, enhanced loading screens, graphics cache and optional opening-logo skip. The cache is on by default for both US versions. It saves when you quit normally and can reduce compilation hitches after relaunch. You can turn it off here. |
+| **Game** | Language, launcher startup, enhanced loading screens, recital fix and optional opening-logo skip. |
 | **Desktop mirror** | Stereo, spectator views, or **Off while in VR**. Off skips the mirror on headset frames. The desktop window remains available for fallback and quitting. |
+| **Backups** | Automatic checkpoints, manual backups and the backup folder. |
+| **Advanced** | Headset frame logging, session export and experimental performance and color options. |
 
 **Done** returns to the launcher. **Play** saves and applies changes. To restore a hidden launcher, set `menu=1` in `pc-vr/settings.txt`. [Set up the optional logo skip](windows-build.md#optional-opening-logo-skip)
 
@@ -113,7 +115,7 @@ Only one launcher per installation can run. When replacing settings or updating 
 the launcher keeps the previous file with a .previous suffix. To undo a change, close
 the game and launcher, preserve the current file, then copy the previous file back.
 
-**Export session summary** writes a limited report to `pc-vr/diagnostics/share.json`.
+**Options → Advanced → Export session summary** writes a limited report to `pc-vr/diagnostics/share.json`.
 Review it before sharing. Local crash directories contain private raw logs.
 A failed or interrupted session does not trigger a post-play checkpoint.
 
@@ -125,7 +127,7 @@ A failed or interrupted session does not trigger a post-play checkpoint.
 <details>
 <summary>Final scene (spoilers)</summary>
 
-Yuliya may appear twice, float or repeat an animation. This has been seen during a successful ending. To watch the credits, keep the right stick centered. Turning right sends the same Circle input used to skip. Wait for the voice line after the credits.
+If Yuliya appears twice or floats, check the [recital fix](#recital-fix). During the credits, a quick right turn should leave the movie playing. To skip with motion controllers, center the right stick and then hold it to the right for one second. Wait for the voice line after the credits.
 
 </details>
 

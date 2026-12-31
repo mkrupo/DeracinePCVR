@@ -353,30 +353,25 @@ foreach ($item in $setup.Controls) {
     Check "Setup fits $($item.Text)" $setup.ClientRectangle.Contains($item.Bounds) $true
 }
 $setup.Dispose()
-$script:recitalReady = $false
+$script:recitalReady = $true
 $script:recitalCalls = 0
-function Test-RecitalOverlay([string]$folder) { return $script:recitalReady }
-function Install-RecitalOverlay($owner, [string]$folder) {
+function Initialize-RecitalOverlay([string]$folder) {
     $script:recitalCalls++
-    $script:recitalReady = $script:recitalCalls -gt 1
     return $script:recitalReady
 }
-$env:SHADPS4_DERACINE_RECITAL = "1"
 Set-RecitalOverlay $true $base
-Check "Recital fix defaults off and clears inherited overrides" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
-$settings["recital_fix"] = "1"
+Check "Default setup enables a verified recital fix" $env:SHADPS4_DERACINE_RECITAL "1"
+$script:recitalReady = $false
 Set-RecitalOverlay $true $base
-Check "Missing fix falls back to original scene" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
+Check "Setup failure clears stale state" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
 $script:recitalReady = $true
-Set-RecitalOverlay $true $base
-Check "Prepared and selected fix enables the overlay" $env:SHADPS4_DERACINE_RECITAL "1"
 Set-RecitalOverlay $false $base
 Check "Switching versions disables the overlay" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
 $settings["recital_fix"] = "0"
 Set-RecitalOverlay $true $base
 Check "Unchecking the fix restores the original scene" ([bool]$env:SHADPS4_DERACINE_RECITAL) $false
+Check "Unsupported and disabled modes bypass setup" $script:recitalCalls 2
 $settings.Remove("recital_fix")
-$script:recitalReady = $false
 $script:setupCalls = 0
 function Install-LoadingOverlay($owner, [string]$folder) {
     $script:setupCalls++
@@ -397,7 +392,7 @@ function Show-Form($form) {
         Check "The startup screen keeps the logo checkbox in Options" ($null -eq $form.Controls["skip_intro"]) $true
         if ($script:visitOptions) {
             $graphics.SelectedIndex = 2
-            Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "300% render, 100% output. Try 75% output if GPU limited."
+            Check "Preset help updates when switching to Quality" $form.Controls["presetDetail"].Text "Sharpest image. Requires more GPU power."
             Show-Options $pending $supportsLogoSkip "quality" $supportsRenderProfiles $supportsLoading ($info.APP_VER -eq "01.00")
         }
         if ($script:cancelPlay) { return [System.Windows.Forms.DialogResult]::Cancel }
@@ -406,7 +401,7 @@ function Show-Form($form) {
 
     Check "Options opens its own dialog" $form.Name "options"
     $tabs = $form.Controls | Where-Object { $_ -is [System.Windows.Forms.TabControl] }
-    Check "Options groups controls by task" (($tabs.TabPages | ForEach-Object Text) -join ", ") "Graphics, Headset, Game, Desktop mirror, Backups"
+    Check "Options groups controls by task" (($tabs.TabPages | ForEach-Object Text) -join ", ") "Graphics, Headset, Game, Desktop mirror, Backups, Advanced"
     foreach ($page in $tabs.TabPages) {
         foreach ($control in $page.Controls) {
             Check "$($page.Text) fits $($control.Name) $($control.Text)" ($control.Right -lt $tabs.Width -and $control.Bottom -lt ($tabs.Height - 24)) $true
@@ -424,14 +419,9 @@ function Show-Form($form) {
     $fix = @($form.Controls.Find("recital_fix", $true))
     Check "Only US 01.00 offers the recital fix" ($fix.Length -eq 1) ($supportsUSOptions -and $supportsRecital)
     if ($fix.Length) {
-        Check "Recital fix starts unchecked" $fix[0].Checked $false
-        $fix[0].Checked = $true
-        Check "Declining recital setup restores checkbox" $fix[0].Checked $false
-        $fix[0].Checked = $true
-        Check "Successful recital setup enables checkbox" $fix[0].Checked $true
+        Check "Recital fix is checked by default" $fix[0].Checked $true
         $fix[0].Checked = $false
-        $fix[0].Checked = $true
-        Check "Rechecking reuses the prepared file" $script:recitalCalls 2
+        Check "Changing the option does not run setup" $script:recitalCalls 2
     }
     $loading = @($form.Controls.Find("enhanced_loading", $true))
     Check "Supported US games link the guide" ($form.Controls.Find("loadingGuide", $true).Length -eq 1) $supportsUSOptions
@@ -461,7 +451,7 @@ function Show-Form($form) {
         $tabs.PerformLayout()
         $page = $tabs.SelectedTab
         $cadence = $page.Controls.Find('pacing_diagnostics', $true)[0]
-        Check "Headset tab selected" $page.Text "Headset"
+        Check "Advanced tab selected" $page.Text "Advanced"
         Check "Early submission fits the page" $page.ClientRectangle.Contains($early[0].Bounds) $true
         Check "Cadence and submission controls are separate" ($cadence.Bottom -lt $early[0].Top) $true
     }
@@ -475,6 +465,11 @@ function Show-Form($form) {
     Check "Only supported games offer memory range reuse" ($sparse.Length -eq 1) $supportsUSOptions
     $driverCache = @($form.Controls.Find("vk_driver_cache", $true))
     Check "The supported game exposes the driver cache option" ($driverCache.Length -eq 1) $supportsUSOptions
+    if ($supportsUSOptions) {
+        Check "Cache sits with graphics options" $driverCache[0].Parent.Text "Graphics"
+        Check "Color experiment sits with advanced options" $color[0].Parent.Text "Advanced"
+        Check "Memory experiment sits with advanced options" $sparse[0].Parent.Text "Advanced"
+    }
     Check "Options offers four desktop modes" $view.Items.Count 4
     Check "Options names the off mode" $view.Items[3] "Off while in VR"
     $autoScale = if ($profile -eq "default") { "Automatic (game or configured size)" } elseif ($profile -eq "quality") { "Preset (100%)" } else { "Preset (75%)" }
