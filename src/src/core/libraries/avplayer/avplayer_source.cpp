@@ -308,7 +308,7 @@ bool AvPlayerSource::Start() {
     }
     if (m_staff_roll) {
         m_credits.Start();
-        LOG_INFO(Core, "Déraciné credits started. Hold the right stick right for one second to skip.");
+        LOG_INFO(Core, "Déraciné credits started. Press A or B on the right controller to skip.");
     }
     m_demuxer_thread.Run([this](std::stop_token stop) { this->DemuxerThread(stop); });
     m_video_decoder_thread.Run([this](std::stop_token stop) { this->VideoDecoderThread(stop); });

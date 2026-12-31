@@ -1,7 +1,7 @@
 ## v0.4.1 candidate
 
 - **Recital fix.** On clean US 01.00 copies the launcher prepares a local 61 MB file on first play to hide the extra character. [Restore the original scene](playing.md#recital-fix) under **Options → Game**.
-- **Credits controls.** Quick right-stick turns no longer request a skip during the credits on supported US builds. Center the stick, then hold it right for one second to skip.
+- **Credits controls.** On supported US builds, press A or B on the right controller to skip the credits. Turning the stick cannot skip them. Holding the stick down no longer triggers a diagnostic capture by default.
 - **Launcher.** Presets describe image quality and GPU cost. Graphics now includes the cache setting. Diagnostics and experimental settings are together under **Advanced**. Existing preferences still apply.
 
 [First-time setup](playing.md) · [Update and keep saves](playing.md#update-from-an-earlier-release)

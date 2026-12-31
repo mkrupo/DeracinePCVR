@@ -127,7 +127,7 @@ A failed or interrupted session does not trigger a post-play checkpoint.
 <details>
 <summary>Final scene (spoilers)</summary>
 
-If Yuliya appears twice or floats, check the [recital fix](#recital-fix). During the credits, a quick right turn should leave the movie playing. To skip with motion controllers, center the right stick and then hold it to the right for one second. Wait for the voice line after the credits.
+If Yuliya appears twice or floats, check the [recital fix](#recital-fix). During the credits, press **A or B on the right controller** to skip. The stick no longer sends the skip command. Wait for the voice line after the credits.
 
 </details>
 

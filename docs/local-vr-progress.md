@@ -13,7 +13,9 @@ US CUSA11919, RTX 4080, NVIDIA 621.47. Separate save copies, Quality, 100% reque
 3. US 01.00, two 900-input startup checks. Explicit opt-out created no file. An invalid existing file remained intact. Neither run loaded the fix.
 4. US 01.00, recital probe, 3,500 Continue inputs followed by 8,850 recorded headset inputs with recentering at 4,112. The game opened `StaffRoll_NA.mp4` and logged activation of the credits guard. The movie was visible at frames 11,900 and 12,300. The replay ended at 12,350.
 
-All five runs exited normally with verified starting backups and unchanged saves. Desktop replay uses recorded Move buttons, bypassing live stick mapping. Test a brief right flick and an intentional hold in a headset before release.
+All five runs exited normally with verified starting backups and unchanged saves. Desktop replay uses recorded Move buttons, bypassing live stick mapping.
+
+On Index, US 01.01 with the copied pre-finale save reached the credits. The player saw the duplicate as expected without the 01.00 fix. Quick turns preserved playback and a sustained right tilt skipped the movie. Two stick clicks triggered GPU captures followed by 1,258 and 1,687 ms frame waits. The next revision moves skip to right A or B and requires `SHADPS4_XR_R3_DUMP=1` for the diagnostic shortcut. The new mapping still needs a headset check.
 
 ## December 31, 2026 — optional recital fix (spoilers)
 

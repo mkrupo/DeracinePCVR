@@ -2,7 +2,6 @@
 #pragma once
 
 #include <atomic>
-#include <optional>
 #include <string_view>
 
 namespace Input {
@@ -52,36 +51,32 @@ private:
     bool registered{};
 };
 
-// The right stick also emits Move Circle. Keep the independent snap turn immediate.
-// During credits require a fresh push from neutral and a continuous one-second hold.
+// Remap only the right Move face buttons while the credits movie is playing.
+// Require a release across either transition so a held action cannot carry over.
 class CreditsSkip {
 public:
-    bool Circle(bool credits, float x, double now) {
-        if (!credits) {
-            Reset();
-            return x > 0.5f;
+    static constexpr unsigned Circle = 1u << 5;
+    static constexpr unsigned Interact = (1u << 7) | (1u << 4);
+
+    unsigned Buttons(bool credits, float stick_x, bool a, bool b) {
+        if (credits != in_credits) {
+            in_credits = credits;
+            wait_for_release = true;
         }
-        if (now < last || now - last > 0.25) Reset();
-        last = now;
-        if (x < 0.35f && x > -0.35f) armed = true;
-        if (!armed || !(x > 0.5f)) {
-            since.reset();
-            return false;
-        }
-        if (!since) since = now;
-        return now - *since >= 1.0;
+        if (!a && !b) wait_for_release = false;
+        const bool press = (a || b) && !wait_for_release;
+        if (credits) return press ? Circle : 0u;
+        return (stick_x > 0.5f ? Circle : 0u) | (press ? Interact : 0u);
     }
 
     void Reset() {
-        since.reset();
-        armed = false;
-        last = 0;
+        in_credits = false;
+        wait_for_release = false;
     }
 
 private:
-    std::optional<double> since;
-    bool armed{};
-    double last{};
+    bool in_credits{};
+    bool wait_for_release{};
 };
 
 } // namespace Input

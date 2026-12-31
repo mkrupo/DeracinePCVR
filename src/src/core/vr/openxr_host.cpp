@@ -1339,7 +1339,7 @@ struct OpenXrHost::Impl {
         view_reset_held = view_reset;
         // Live shortcuts while playing in the HMD:
         // 1) Hold Left Stick click (L3 alone) for 0.7s -> swap Left/Right VR hands on the fly.
-        // 2) Hold Right Stick click (R3 alone) for 0.7s -> dump GPU render targets & draw trace to user/rt_dump.
+        // 2) With SHADPS4_XR_R3_DUMP enabled, hold Right Stick click (R3 alone) for 0.7s -> dump GPU render targets & draw trace to user/rt_dump.
         {
             static double l3_hold_start = 0.0;
             static bool l3_triggered = false;
@@ -1369,7 +1369,8 @@ struct OpenXrHost::Impl {
 
             static double r3_hold_start = 0.0;
             static bool r3_triggered = false;
-            if (right_stick_in && !left_stick_in) {
+            static const bool allow_dump = EnvFlag("SHADPS4_XR_R3_DUMP", false);
+            if (allow_dump && right_stick_in && !left_stick_in) {
                 if (r3_hold_start == 0.0) {
                     r3_hold_start = seconds;
                 } else if (!r3_triggered && (seconds - r3_hold_start) >= 0.7) {
@@ -1603,11 +1604,9 @@ struct OpenXrHost::Impl {
         const u8 right_move_trigger = static_cast<u8>(std::clamp(right_grab * 255.0f, 0.0f, 255.0f));
         if (right_grab > 0.25f) right_move_buttons |= (1 << 1); // Trigger digital click (Grab)
         if (right_trigger > 0.25f || (move.y > 0.5f && !view_reset)) right_move_buttons |= (1 << 2); // Move button (Teleport / Move)
-        if (square || cross) right_move_buttons |= (1 << 7) | (1 << 4); // Square + Triangle (Quest B or A -> Info / Interact)
         if (finger.x < -0.5f) right_move_buttons |= (1 << 6); // Cross (Right stick left -> Turn left)
-        if (credits_skip.Circle(Input::CreditsPlayback::Active(), finger.x, seconds)) {
-            right_move_buttons |= (1 << 5); // Move Circle
-        }
+        right_move_buttons |= credits_skip.Buttons(Input::CreditsPlayback::Active(), finger.x,
+                                                   cross, square);
 
         [[maybe_unused]] static const bool swap_hands_env = [] {
             const char* val = std::getenv("SHADPS4_SWAP_HANDS");

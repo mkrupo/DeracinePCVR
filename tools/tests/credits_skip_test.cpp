@@ -22,18 +22,20 @@ int main() {
     assert(!CreditsPlayback::Active());
 
     Input::CreditsSkip skip;
-    assert(skip.Circle(false, 0.51f, 0));
-    assert(!skip.Circle(false, 0.5f, 0));
-    for (int i = 0; i < 120; ++i) assert(!skip.Circle(true, 1, i / 60.0));
-    // Repeated turns, including the seven-frame right flick from the Index recording.
-    for (int i = 120; i < 240; ++i) assert(!skip.Circle(true, i % 8 ? 1 : 0, i / 60.0));
-    assert(!skip.Circle(true, 0, 4));
-    for (int i = 0; i < 60; ++i) assert(!skip.Circle(true, 1, 4.1 + i / 60.0));
-    assert(skip.Circle(true, 1, 5.1));
-    assert(!skip.Circle(true, 0, 5.2));
-    assert(!skip.Circle(true, 1, 5.3));
-    assert(!skip.Circle(true, 1, 7)); // lost focus or controller tracking
+    using Skip = Input::CreditsSkip;
+    assert(skip.Buttons(false, 0.51f, true, false) == (Skip::Circle | Skip::Interact));
+    assert(skip.Buttons(false, 0.5f, false, false) == 0);
+    assert(skip.Buttons(false, 0, false, true) == Skip::Interact);
+    assert(skip.Buttons(true, 0, false, true) == 0); // carried into credits
+    for (int i = 0; i < 180; ++i) {
+        assert(skip.Buttons(true, i < 60 ? 0 : 1, false, false) == 0);
+    }
+    assert(skip.Buttons(true, 0, true, false) == Skip::Circle);
+    assert(skip.Buttons(true, 0, false, false) == 0);
+    assert(skip.Buttons(true, 1, false, true) == Skip::Circle);
+    assert(skip.Buttons(false, 0, false, true) == 0); // no interaction on exit
+    assert(skip.Buttons(false, 0, false, false) == 0);
+    assert(skip.Buttons(false, 0, true, false) == Skip::Interact);
     skip.Reset();
-    assert(!skip.Circle(true, 1, 7.1));
-    assert(skip.Circle(false, 1, 7.2));
+    assert(skip.Buttons(true, 0, true, true) == 0);
 }
