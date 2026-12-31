@@ -61,6 +61,11 @@ def main():
     subprocess.run([str(powershell), '-NoProfile', '-NonInteractive', '-STA',
                     '-ExecutionPolicy', 'Bypass', '-File', str(ROOT / 'tools/tests/launcher-test.ps1')],
                    check=True, env=env)
+    skip_test = BUILD / 'credits-skip-test.exe'
+    subprocess.run(['cl.exe', '/nologo', '/std:c++20', '/EHsc', '/I' + str(ROOT / 'src/src'),
+                    str(ROOT / 'tools/tests/credits_skip_test.cpp'), '/Fe:' + str(skip_test)],
+                   cwd=BUILD, check=True, env=env)
+    subprocess.run([str(skip_test)], check=True, env=env)
     subprocess.run([sys.executable, str(ROOT / 'tools' / 'fetch-submodules.py')], check=True, env=env)
     subprocess.run(['cmake', '-G', 'Ninja', '-B', str(BUILD), '-S', str(ROOT / 'src'),
                     *[f'-D{k}={v}' for k, v in OPTIONS.items()]], check=True, env=env)

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
+#include "common/elf_info.h"
+#include "core/deracine_render_profile.h"
 #include "common/singleton.h"
 #include "common/thread.h"
 #include "core/file_sys/fs.h"
@@ -64,6 +66,9 @@ bool AvPlayerSource::Init(const AvPlayerInitData& init_data, std::string_view pa
         }
     }
     m_avformat_context = AVFormatContextPtr(context, &ReleaseAVFormatContext);
+    const auto& title = Common::ElfInfo::Instance();
+    m_staff_roll = Core::KnownTitle::SupportsDeracinePcvrFeatures(title.GameSerial(), title.AppVer()) &&
+                   Input::CreditsPlayback::IsStaffRoll(path);
     return true;
 }
 
@@ -301,6 +306,10 @@ bool AvPlayerSource::Start() {
             m_audio_buffers.Push(GuestBuffer(m_memory_replacement, 0x100, size, false));
         }
     }
+    if (m_staff_roll) {
+        m_credits.Start();
+        LOG_INFO(Core, "Déraciné credits started. Hold the right stick right for one second to skip.");
+    }
     m_demuxer_thread.Run([this](std::stop_token stop) { this->DemuxerThread(stop); });
     m_video_decoder_thread.Run([this](std::stop_token stop) { this->VideoDecoderThread(stop); });
     m_audio_decoder_thread.Run([this](std::stop_token stop) { this->AudioDecoderThread(stop); });
@@ -311,6 +320,7 @@ bool AvPlayerSource::Start() {
 bool AvPlayerSource::Stop() {
     std::unique_lock lock(m_state_mutex);
 
+    m_credits.Stop();
     if (!HasRunningThreads()) {
         LOG_WARNING(Lib_AvPlayer, "Could not stop playback: already stopped.");
         return false;

@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "common/assert.h"
+#include "input/credits_skip.h"
 #include "core/libraries/avplayer/avplayer.h"
 #include "core/libraries/avplayer/avplayer_common.h"
 #include "core/libraries/avplayer/avplayer_data_streamer.h"
@@ -193,6 +194,8 @@ private:
 
     AvPlayerStateCallback& m_state;
     bool m_use_vdec2 = false;
+    bool m_staff_roll = false;
+    Input::CreditsPlayback m_credits;
 
     AvPlayerMemAllocator m_memory_replacement{};
     u32 m_max_num_video_framebuffers{};

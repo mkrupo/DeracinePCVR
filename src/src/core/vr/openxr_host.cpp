@@ -32,6 +32,7 @@
 #include "common/thread.h"
 #include "core/vr/openxr_host.h"
 #include "input/controller.h"
+#include "input/credits_skip.h"
 #include "input/pad_source.h"
 #include "input/scripted_input.h"
 #include "input/pad_gestures.h"
@@ -505,6 +506,7 @@ struct OpenXrHost::Impl {
     Input::StickFinger stick_finger;
     Input::PadGestures gestures;
     Input::ViewTurn view_turn;
+    Input::CreditsSkip credits_skip;
     bool blowing{};
     std::atomic<u32> rumble_wanted{};
     u32 rumble_applied{};
@@ -1097,6 +1099,7 @@ struct OpenXrHost::Impl {
         stick_finger.Reset();
         gestures.Reset();
         view_turn.Reset();
+        credits_skip.Reset();
         if (blowing) {
             blowing = false;
             Input::SetBlowing(false);
@@ -1602,7 +1605,9 @@ struct OpenXrHost::Impl {
         if (right_trigger > 0.25f || (move.y > 0.5f && !view_reset)) right_move_buttons |= (1 << 2); // Move button (Teleport / Move)
         if (square || cross) right_move_buttons |= (1 << 7) | (1 << 4); // Square + Triangle (Quest B or A -> Info / Interact)
         if (finger.x < -0.5f) right_move_buttons |= (1 << 6); // Cross (Right stick left -> Turn left)
-        if (finger.x > 0.5f) right_move_buttons |= (1 << 5); // Circle (Right stick right -> Turn right)
+        if (credits_skip.Circle(Input::CreditsPlayback::Active(), finger.x, seconds)) {
+            right_move_buttons |= (1 << 5); // Move Circle
+        }
 
         [[maybe_unused]] static const bool swap_hands_env = [] {
             const char* val = std::getenv("SHADPS4_SWAP_HANDS");
