@@ -1,28 +1,40 @@
 # Déraciné PCVR
 
-Déraciné PCVR adapts FromSoftware’s PlayStation VR title for Windows, OpenXR headsets and two motion controllers. This fork adds higher-resolution rendering, performance and stability fixes, and a Windows launcher.
+Play FromSoftware’s PlayStation VR adventure on Windows with an OpenXR headset and two motion controllers.
 
-[Download the latest Windows release](https://github.com/mkrupo/DeracinePCVR/releases/latest) · [Installation](docs/playing.md) · [Update an existing installation](docs/playing.md#update-from-an-earlier-release) · [Controls](docs/playing.md#controls)
+[**Download for Windows**](https://github.com/mkrupo/DeracinePCVR/releases/latest) · [Upgrade and keep your saves](docs/playing.md#update-from-an-earlier-release) · [Controls](docs/playing.md#controls) · [Known issues](docs/playing.md#known-issues)
 
-**v0.4.0** adds [save protection, full-resolution Quality output and optional performance controls](docs/playing.md#changes-in-v040). A Valve Index player completed the US 01.00 campaign across development builds, including credits and return to the title screen on RC1. [Test coverage and remaining visual issues](docs/release-notes.md#test-coverage-and-limitations)
+![Inside the school in Déraciné VR](docs/screenshots/deracine_vr_gameplay.jpg)
 
-![Déraciné PCVR gameplay](docs/screenshots/deracine_vr_gameplay.jpg)
+## What this fork adds
+
+- A Windows launcher with graphics presets, headset controls and [shorter loading screens](docs/playing.md#enhanced-loading-screens).
+- Higher rendering resolutions with adjustable headset output, sharpening and anti-aliasing.
+- [Automatic save backups](docs/playing.md#checkpoints-and-diagnostics) and protection against launching the same installation twice.
 
 ## Getting started
 
-1. Extract the Windows ZIP into a new folder. Place your complete game dump in `games/`, either as an extracted folder containing `eboot.bin` or as a base-game PKG.
-2. Start the OpenXR runtime and run **Play Deracine VR.bat**. Select a graphics preset and click **Play**. **Default** retains the game’s render settings. **Balanced** is recommended for higher resolution. **Quality** increases GPU demand.
+You’ll need 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM and your own PS4 dump of Déraciné. **No game files are included.** The US edition (CUSA11919, 01.00) has the most testing. [Other versions and setup details](docs/playing.md)
 
-**Optional loading enhancements** are available under **Options → Game**. The launcher can prepare them directly from the selected game after confirmation. The Windows package includes the setup tool. No separate software or download is required for this step. [Setup and restoration](docs/playing.md#enhanced-loading-screens)
+1. Extract the Windows ZIP into a new folder. Put your extracted game folder containing `eboot.bin` or your base-game PKG in `games/`.
+2. Connect your headset and controllers. Make SteamVR, Virtual Desktop (VDXR) or Meta Quest Link your active OpenXR runtime.
+3. Run **Play Deracine VR.bat**, choose **Balanced** and click **Play**. Press both thumbsticks together to recenter.
 
-**Compatibility** · US CUSA11919 01.00 or 01.01. For 01.01, merge the update into a complete copy. Saving and reloading a newly completed chapter on 01.01 remains unverified. EU CUSA11747 has not been tested. [Presets and output resolutions](docs/playing.md#presets-and-options)
+## Choose a preset
 
-## Contributing
+| Preset | When to use it |
+| --- | --- |
+| Default | Keep the game’s own render resolution. This is the initial setting. |
+| **Balanced** | Recommended starting point for a sharper image. |
+| Quality | Try the highest resolution and 100% headset output if you have GPU headroom. |
+| Performance | Try lower anti-aliasing and no desktop mirror if Balanced stutters. Experimental. |
 
-[Report an issue](https://github.com/mkrupo/DeracinePCVR/issues) or submit a pull request against `vr-improvements`. The `main` branch tracks stable releases. The [contribution guide](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/CONTRIBUTING.md) covers development, manual verification and reproducible performance comparisons.
+[Compare settings](docs/playing.md#presets-and-options) · [Release notes](docs/release-notes.md)
 
-## Project
+## Help improve the game
 
-[Build and verification](docs/windows-build.md) · [v0.3.1 development workflow](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/AGENTS.md) · [v0.3.1 test evidence](https://github.com/mkrupo/DeracinePCVR/blob/v0.3.1/docs/local-vr-progress.md) · [License and credits](THIRD-PARTY-NOTICES.md)
+[Report a problem](https://github.com/mkrupo/DeracinePCVR/issues) with your game version, headset, runtime, GPU, preset and steps to reproduce it. Please keep game files and saves private.
 
-This fork builds on [Stefan’s Déraciné adaptation](https://github.com/stefan0704/DeracinePCVR), [bigmak94’s AstroQuest OpenXR bridge](https://github.com/bigmak94/AstroQuest) and [shadPS4](https://github.com/shadps4-emu/shadPS4).
+[What to test next](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Windows build guide](docs/windows-build.md)
+
+This fork builds on [Stefan’s Déraciné adaptation](https://github.com/stefan0704/DeracinePCVR), [bigmak94’s AstroQuest OpenXR bridge](https://github.com/bigmak94/AstroQuest) and [shadPS4](https://github.com/shadps4-emu/shadPS4). [License and credits](THIRD-PARTY-NOTICES.md)

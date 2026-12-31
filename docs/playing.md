@@ -8,24 +8,11 @@ Use 64-bit Windows 10 or 11, a Vulkan 1.3 GPU, 16 GB of RAM, and an OpenXR heads
 4. Start your headset and make its runtime active for OpenXR. Use SteamVR for Index or Vive, VDXR for Virtual Desktop, or the Meta Quest Link runtime for Link.
 5. Run `Play Deracine VR.bat`, choose a preset, and click **Play**.
 
-## Changes in v0.4.0
+## Game versions
 
-Check the source revision in
-`build-info.json` when reporting results.
+Use **US CUSA11919 01.00** if available. US 01.01 needs a merged update and still needs a chapter save and reload check. EU CUSA11747 is untested. Keep different versions in separate folders.
 
-| Change since v0.3.1 | Starting setting | What to expect |
-| --- | --- | --- |
-| [Automatic save backups](#checkpoints-and-diagnostics) | On | Verified local ZIPs before play and after a normal exit when saves are present. Keep a separate backup before upgrading. |
-| Launcher protection | On | One session per installation, recovery copies for settings and a local session report. |
-| [Reuse memory range checks](#presets-and-options) | Off | Small CPU savings in a demanding outdoor view on one PC. Little change in a classroom. |
-| Send work to the GPU earlier | Off | Reduced one part of the rendering delay in desktop tests. No consistent frame rate increase. |
-| Performance preset | Optional | Lower sampling and mirror costs. Start with Default or Balanced if unsure. |
-| Mirror color processing in headset | Off | Optional brighter appearance. Turn it off if shadows look washed out or tinted. |
-| OpenXR cadence logging | Off | Counts new and repeated images. A 144 Hz headset can show the same game frame several times. |
-
-For a useful comparison, keep the same save, viewpoint, headset refresh
-rate and output scale. Change one option per launch. Check both eyes,
-hand alignment and movement before comparing frame counts.
+[Controls](#controls) · [Graphics settings](#presets-and-options) · [Known issues](#known-issues) · [Save backups](#checkpoints-and-diagnostics)
 
 ## Update from an earlier release
 
@@ -67,12 +54,12 @@ If the hands appear reversed, hold down the left thumbstick alone for about 0.7 
 
 The ZIP starts on **Default**. For a sharper image, try **Balanced** first. On either supported US version, the preset controls the game’s render size. **Options → Graphics → Headset output scale** controls the image sent to OpenXR.
 
-| Preset | Game render size per eye | OpenXR size per eye with preset output |
-| --- | --- | --- |
-| Default | Chosen by the game, e.g. 1248 × 1404 | Automatic, e.g. 2160 × 2432 with the ZIP’s configured width of 2160 |
-| Balanced | 1920 × 2160 | 1440 × 1632 |
-| Quality | 2880 × 3240 | 2880 × 3248 |
-| Performance (experimental) | 1920 × 2160 | 1440 × 1632 |
+| Preset | Game per eye | OpenXR per eye | Output | Sharpening | MSAA cap |
+| --- | --- | --- | --- | --- | --- |
+| Default | Chosen by the game, e.g. 1248 × 1404 | Automatic, e.g. 2160 × 2432 with the ZIP’s configured width of 2160 | Auto | 0.35 | 4× |
+| Balanced | 1920 × 2160 | 1440 × 1632 | 75% | 0.35 | 4× |
+| Quality | 2880 × 3240 | 2880 × 3248 | 100% | 0.2 | 8× |
+| Performance (experimental) | 1920 × 2160 | 1440 × 1632 | 75% | 0.35 | 2× |
 
 Performance uses Balanced’s render size, locks output to 75%, caps MSAA at two samples and switches the desktop mirror off during headset play. Returning to another preset restores your saved choices. The gain depends on the scene and hardware.
 
@@ -121,3 +108,36 @@ the game and launcher, preserve the current file, then copy the previous file ba
 **Export session summary** writes a limited report to `pc-vr/diagnostics/share.json`.
 Review it before sharing. Local crash directories contain private raw logs.
 A failed or interrupted session does not trigger a post-play checkpoint.
+
+## Known issues
+
+- **School lighting** can change abruptly across a hallway, especially on distant floors. The headset color option changes the whole image. Leave it off if rooms look washed out or tinted.
+- **Outdoor scenes** can slow down even on fast GPUs. Try Balanced or Performance. Lower resolution may have little effect when the CPU limits the frame rate.
+
+<details>
+<summary>Final scene (spoilers)</summary>
+
+Yuliya may appear twice, float or repeat an animation. This has been seen during a successful ending. Let the credits and following voice line finish.
+
+</details>
+
+[Report a problem](https://github.com/mkrupo/DeracinePCVR/issues) with the room and viewing direction. Mention whether the issue appears in one eye, both eyes or the desktop mirror.
+
+## Changes in v0.4.0
+
+Check the source revision in
+`build-info.json` when reporting results.
+
+| Change since v0.3.1 | Starting setting | What to expect |
+| --- | --- | --- |
+| [Automatic save backups](#checkpoints-and-diagnostics) | On | Verified local ZIPs before play and after a normal exit when saves are present. Keep a separate backup before upgrading. |
+| Launcher protection | On | One session per installation, recovery copies for settings and a local session report. |
+| [Reuse memory range checks](#presets-and-options) | Off | Small CPU savings in a demanding outdoor view on one PC. Little change in a classroom. |
+| Send work to the GPU earlier | Off | Reduced one part of the rendering delay in desktop tests. No consistent frame rate increase. |
+| Performance preset | Optional | Lower sampling and mirror costs. Start with Default or Balanced if unsure. |
+| Mirror color processing in headset | Off | Optional brighter appearance. Turn it off if shadows look washed out or tinted. |
+| OpenXR cadence logging | Off | Counts new and repeated images. A 144 Hz headset can show the same game frame several times. |
+
+For a useful comparison, keep the same save, viewpoint, headset refresh
+rate and output scale. Change one option per launch. Check both eyes,
+hand alignment and movement before comparing frame counts.
