@@ -2,6 +2,10 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 31, 2026 — v0.4.1 release checks
+
+Local Windows RC2 at `dc5cb6f` passed the launcher and credits input tests. The ZIP and extracted executables matched their recorded hashes. The Linux input test also passed. A/B replaces the RC1 hold gesture. Physical verification below covers RC1 and the earlier integrated recital build. The release tree differs from RC2 only in documentation.
+
 ## December 31, 2026 — v0.4.1 candidate
 
 Windows x64, unpublished RC1 at `1b2f401`, SHA-256 `bfc3e6810cd692ad51439d024e2f6454591f9e1c1aef9c980e8aa36bf0ee2a94`. Checked the archive, executable and setup helper against their recorded hashes. The launcher passed 665 checks. Inspected the main menu and six tabs at one Windows display scale. The C++ credits test passed on Windows and Linux, including a stick already held when playback starts, repeated seven-frame flicks, a one-second hold and a tracking gap.

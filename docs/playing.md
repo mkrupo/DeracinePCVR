@@ -133,6 +133,10 @@ If Yuliya appears twice or floats, check the [recital fix](#recital-fix). During
 
 [Report a problem](https://github.com/mkrupo/DeracinePCVR/issues) with the room and viewing direction. Mention whether the issue appears in one eye, both eyes or the desktop mirror.
 
+## Changes in v0.4.1
+
+See the [release notes](release-notes.md) for the recital correction, credits controls and launcher changes.
+
 ## Changes in v0.4.0
 
 Check the source revision in
