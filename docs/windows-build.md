@@ -75,3 +75,17 @@ The generator checks the original widget assets and writes the overlay to `pc-vr
 On US 01.00 and 01.01 the launcher enables the Vulkan driver cache by default. To test a suspected cache problem, turn off **Options → Game → Reuse graphics cache** and retry. To start fresh, close the game and move the matching `pc-vr/user/vk-driver-cache-CUSA11919-*.bin` file to a backup location. Its name includes the game version, source revision, GPU vendor and device IDs, and driver version. Re-enable the option and quit normally to save a new cache.
 
 The older serialized pipeline cache lives under `pc-vr/user/cache/CUSA11919/`. The launcher disables its preload. Leave that folder, settings and saves in place when troubleshooting the driver cache.
+
+### Windows movie decoder check
+
+The pinned ffmpeg-core Windows archive contains FFmpeg 8.1.2 libraries and the
+repository at that revision carries older headers. The Windows build fetches
+[the matching upstream source](https://github.com/FFmpeg/FFmpeg/commit/38b88335f99e76ed89ff3c93f877fdefce736c13)
+for headers and uses ffmpeg-core's generated platform configuration. Keep the
+pins together when upgrading. The build runs `pcvr-movie-check.exe` without
+arguments to compare five version numbers. A mismatch fails the build.
+
+To exercise the movie decoder separately, pass the path to a local 1080p,
+48 kHz stereo staff roll as its only argument. The checker decodes to memory,
+compares packed audio with FFmpeg, converts video to NV12 and checks frame
+counts. It does not launch the emulator or touch save data.

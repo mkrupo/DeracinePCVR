@@ -327,3 +327,39 @@ with `c++ -std=c++20 -Isrc/src tools/tests/stereo_pcm_test.cpp -o /tmp/stereo-te
 Headset validation remains open. Check recital choreography separately, listen
 for stereo audio through the roughly 6m39s credits, and check the return to
 the menu and subsequent save state.
+
+## December 31, 2026 — RC1 and the movie ABI
+
+6750075 crashed again after the recital. The resampler returned -22, so
+the stereo path had not run. The old Windows dependency combined FFmpeg
+7 headers with 8.1.2 libraries. On x64 the old AVFrame header reported
+440 bytes, channel layout at 408 and sample rate at 192. The matching
+header reports 424 bytes, layout at 384 and sample rate at 180. The
+allocator in the linked Windows library requests 424 bytes. The old
+layout can therefore read unrelated fields and write beyond the frame.
+
+Local v0.3.2-rc1, source 9d60725, ZIP SHA-256
+`0989fc8a3640e2fdf9ff38242c801518bf55988b90cb2c6eed1df9d6e25800c6`.
+The Windows build passed 598 launcher checks, 11 Python tests and five
+FFmpeg version comparisons. The [offline check](windows-build.md#windows-movie-decoder-check)
+decoded each of the three movies from the US 01.00 installation through
+EOF. Each yielded 18,704 AAC and 11,970 H.264 frames. Stereo output matched
+FFmpeg byte for byte and NV12 conversion succeeded. This does not exercise
+the guest player, headset, or completion save. Both prior attempts left
+the same four home files. The repeated floating figure was visible before
+movie playback and is tracked separately.
+
+### Upstream context
+
+The [startup experiment](https://github.com/Abomination2169/DeracinePCVR/blob/diagnostic/cxa-startup/DIAGNOSTIC-CXA.md)
+adds three static initialization guards and a shutdown callback registration
+for native fallback. It does not change movie playback. No import from
+that branch is needed for this failure.
+
+The [original discussion](https://www.reddit.com/r/PCVR/comments/1xohjml/)
+suggested testing field of view, resolution, level of detail, streaming
+and per-eye draw order. The [original handoff](../HANDOFF_V0.21.0.md)
+attributes the face, flower and grape defects to unsynchronized morph
+target writes and invalid shader arithmetic. This branch descends from
+the November 9 fixes. Keep those protections in place. The hallway haze
+and ceiling still need their own evidence.
