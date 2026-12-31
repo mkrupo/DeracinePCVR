@@ -2,13 +2,26 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 31, 2026 — v0.4.1 candidate
+
+Windows x64, unpublished RC1 at `1b2f401`, SHA-256 `bfc3e6810cd692ad51439d024e2f6454591f9e1c1aef9c980e8aa36bf0ee2a94`. Checked the archive, executable and setup helper against their recorded hashes. The launcher passed 665 checks. Inspected the main menu and six tabs at one Windows display scale. The C++ credits test passed on Windows and Linux, including a stick already held when playback starts, repeated seven-frame flicks, a one-second hold and a tracking gap.
+
+US CUSA11919, RTX 4080, NVIDIA 621.47. Separate save copies, Quality, 100% requested output, 0.2 sharpening, 8× limit, 60 FPS cap, 1280 × 720 stereo mirror, original loading, logos skipped. Driver cache files, sparse reuse, earlier submission and mirror color off. Other caches uncontrolled. Desktop runs in order.
+
+1. US 01.00, [recital probe](#december-31-2026--optional-recital-fix-spoilers), 4,050 inputs. With no saved preference the launcher created the expected archive and the game opened it. At frame 4,000 the extra performer was absent in both eyes and the seated figure remained.
+2. US 01.01, unmodified US 01.00 pre-finale checkpoint, same Continue inputs. The game reached “Swivel left” by frame 3,650 without creating or opening the fix. This checks loading an existing save only.
+3. US 01.00, two 900-input startup checks. Explicit opt-out created no file. An invalid existing file remained intact. Neither run loaded the fix.
+4. US 01.00, recital probe, 3,500 Continue inputs followed by 8,850 recorded headset inputs with recentering at 4,112. The game opened `StaffRoll_NA.mp4` and logged activation of the credits guard. The movie was visible at frames 11,900 and 12,300. The replay ended at 12,350.
+
+All five runs exited normally with verified starting backups and unchanged saves. Desktop replay uses recorded Move buttons, bypassing live stick mapping. Test a brief right flick and an intentional hold in a headset before release.
+
 ## December 31, 2026 — optional recital fix (spoilers)
 
 Local Windows ZIP built from `1fa8370`, US CUSA11919 01.00. The packaged helper generated the [headset-tested overlay](#recital-comparison-spoilers) byte for byte. Windows and Linux x64 passed setup, reuse, corruption and reinstall checks. On Linux, changed map data, an invalid index, unknown metadata, a separate update and an extra PAK were rejected. Windows passed the launcher checks and 13 Python tests. The packaged Game tab saved the selection and the emulator opened the archive.
 
 For a repeatable scene check, start from a disposable copy of the pre-finale checkpoint. The local probe selected stage `17_30` with the earlier inventory and flags. Use the same Continue inputs for 4,050 frames with original loading and logo skip. Compare both halves of the stereo mirror at frame 4,000. With the fix off an extra standing figure overlaps the center performers. With it on the extra figure is absent and the seated character remains. This checks the initial view only. For the full performance, use an unmodified pre-finale checkpoint.
 
-RTX 4080, NVIDIA 621.47, Quality, requested 100% output, 0.2 sharpening, 8× cap, 60 FPS cap, 1280 × 720 mirror. Driver file cache, sparse reuse, earlier submission and mirror color off. Other caches uncontrolled. Run order was fix with logo skip, three 900-frame startup checks (logo skip alone, all three overlays, recital alone), then the matching 4,050-frame control with logo skip alone. All five exited normally with unchanged saves. The integrated ZIP still needs a physical headset check.
+RTX 4080, NVIDIA 621.47, Quality, requested 100% output, 0.2 sharpening, 8× cap, 60 FPS cap, 1280 × 720 mirror. Driver file cache, sparse reuse, earlier submission and mirror color off. Other caches uncontrolled. Run order was fix with logo skip, three 900-frame startup checks (logo skip alone, all three overlays, recital alone), then the matching 4,050-frame control with logo skip alone. All five exited normally with unchanged saves. On Valve Index the player confirmed one Yuliya and correct first movement on this integrated build. The 561-second session exited normally with both backups verified. This predates the new credits control.
 
 ## December 31, 2026 — published v0.4.0 replay checks
 
