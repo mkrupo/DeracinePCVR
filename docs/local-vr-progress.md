@@ -2,6 +2,27 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 31, 2026 — v0.4.0 RC1
+
+Local Windows x64 candidate fbe2861, archive SHA-256
+`3c34337b6f821598e42fceeb55d5e64f48416da63d81f45973d6395274b602ac`.
+Windows passed 604 launcher checks, 11 Python tests and five linked movie
+library checks. Eight Linux test programs passed. The previous internal
+v0.3.2 candidate below used the same decoder. RC1 adds preset behavior and
+a headset color correction. The public release remains v0.3.1.
+
+The OpenXR pass now preserves the input encoding selected for the actual
+eye views. This follows [Abomination2169's correction](https://github.com/Abomination2169/DeracinePCVR/commit/8fc5bf77b8dcce999e76954b54e813ba316691e6).
+A log entry records mode changes. When the input is already encoded, this
+change leaves the existing path alone. The fallback needs a headset check.
+The separate native initialization fallback is excluded.
+
+Quality requests 100% output, 0.2 sharpening and up to eight samples.
+Balanced retains 75%, 0.35 and four. Previous manual choices take precedence.
+The [four outdoor trials](archive/quality-timing.md#december-31--full-frame-intervals)
+support keeping earlier submission optional. Review the whole frame as
+well as the last queue interval.
+
 ## December 30, 2026 — finale and school lighting
 
 On US 01.00, 107f7a6, Index at 144 Hz, Quality 300%, 100% output,
@@ -328,7 +349,7 @@ Headset validation remains open. Check recital choreography separately, listen
 for stereo audio through the roughly 6m39s credits, and check the return to
 the menu and subsequent save state.
 
-## December 31, 2026 — RC1 and the movie ABI
+## December 31, 2026 — preliminary movie ABI test
 
 6750075 crashed again after the recital. The resampler returned -22, so
 the stereo path had not run. The old Windows dependency combined FFmpeg

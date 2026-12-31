@@ -46,6 +46,16 @@ def submission_times(times):
                 overlapping_frames=sum(x < 0 for x in before))
 
 
+def check_school_activity(log):
+    # The 6360-frame corridor path can miss Continue. Its final three samples
+    # then show only the menu (~291 draws, 19 dispatches), even on a clean exit.
+    samples = re.findall(r'frame stats at [^\n]+? (\d+) draws, ([\d.]+) dispatches', log)
+    tail = [(int(draws), float(dispatches)) for draws, dispatches in samples[-3:]]
+    if len(tail) < 3 or all(draws < 800 and dispatches < 25 for draws, dispatches in tail):
+        raise ValueError('School route may still be in the menu. Review both eyes before comparing.')
+    return tail
+
+
 def validate_cache(log, mode):
     expected = {'0': '0', '1': '1', 'verify': '2'}[mode]
     if f'Sparse copy cache mode {expected}' not in log:
@@ -175,6 +185,8 @@ def main(lab, installation, game, recipe):
             raise ValueError('Unexpected override on Default')
         if 'loading overlay enabled' not in log:
             raise ValueError('Missing school profile')
+        if frames == 6360:
+            report['final_draws_and_dispatches'] = check_school_activity(log)
         report['input_home'] = initial
         report['route_frames'] = frames
         report['capture_frames'] = captures

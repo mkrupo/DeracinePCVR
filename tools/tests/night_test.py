@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'vr'))
-from night import submission_times, summarize, validate_cache
+from night import check_school_activity, submission_times, summarize, validate_cache
 from replay import captured_images
 
 
@@ -52,6 +52,15 @@ class NightTests(unittest.TestCase):
         del times['handover'][4581]
         with self.assertRaises(ValueError):
             submission_times(times)
+
+    def test_school_menu(self):
+        menu = 'frame stats at 95 s: 60.0 fps, 91.0 passes, 291 draws, 19.0 dispatches\n'
+        scene = 'frame stats at 120 s: 58.4 fps, 101.3 passes, 1652 draws, 33.0 dispatches\n'
+        with self.assertRaises(ValueError):
+            check_school_activity(scene + menu * 3)
+        with self.assertRaises(ValueError):
+            check_school_activity('')
+        self.assertEqual(check_school_activity(menu + scene * 3)[-1], (1652, 33.0))
 
     def test_verification(self):
         sample = 'Sparse copy cache mode 2\nSparse verification calls=100 hits=80 mismatches=0'
