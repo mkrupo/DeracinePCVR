@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Optional recital fix for US 01.00.** Select **Options → Game → Fix duplicate character in recital** to hide an extra character in the final scene. The launcher creates a local file from your game. Clear the checkbox to undo the change. [Setup and removal](playing.md#optional-recital-fix)
+
 ## Déraciné PCVR v0.4.0
 
 ### Changes since v0.3.1

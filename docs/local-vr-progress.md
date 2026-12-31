@@ -2,6 +2,14 @@
 
 [Play and update](playing.md) · [Build](windows-build.md) · [Replay](vr-replay.md) · [Maintenance priorities](roadmap.md)
 
+## December 31, 2026 — optional recital fix (spoilers)
+
+Local Windows ZIP built from `1fa8370`, US CUSA11919 01.00. The packaged helper generated the [headset-tested overlay](#recital-comparison-spoilers) byte for byte. Windows and Linux x64 passed setup, reuse, corruption and reinstall checks. On Linux, changed map data, an invalid index, unknown metadata, a separate update and an extra PAK were rejected. Windows passed the launcher checks and 13 Python tests. The packaged Game tab saved the selection and the emulator opened the archive.
+
+For a repeatable scene check, start from a disposable copy of the pre-finale checkpoint. The local probe selected stage `17_30` with the earlier inventory and flags. Use the same Continue inputs for 4,050 frames with original loading and logo skip. Compare both halves of the stereo mirror at frame 4,000. With the fix off an extra standing figure overlaps the center performers. With it on the extra figure is absent and the seated character remains. This checks the initial view only. For the full performance, use an unmodified pre-finale checkpoint.
+
+RTX 4080, NVIDIA 621.47, Quality, requested 100% output, 0.2 sharpening, 8× cap, 60 FPS cap, 1280 × 720 mirror. Driver file cache, sparse reuse, earlier submission and mirror color off. Other caches uncontrolled. Run order was fix with logo skip, three 900-frame startup checks (logo skip alone, all three overlays, recital alone), then the matching 4,050-frame control with logo skip alone. All five exited normally with unchanged saves. The integrated ZIP still needs a physical headset check.
+
 ## December 31, 2026 — published v0.4.0 replay checks
 
 The [GitHub Windows ZIP](https://github.com/mkrupo/DeracinePCVR/releases/tag/v0.4.0) matched its published SHA-256 `70c1692426873708c727de6d1bf9be52db7183d33b5050b92ea20fbc28806428`. The local package and the public build use `db21d82` with the same dependency pins and CMake options. Their executables have different hashes. Both manifests matched their binaries. All files inside the two decoder source archives matched. Running the published helper twice reproduced the five enhanced loading files and the logo file.

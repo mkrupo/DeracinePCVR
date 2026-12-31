@@ -8,7 +8,7 @@
 
 ## Investigations
 
-- **Finale spoilers.** The [private headset test](local-vr-progress.md#recital-comparison-spoilers) removed the duplicate. Before shipping, test reversible local generation on a verified game revision and reject unknown assets.
+- **Finale spoilers.** The [integrated desktop test](local-vr-progress.md#december-31-2026--optional-recital-fix-spoilers) removed the duplicate in both eyes. On the packaged build, verify the seated character and first movement in a headset with the fix enabled. Confirm the option persists after reopening the launcher.
 - **School lighting.** The [upstairs corridor comparison](local-vr-progress.md#school-capture-interpretation) showed the haze boundary before sharpening. Capture the downstairs floor or music hall ceiling at a known position. Compare with original PSVR footage before testing a shader change.
 - **Outdoor slowdown.** Repeat a fixed outdoor view on a second PC. Compare Balanced and Quality, then toggle one experiment at a time. Record fresh frames and slow frames separately from headset refresh.
 
